@@ -1,7 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import encodeQR from 'qr'
 import { Baby as BabyIcon, Check, ChevronRight, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, UserPlus, Watch } from 'lucide-react'
 import type { Baby, Member, State } from '../shared/types.ts'
 import { age } from '../shared/format.ts'
+import { pairingLink } from '../shared/pairing.ts'
 import { api, message } from './api.ts'
 import { BabyFields, babyFromForm, CopyValue, InstallHelp, Sheet } from './ui.tsx'
 
@@ -73,7 +75,8 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
     const data = new FormData(event.currentTarget)
     void run(async () => {await onProfile(babyFromForm(data)); open()})
   }
-  const link = location.origin + '/#join=' + (invite?.code ?? '')
+  const link = invite ? pairingLink(location.origin, {kind: action === 'device' ? 'device' : 'caregiver', code:invite.code}) : ''
+  const qr = useMemo(() => link && encodeQR(link, 'data-url', {border:4, scale:10}), [link])
   return <div className="family">
     <h1>Family</h1>
     <section>
@@ -112,20 +115,29 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
       {action === 'profile' && <form className="stack" onSubmit={submit}>
         <BabyFields baby={baby}/><button className="button" disabled={busy}><Check size={18}/>Save profile</button>
       </form>}
-      {(action === 'device' || action === 'caregiver') && <div className="stack prose">
-        <p>{action === 'device' ? 'For your own devices only. This code signs the other device in as you.' :
-          'Invite someone you trust. They’ll be able to view and change the full care log, including photos.'}</p>
-        {busy && <p role="status">Creating a private code…</p>}
+      {(action === 'device' || action === 'caregiver') && <div className="stack prose pairing">
+        <p>{action === 'device' ? 'Scan with your other device to sign in as you. Keep this QR code private.' :
+          'Ask the other caregiver to scan this QR code to view and edit the log, including photos.'}</p>
+        {busy && <p role="status">Creating your QR code…</p>}
         {invite && <>
-          <CopyValue title="One-time code" value={invite.code}/>
-          <small>Expires {new Date(invite.expiresAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}.</small>
-          <p>Connect the other phone to your private network, open this address and add the app to its home screen. Open the new icon, tap Connect this device and enter the code.</p>
-          <CopyValue title="App address" value={location.origin}/>
-          {typeof navigator.share === 'function' ?
-            <button className="button" onClick={async () => {
-              try { await navigator.share({ title:'OpenBabyBuddy', text:'One-time link for OpenBabyBuddy', url: link }) }
-              catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) setError(message(e)) }
-            }}><Share size={18}/>Share private link</button> : <CopyValue title="Private link with code" value={link}/>}
+          <figure>
+            <img className="pairing-qr" src={qr} alt={action === 'device' ? 'Device sign-in QR code' : 'Caregiver invitation QR code'}/>
+            <figcaption>One use · Expires {new Date(invite.expiresAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}</figcaption>
+          </figure>
+          <p>On your private network, use the phone’s camera or tap <strong>Connect this device</strong> in the app.</p>
+          <details className="help">
+            <summary>Can’t scan? Use a code or link</summary>
+            <div className="stack">
+              {typeof navigator.share === 'function' &&
+                <button className="button secondary" onClick={async () => {
+                  try { await navigator.share({ title:'OpenBabyBuddy', text:'One-time link for OpenBabyBuddy', url: link }) }
+                  catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) setError(message(e)) }
+                }}><Share size={18}/>Share private link</button>}
+              <CopyValue title="App address" value={location.origin}/>
+              <CopyValue title="One-time code" value={invite.code}/>
+              <CopyValue title="Private link with code" value={link}/>
+            </div>
+          </details>
         </>}
       </div>}
       {action === 'revoke' && <div className="stack prose">
@@ -135,7 +147,7 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
         })}>Remove caregiver</button>
       </div>}
       {action === 'logout' && <div className="stack prose">
-        <p>To reconnect, you’ll need a code from another signed-in device or a recovery code from the server.</p>
+        <p>To reconnect, scan a QR code from another signed-in device or ask the owner for a new invitation. Owners can also recover access from the server.</p>
         <button disabled={busy} className="button danger" onClick={() => run(onLogout)}>Sign out</button>
       </div>}
       {error && <div className="error" role="alert">{error}</div>}

@@ -1,6 +1,6 @@
 # OpenBabyBuddy server
 
-One Node.js process serves the built app from `dist/` and one household from SQLite. It needs Node.js 24.12 or newer and no installed runtime packages. Run `node server/index.ts` from the project root after building the web assets.
+One Node.js process serves the built app from `dist/` and one household from SQLite. It needs Node.js 24.12 or newer. The private pairing commands also use the `qr` package included in the Docker image and installed by `npm ci`. Run `node server/index.ts` from the project root after building the web assets.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -15,9 +15,11 @@ Leave the app bound to loopback behind a private HTTPS reverse proxy. Configure 
 
 The first start writes a random, single-use setup code to `DATA_DIR/setup-code` with owner-only permissions. It disappears when the household is created. Each paired device receives an HTTP-only, SameSite=Strict session cookie valid for one year. Its path is restricted to `/api/obb/` to reduce accidental sharing. Use a dedicated hostname when other services on the host are untrusted. Browsers share cookies across ports. The database stores hashes of sessions, invitation codes and shortcut credentials. A person with read access to the database can read family data and photos. Protect the computer and backups with disk encryption and limit access to the service account.
 
-To restore owner access, use the same account and `DATA_DIR` as the service and run `node server/index.ts recover`. Enter the resulting code on the new device within 15 minutes. This pairs a device to the owner without changing the household or ending existing sessions. Treat all codes and tokens as secrets.
+Use the service account and the same `DATA_DIR` and `PUBLIC_ORIGIN` as the server. Run `node server/index.ts pair` in a private terminal for the first-owner QR and backup code. After setup, `node server/index.ts recover` issues a one-use owner QR valid for 15 minutes. This leaves existing sessions active. Append `--image` to either command to write a GIF to stdout. Normal service logs and the public status route never include these credentials.
 
-Back up a live database using SQLite’s online backup facility, for example with `sqlite3 data/openbabybuddy.sqlite ".backup '/private/path/family.sqlite'"`. Copying only the main database file while the service is running may lose recent writes. Restore with the service stopped into a clean, private data directory as `openbabybuddy.sqlite`. A restore also restores the sessions, unexpired invites, and token hashes from that snapshot.
+The QR contains a link to the server root with a `#setup=` or `#join=` fragment. The optional `as=caregiver` or `as=device` fragment field selects the form. The server determines access from the stored invitation. The browser clears the fragment, waits for confirmation and submits the credential in the JSON body. The in-app scanner accepts only matching origin and root-path links. Camera frames stay on-device. Keep links, codes and any exported images private.
+
+Use `node server/backup.ts` for a consistent, verified snapshot of a live journal. Copying only the live database file may miss writes still in the WAL. With a new, empty `DATA_DIR`, run `node server/backup.ts restore < snapshot.sqlite` before starting the new service. Both operations clear sessions, invitations and shortcut tokens in the copy. Restore only trusted backups. Keep the old data directory intact until you have verified the new journal.
 
 ## HTTP contract
 

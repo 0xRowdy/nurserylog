@@ -7,6 +7,10 @@ data/
 .DS_Store
 *.sqlite*
 *.db*
+setup-code
+setup-qr.*
+OpenBabyBuddy-linux-*.tar.gz*
+OpenBabyBuddy-linux-*/
 test-results/
 playwright-report/
 .impeccable/review/
