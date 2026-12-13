@@ -52,12 +52,16 @@ export function openStore(dataDir: string) {
     CREATE TABLE IF NOT EXISTS invites (
       hash TEXT PRIMARY KEY, member TEXT REFERENCES members, expires INTEGER NOT NULL
     ) STRICT;
+    CREATE TABLE IF NOT EXISTS home_assistant (
+      id INTEGER PRIMARY KEY CHECK (id = 1), hash TEXT NOT NULL, lastContact INTEGER
+    ) STRICT;
     CREATE TABLE IF NOT EXISTS entries (
       id TEXT PRIMARY KEY, body TEXT, author TEXT NOT NULL REFERENCES members,
       updatedBy TEXT NOT NULL REFERENCES members, version INTEGER NOT NULL, photo BLOB, initialHash TEXT NOT NULL
     ) STRICT;
     CREATE UNIQUE INDEX IF NOT EXISTS active_timer ON entries(json_extract(body,'$.kind'))
       WHERE json_extract(body,'$.running') = 1;
+    CREATE INDEX IF NOT EXISTS recent_activity ON entries(json_extract(body,'$.kind'),json_extract(body,'$.start') DESC);
   `)
   const setupPath = join(dataDir, 'setup-code')
   const isNew = () => !db.prepare('SELECT 1 FROM household').get()
@@ -115,6 +119,14 @@ export function openStore(dataDir: string) {
     const row = db.prepare(`SELECT ${fields} FROM entries WHERE json_extract(body,'$.running') = 1
       AND json_extract(body,'$.kind') = ?`).get(kind)
     return row && deserialize(row)
+  }
+
+  const latest = db.prepare(`SELECT json_extract(body,'$.start') AS start, json_extract(body,'$.end') AS end,
+      json_extract(body,'$.running') AS running FROM entries WHERE json_extract(body,'$.kind') = ?
+      AND json_extract(body,'$.start') <= ? ORDER BY json_extract(body,'$.start') DESC LIMIT 1`)
+  function lastCare(kind: string, now = Date.now()) {
+    const row = active(kind) ?? latest.get(kind, now + 60_000)
+    return row ? { start: Number(row.start), end: row.end ? Number(row.end) : null, running: !!row.running } : null
   }
 
   function save(me: Member, input: Record<string, unknown>, update: boolean) {
@@ -213,7 +225,27 @@ export function openStore(dataDir: string) {
   }
 
   return {
-    close: () => db.close(), isNew, invite, authenticate, shortcut,
+    close: () => db.close(), isNew, invite, authenticate, shortcut, lastCare,
+    homeToken(method: string) {
+      if (method === 'GET') {
+        const row = db.prepare('SELECT lastContact FROM home_assistant').get()
+        return { active: !!row, lastContact: row?.lastContact ?? null }
+      }
+      if (method === 'DELETE') {
+        db.prepare('DELETE FROM home_assistant').run()
+        return { active: false }
+      }
+      const token = secret()
+      db.prepare('INSERT OR REPLACE INTO home_assistant(id,hash) VALUES(1,?)').run(hash(token))
+      return { active: true, token }
+    },
+    homeOwner(digest: string) {
+      const row = db.prepare('SELECT lastContact FROM home_assistant WHERE hash = ?').get(digest)
+      if (!row) return
+      const now = Date.now()
+      if (Number(row.lastContact) < now - 60_000) db.prepare('UPDATE home_assistant SET lastContact = ?').run(now)
+      return member(db.prepare('SELECT * FROM members WHERE owner').get()!)
+    },
     revision: () => Number(db.prepare('SELECT revision FROM household').get()?.revision ?? 0),
     recover() {
       const owner = db.prepare('SELECT id FROM members WHERE owner').get()

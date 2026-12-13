@@ -284,3 +284,38 @@ test('bad pairing attempts are rate limited without exposing journal data', asyn
   assert.equal((await request('join', '', 'POST', { code: 'x' })).status, 429)
   assert.deepEqual(await api('status'), { setup: true })
 })
+
+test('Home Assistant uses a separate owner token limited to care timestamps, timers and quick logging', async t => {
+  const {url, pair, api, request, state} = await app(t)
+  const owner = await pair()
+  const other = await pair((await api('invites', owner, 'POST', {device:false})).code, 'Casey')
+  for (const method of ['GET','POST','DELETE']) {
+    assert.equal((await request('home-assistant', other, method)).status, 403)
+  }
+  const {token} = await api('home-assistant', owner, 'POST')
+  const home = (key: string, action?: string) => fetch(url + '/api/home-assistant', {
+    method:action ? 'POST' : 'GET',
+    headers:{Authorization:'Bearer ' + key, 'Content-Type':'application/json'},
+    body: action ? JSON.stringify({action}) : undefined
+  })
+  assert.deepEqual(await api('home-assistant', owner), {active:true, lastContact:null})
+  assert.equal((await home((await api('shortcut-token', owner, 'POST')).token)).status, 401)
+  assert.equal((await request('shortcut','','POST',{action:'status'},{Authorization:'Bearer ' + token})).status, 401)
+  assert.deepEqual(await (await home(token)).json(), {feed:null, diaper:null, sleep:null, pump:null})
+  assert.ok((await api('home-assistant', owner)).lastContact)
+  for (const action of ['note','weight','visit','status']) assert.equal((await home(token,action)).status, 400)
+  await api('entries', other, 'POST', {id:randomUUID(),start,kind:'diaper',diaper:'wet',note:'Private'})
+  assert.equal((await home(token,'sleep')).status, 200)
+  assert.equal((await home(token,'sleep')).status, 409)
+  const {entries, me} = await state(owner)
+  assert.equal(entries[0].author, me.id)
+  assert.deepEqual(await (await home(token)).json(), {
+    feed:null, diaper:{start,end:null,running:false}, sleep:{start:entries[0].start,end:null,running:true}, pump:null
+  })
+  assert.equal((await home(token,'wake')).status, 200)
+  assert.ok((await (await home(token)).json()).sleep.end)
+  const replacement = await api('home-assistant', owner, 'POST')
+  assert.equal((await home(token)).status, 401)
+  await api('home-assistant', owner, 'DELETE')
+  assert.equal((await home(replacement.token)).status, 401)
+})

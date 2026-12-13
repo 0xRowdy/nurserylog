@@ -339,3 +339,9 @@ dialog[open] {animation:arrive .24s cubic-bezier(.17,.77,.22,1)}
   .app-shell,.main-content {width:auto;min-height:0;max-width:none;margin:0;padding:0;overflow:visible}
   .demo-notice {background:white;color:#333;margin:0 0 4px;padding:0;font-size:9pt}
 }
+
+.family .home-settings .text-button {margin:0}
+.home-settings ol {margin:0;padding-left:1.3em;line-height:1.5}
+.home-settings li+li {margin-top:9px}
+.home-settings code {font-size:.91em;overflow-wrap:anywhere}
+.connection-status {display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--accent);font-weight:650}

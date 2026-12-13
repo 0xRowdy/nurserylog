@@ -1,0 +1,43 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect OpenBabyBuddy",
+        "description": "Use the private server address and a Home Assistant token from Family. Set bottle volume to zero to hide the bottle button.",
+        "data": {
+          "url": "Server address",
+          "token": "Home Assistant token",
+          "bottle_ml": "Bottle volume (mL)"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect OpenBabyBuddy",
+        "description": "Use the private server address and a Home Assistant token from Family. Set bottle volume to zero to hide the bottle button.",
+        "data": {
+          "url": "Server address",
+          "token": "Home Assistant token",
+          "bottle_ml": "Bottle volume (mL)"
+        }
+      },
+      "reconfigure": {
+        "title": "Update OpenBabyBuddy",
+        "description": "Use the private server address and a Home Assistant token from Family. Set bottle volume to zero to hide the bottle button.",
+        "data": {
+          "url": "Server address",
+          "token": "Home Assistant token",
+          "bottle_ml": "Bottle volume (mL)"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Check the address, private network and HTTPS certificate.",
+      "invalid_auth": "Create a new Home Assistant token in Family.",
+      "invalid_url": "Use an HTTPS address with no path, including the port if needed."
+    },
+    "abort": {
+      "reauth_successful": "OpenBabyBuddy reconnected.",
+      "reconfigure_successful": "OpenBabyBuddy updated.",
+      "single_instance_allowed": "OpenBabyBuddy is already set up."
+    }
+  }
+}

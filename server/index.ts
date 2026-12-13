@@ -12,7 +12,7 @@ const staticTypes: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.webp': 'image/webp',
   '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
-  '.json': 'application/json', '.shortcut': 'application/octet-stream'
+  '.json': 'application/json', '.shortcut': 'application/octet-stream', '.zip': 'application/zip'
 }
 const root = resolve(import.meta.dirname, '../dist')
 async function serveAsset(req: IncomingMessage, res: ServerResponse, path: string) {
@@ -128,18 +128,20 @@ export function createApp({ dataDir, publicOrigin }: Options) {
       check(path.startsWith('/') && !path.includes('..') && !path.includes('\\'), 'Invalid request path.')
       if (!path.startsWith('/api/')) return await serveAsset(req, res, path)
       const isShortcut = path === '/api/shortcut' && method === 'POST'
+      const home = path === '/api/home-assistant' && (method === 'GET' || method === 'POST')
       plain = isShortcut && !!headers.accept?.includes('text/plain')
       const expected = origin ?? `http://${host}`
       const write = method !== 'GET' && method !== 'HEAD'
-      if (headers.origin !== undefined || (write && !isShortcut)) {
+      if (headers.origin !== undefined || (write && !isShortcut && !home)) {
         check(headers.origin === expected, 'Request origin does not match this server.', 403)
       }
       if (method === 'GET' && path === '/api/status') return response(res, { setup: store.isNew() })
-      check(path.startsWith(sessionPath) || isShortcut, 'Not found.', 404)
+      check(path.startsWith(sessionPath) || isShortcut || home, 'Not found.', 404)
       const endpoint = path.slice(sessionPath.length)
       const ip = req.socket.remoteAddress ?? ''
       const pairing = endpoint === 'setup' || endpoint === 'join'
-      if (pairing || isShortcut) limit(ip + (isShortcut ? 'shortcut' : 'pairing'), isShortcut ? 90 : 20)
+      if (home) limit(ip + 'home', 90)
+      else if (pairing || isShortcut) limit(ip + (isShortcut ? 'shortcut' : 'pairing'), isShortcut ? 90 : 20)
       else if (write) limit(ip + 'write', 180)
       const input = write ? await readBody(req, endpoint) : {}
       if (method === 'POST' && pairing) {
@@ -148,10 +150,18 @@ export function createApp({ dataDir, publicOrigin }: Options) {
         broadcast()
         return response(res, { ok: true })
       }
-      if (isShortcut) {
+      if (isShortcut || home) {
         const token = headers.authorization?.match(/^Bearer ([\w-]+)$/i)?.[1]
-        const me = token && store.authenticate(hash(token), true)
-        check(me, 'Check your shortcut token.', 401)
+        const me = token && (home ? store.homeOwner(hash(token)) : store.authenticate(hash(token), true))
+        check(me, home ? 'Check your Home Assistant token.' : 'Check your shortcut token.', 401)
+        if (home) {
+          if (!write) return response(res, {
+            feed: store.lastCare('feed'), diaper: store.lastCare('diaper'),
+            sleep: store.lastCare('sleep'), pump: store.lastCare('pump')
+          })
+          const actions = ['wet','dirty','both','sleep','wake','nurse-left','nurse-right','finish-feed','pump','finish-pump','bottle']
+          check(typeof input.action === 'string' && actions.includes(input.action), 'Unsupported Home Assistant action.')
+        }
         const message = store.shortcut(me, input)
         if (input.action !== 'status') broadcast()
         return response(res, plain ? message : { message }, 200, plain)
@@ -175,6 +185,10 @@ export function createApp({ dataDir, publicOrigin }: Options) {
       }
       if (endpoint === 'shortcut-token' && (method === 'GET' || method === 'POST' || method === 'DELETE')) {
         return response(res, store.token(me.id, method))
+      }
+      if (endpoint === 'home-assistant' && (method === 'GET' || method === 'POST' || method === 'DELETE')) {
+        check(me.owner, 'Only the owner can connect Home Assistant.', 403)
+        return response(res, store.homeToken(method))
       }
       const member = endpoint.match(/^members\/([^/]+)$/)
       const entry = endpoint.match(/^entries\/([^/]+)(\/photo)?$/)

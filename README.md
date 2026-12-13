@@ -12,6 +12,7 @@ A mobile web app for one baby and the people who care for them. Run it on your o
 - **Growth** plots weight, length and head circumference from your measurements. US and metric display units can be changed without replacing the original measurements.
 - **Report** summarizes feeds, diapers, sleep, pumping, growth, visits, vaccines, medicines and temperatures over a date range. Other notes and milestones are optional. Use Print or save PDF to make a copy for a clinician. No automatic sharing.
 - **Family** manages invitations, device pairing, profile, units and optional [Siri and Apple Watch shortcuts](docs/shortcuts.md). The watch needs a network path to your private server. Siri and iCloud have their own privacy settings.
+- **[Home Assistant](docs/home-assistant.md)** adds a private dashboard device with four care timestamps, three timer indicators, quick logging buttons and an optional bottle preset.
 
 ## Choose a host
 

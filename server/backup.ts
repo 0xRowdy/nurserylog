@@ -9,7 +9,9 @@ function sanitize(file: string) {
   const copy = new DatabaseSync(file)
   try {
     if (!copy.prepare('SELECT id FROM household').get()) throw new Error('No family in this snapshot.')
-    copy.exec('PRAGMA journal_mode=DELETE; PRAGMA secure_delete=ON; DELETE FROM sessions; DELETE FROM invites; UPDATE members SET shortcut=NULL;')
+    copy.exec(`PRAGMA journal_mode=DELETE; PRAGMA secure_delete=ON;
+      DROP TABLE IF EXISTS home_assistant;
+      DELETE FROM sessions; DELETE FROM invites; UPDATE members SET shortcut=NULL;`)
     if (copy.prepare('PRAGMA integrity_check').get()?.integrity_check !== 'ok') throw new Error('Backup verification failed')
   } finally {copy.close()}
 }

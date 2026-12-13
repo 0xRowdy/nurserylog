@@ -1,47 +1,75 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import encodeQR from 'qr'
-import { Baby as BabyIcon, Check, ChevronRight, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, UserPlus, Watch } from 'lucide-react'
+import { Baby as BabyIcon, Check, ChevronRight, Download, HouseWifi, RefreshCw, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, UserPlus, Watch } from 'lucide-react'
 import type { Baby, Member, State } from '../shared/types.ts'
 import { age } from '../shared/format.ts'
 import { pairingLink } from '../shared/pairing.ts'
 import { api, message } from './api.ts'
 import { BabyFields, babyFromForm, CopyValue, InstallHelp, Sheet } from './ui.tsx'
 
-type Action = 'caregiver' | 'device' | 'shortcuts' | 'profile' | 'revoke' | 'logout'
+type Action = 'home' | 'caregiver' | 'device' | 'shortcuts' | 'profile' | 'revoke' | 'logout'
 type Invite = {code: string, expiresAt: number}
 
-function ShortcutSettings() {
+function ConnectionToken({home = false}: {home?:boolean}) {
+  const endpoint = home ? 'home-assistant' : 'shortcut-token'
   const [active, setActive] = useState<boolean>()
+  const [lastContact, setLastContact] = useState<number>()
   const [token, setToken] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState<'POST'|'DELETE'>()
-  useEffect(() => {
-    api<{active:boolean}>('shortcut-token').then(r => setActive(r.active)).catch(e => setError(message(e)))
-  }, [])
-  async function update(method: 'POST' | 'DELETE') {
-    if (active && method !== confirm) { setConfirm(method); return }
+  useEffect(() => { void update('GET') }, [])
+  async function update(method: 'GET' | 'POST' | 'DELETE') {
+    if (method !== 'GET' && active && method !== confirm) { setConfirm(method); return }
     setError(''); setBusy(true)
     try {
-      const result = await api<{token?:string}>('shortcut-token', method)
-      setToken(result.token ?? ''); setActive(!!result.token); setConfirm(undefined)
+      const result = await api<{active?:boolean, token?:string, lastContact?:number}>(endpoint, method)
+      if (method !== 'GET') setToken(result.token ?? '')
+      setActive(result.active ?? !!result.token)
+      setLastContact(result.lastContact)
+      setConfirm(undefined)
     } catch (e) { setError(message(e)) }
     finally { setBusy(false) }
   }
+  return <>
+    {home && active && <div className="connection-status">
+      <span role="status">{lastContact ? 'Last contact · ' + new Date(lastContact).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}) : 'Waiting for Home Assistant'}</span>
+      <button className="icon-btn" aria-label="Refresh connection status" disabled={busy} onClick={() => update('GET')}><RefreshCw size={17}/></button>
+    </div>}
+    <CopyValue title={home ? 'Server address' : '1. Server address'} value={location.origin}/>
+    {token && <><CopyValue title={home ? 'Home Assistant token' : '2. Personal token'} value={token} secret/><small>Copy this now. You won’t be able to view it again.</small></>}
+    {confirm ? <>
+      <p>{home ? 'This will disconnect Home Assistant from your log.' : 'This will disconnect any shortcuts using your existing token.'}</p>
+      <div className="fields"><button className="button secondary" disabled={busy} onClick={() => setConfirm(undefined)}>Cancel</button>
+        <button className="button danger" disabled={busy} onClick={() => update(confirm)}>{confirm === 'DELETE' ? 'Revoke token' : 'Replace token'}</button></div>
+    </> : <>
+      {!token && <button className="button" disabled={active === undefined || busy} onClick={() => update('POST')}>{active ? 'Replace existing token' : home ? 'Generate Home Assistant token' : '2. Generate personal token'}</button>}
+      {active && <button className="text-button danger-text" disabled={busy} onClick={() => update('DELETE')}>Revoke token</button>}
+    </>}
+    {error && <><div role="alert" className="error">{error}</div>
+      <button className="text-button" onClick={() => update('GET')}>Check connection again</button></>}
+  </>
+}
+
+function HomeAssistantSettings() {
+  return <div className="stack prose home-settings">
+    <p>Show care times on your dashboard. Buttons log care and run timers under your name.</p>
+    <a href="/OpenBabyBuddy-Home-Assistant.zip" download className="button secondary"><Download size={18}/>Download integration</a>
+    <ol>
+      <li>Unzip into your Home Assistant config folder so it contains <code>custom_components/openbabybuddy</code>.</li>
+      <li>Restart Home Assistant. In <strong>Settings → Devices &amp; services → Add integration</strong>, choose OpenBabyBuddy.</li>
+      <li>Paste the address and token below. For a bottle button, enter its size in mL.</li>
+    </ol>
+    <ConnectionToken home/>
+    <small>Keep the token private. Home Assistant can save care times in its history. It can’t read names, notes or photos.</small>
+  </div>
+}
+
+function ShortcutSettings() {
   return <div className="stack prose">
     <p>Log care hands-free with Siri or use the Baby Care shortcut on Apple Watch. Run “Check status” first. Your device needs a connection to this private server.</p>
     <p>The shortcut can read recent care and write entries as you. Its token is visible in Shortcuts and may sync via iCloud. Siri may send voice requests to Apple.</p>
-    <CopyValue title="1. Server address" value={location.origin}/>
-    {token && <><CopyValue title="2. Personal token" value={token} secret/><small>Copy this now. You won’t be able to view it again.</small></>}
-    {confirm ? <>
-      <p>This will disconnect any shortcuts using your existing token.</p>
-      <div className="fields"><button className="button secondary" onClick={() => setConfirm(undefined)}>Cancel</button>
-        <button className="button danger" disabled={busy} onClick={() => update(confirm)}>{confirm === 'DELETE' ? 'Revoke token' : 'Replace token'}</button></div>
-    </> : <>
-      {!token && <button className="button" disabled={active === undefined || busy} onClick={() => update('POST')}>{active ? 'Replace existing token' : '2. Generate personal token'}</button>}
-      {active && <button className="text-button danger-text" disabled={busy} onClick={() => update('DELETE')}>Revoke token</button>}
-    </>}
-    {error && <div role="alert" className="error">{error}</div>}
+    <ConnectionToken/>
     <a href="/Baby%20Care.shortcut" download className="button secondary"><Watch size={18}/>3. Download Baby Care</a>
     <p>Open the download in Shortcuts and paste the address and token when asked. Say “Siri, Baby Care” and choose an action. Use milliliters for milk, grams for weight and centimeters for length and head size.</p>
     <p>Enable Show on Apple Watch in the shortcut’s details. If your watch can’t reach Tailscale, run it on your connected iPhone.</p>
@@ -58,7 +86,7 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
   const [invite, setInvite] = useState<Invite>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const titles = {caregiver: 'Invite a caregiver', device: 'Link my device', shortcuts: 'Siri & Apple Watch', profile:'Edit baby profile', revoke:'Remove caregiver', logout:'Sign out'}
+  const titles = {home:'Home Assistant', caregiver: 'Invite a caregiver', device: 'Link my device', shortcuts: 'Siri & Apple Watch', profile:'Edit baby profile', revoke:'Remove caregiver', logout:'Sign out'}
   function open(a?: Action) { setAction(a);setInvite(undefined);setError('') }
   async function run(fn: () => Promise<void>) {
     setBusy(true); setError('')
@@ -100,6 +128,7 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
     </section>
     <section>
       <h2>Tools</h2>
+      {!demo && me.owner && <button className="menu-row" onClick={() => open('home')}><HouseWifi size={20}/>Home Assistant<ChevronRight/></button>}
       <button className="menu-row" onClick={report}><FileText size={20}/>Pediatrician report<ChevronRight/></button>
       {!demo && <button className="menu-row" onClick={() => open('shortcuts')}><Watch size={20}/>Siri & Apple Watch<ChevronRight/></button>}
       <InstallHelp/>
@@ -112,6 +141,7 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
     </section>
     {action && <Sheet title={titles[action]} busy={busy} onClose={() => open()}>
       {action === 'shortcuts' && <ShortcutSettings/>}
+      {action === 'home' && <HomeAssistantSettings/>}
       {action === 'profile' && <form className="stack" onSubmit={submit}>
         <BabyFields baby={baby}/><button className="button" disabled={busy}><Check size={18}/>Save profile</button>
       </form>}
