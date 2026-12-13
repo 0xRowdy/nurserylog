@@ -23,7 +23,7 @@ export const test = base.extend<{ familyServer: { origin: string, code: string, 
   familyServer: async ({}, use) => {
     const port = await freePort()
     const dir = await mkdtemp(join(tmpdir(), 'openbabybuddy-e2e-'))
-    const server = spawn(process.execPath, ['server/index.ts'], {
+    const server = spawn(process.execPath, ['tests/e2e/server.ts'], {
       env: { ...process.env, HOST: host, PORT: port, DATA_DIR: dir, PUBLIC_ORIGIN: '' },
       stdio: ['ignore', 'pipe', 'inherit']
     })

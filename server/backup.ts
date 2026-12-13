@@ -11,6 +11,8 @@ function sanitize(file: string) {
     if (!copy.prepare('SELECT id FROM household').get()) throw new Error('No family in this snapshot.')
     copy.exec(`PRAGMA journal_mode=DELETE; PRAGMA secure_delete=ON;
       DROP TABLE IF EXISTS home_assistant;
+      DROP TABLE IF EXISTS push_devices;
+      DROP TABLE IF EXISTS push_keys;
       DELETE FROM sessions; DELETE FROM invites; UPDATE members SET shortcut=NULL;`)
     if (copy.prepare('PRAGMA integrity_check').get()?.integrity_check !== 'ok') throw new Error('Backup verification failed')
   } finally {copy.close()}

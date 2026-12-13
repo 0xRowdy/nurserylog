@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import encodeQR from 'qr'
-import { Baby as BabyIcon, Check, ChevronRight, Download, HouseWifi, RefreshCw, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, UserPlus, Watch } from 'lucide-react'
+import { Baby as BabyIcon, Bell, Check, ChevronRight, Download, HouseWifi, RefreshCw, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, UserPlus, Watch } from 'lucide-react'
 import type { Baby, Member, State } from '../shared/types.ts'
 import { age } from '../shared/format.ts'
 import { pairingLink } from '../shared/pairing.ts'
+import Notifications from './Notifications.tsx'
 import { api, message } from './api.ts'
 import { BabyFields, babyFromForm, CopyValue, InstallHelp, Sheet } from './ui.tsx'
 
-type Action = 'home' | 'caregiver' | 'device' | 'shortcuts' | 'profile' | 'revoke' | 'logout'
+type Action = 'home' | 'notifications' | 'caregiver' | 'device' | 'shortcuts' | 'profile' | 'revoke' | 'logout'
 type Invite = {code: string, expiresAt: number}
 
 function ConnectionToken({home = false}: {home?:boolean}) {
@@ -86,7 +87,7 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
   const [invite, setInvite] = useState<Invite>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const titles = {home:'Home Assistant', caregiver: 'Invite a caregiver', device: 'Link my device', shortcuts: 'Siri & Apple Watch', profile:'Edit baby profile', revoke:'Remove caregiver', logout:'Sign out'}
+  const titles = {home:'Home Assistant', notifications:'Notifications', caregiver: 'Invite a caregiver', device: 'Link my device', shortcuts: 'Siri & Apple Watch', profile:'Edit baby profile', revoke:'Remove caregiver', logout:'Sign out'}
   function open(a?: Action) { setAction(a);setInvite(undefined);setError('') }
   async function run(fn: () => Promise<void>) {
     setBusy(true); setError('')
@@ -128,6 +129,7 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
     </section>
     <section>
       <h2>Tools</h2>
+      {!demo && <button className="menu-row" onClick={() => open('notifications')}><Bell size={20}/>Notifications<ChevronRight/></button>}
       {!demo && me.owner && <button className="menu-row" onClick={() => open('home')}><HouseWifi size={20}/>Home Assistant<ChevronRight/></button>}
       <button className="menu-row" onClick={report}><FileText size={20}/>Pediatrician report<ChevronRight/></button>
       {!demo && <button className="menu-row" onClick={() => open('shortcuts')}><Watch size={20}/>Siri & Apple Watch<ChevronRight/></button>}
@@ -141,6 +143,7 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
     </section>
     {action && <Sheet title={titles[action]} busy={busy} onClose={() => open()}>
       {action === 'shortcuts' && <ShortcutSettings/>}
+      {action === 'notifications' && <Notifications/>}
       {action === 'home' && <HomeAssistantSettings/>}
       {action === 'profile' && <form className="stack" onSubmit={submit}>
         <BabyFields baby={baby}/><button className="button" disabled={busy}><Check size={18}/>Save profile</button>

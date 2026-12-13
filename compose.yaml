@@ -4,6 +4,7 @@ services:
     restart: unless-stopped
     environment:
       PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+      VAPID_SUBJECT: "${VAPID_SUBJECT:-}"
     ports:
       - "127.0.0.1:${BABY_PORT:-9182}:9182"
     volumes:

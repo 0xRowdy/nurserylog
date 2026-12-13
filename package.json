@@ -18,6 +18,7 @@
     "recover": "node server/index.ts recover"
   },
   "dependencies": {
+    "@block65/webcrypto-web-push": "^2.0.0",
     "@fontsource-variable/figtree": "^5.3.1",
     "@fontsource-variable/nunito": "^5.3.1",
     "lucide-react": "^1.91.0",

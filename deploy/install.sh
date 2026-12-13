@@ -39,7 +39,7 @@ fi
 # engines where published Docker ports may be reachable from the local network.
 set -- --network host --user "$uid:$gid" --cap-drop ALL --security-opt no-new-privileges:true \
   --read-only --tmpfs /tmp:noexec,nosuid,nodev,size=32m --mount "type=bind,source=$data,target=/state/data" \
-  -e HOST=127.0.0.1 -e "PORT=$port" -e "PUBLIC_ORIGIN=$origin"
+  -e HOST=127.0.0.1 -e "PORT=$port" -e "PUBLIC_ORIGIN=$origin" -e "VAPID_SUBJECT=${VAPID_SUBJECT:-}"
 # Check the actual container user's access before starting a restarting service.
 docker run --rm "$@" "$image" node --input-type=module -e '
   import { accessSync, constants, readdirSync, statSync } from "node:fs"

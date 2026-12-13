@@ -7,6 +7,7 @@ import { pipeline } from 'node:stream/promises'
 import { hash, openStore, sessionSeconds } from './store.ts'
 import { ApiError, check, object } from './validate.ts'
 import { pairingLink } from '../shared/pairing.ts'
+import type { PushTransport } from './push.ts'
 
 const staticTypes: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -67,8 +68,8 @@ function parseOrigin(publicOrigin?: string) {
   return origin
 }
 
-type Options = { dataDir: string, publicOrigin?: string }
-export function createApp({ dataDir, publicOrigin }: Options) {
+type Options = { dataDir: string, publicOrigin?: string, pushTransport?: PushTransport }
+export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
   if (resolve(dataDir) === root || resolve(dataDir).startsWith(root + sep)) {
     throw new Error('Keep DATA_DIR outside the public dist directory.')
   }
@@ -78,12 +79,14 @@ export function createApp({ dataDir, publicOrigin }: Options) {
   const sessionName = secure ? '__Secure-obb' : 'obb-local'
   const sessionCookie = (value: string) =>
     `${sessionName}=${value}; Path=${sessionPath}; HttpOnly; SameSite=Strict; Max-Age=${value ? sessionSeconds : 0}${secure ? '; Secure' : ''}`
-  const store = openStore(dataDir)
+  const store = openStore(dataDir, process.env.VAPID_SUBJECT || origin, pushTransport)
   const streams = new Map<ServerResponse, string>()
   let revision = store.revision()
 
-  function broadcast() {
+  function broadcast(actor?: string) {
+    const previous = revision
     revision = store.revision()
+    if (actor && previous !== revision) store.push.updates(actor)
     for (const [res, digest] of streams) {
       res.write(`data: ${revision}\n\n`)
       if (!store.authenticate(digest)) res.end()
@@ -105,6 +108,7 @@ export function createApp({ dataDir, publicOrigin }: Options) {
       else res.end()
     }
   }, 20_000).unref()
+  const reminders = setInterval(() => store.push.reminders(), 30_000).unref()
 
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store')
@@ -163,7 +167,7 @@ export function createApp({ dataDir, publicOrigin }: Options) {
           check(typeof input.action === 'string' && actions.includes(input.action), 'Unsupported Home Assistant action.')
         }
         const message = store.shortcut(me, input)
-        if (input.action !== 'status') broadcast()
+        if (input.action !== 'status') broadcast(me.id)
         return response(res, plain ? message : { message }, 200, plain)
       }
       const cookie = headers.cookie?.split(/;\s*/).find(item => item.startsWith(sessionName + '='))
@@ -190,6 +194,16 @@ export function createApp({ dataDir, publicOrigin }: Options) {
         check(me.owner, 'Only the owner can connect Home Assistant.', 403)
         return response(res, store.homeToken(method))
       }
+      if (endpoint === 'push' && (method === 'GET' || method === 'PUT' || method === 'DELETE')) {
+        if (method === 'PUT') store.push.subscribe(digest, input)
+        if (method === 'DELETE') store.push.remove(digest)
+        return response(res, store.push.settings(digest))
+      }
+      if (endpoint === 'push/test' && method === 'POST') {
+        limit(digest + 'push', 5)
+        await store.push.test(digest)
+        return response(res, { ok: true })
+      }
       const member = endpoint.match(/^members\/([^/]+)$/)
       const entry = endpoint.match(/^entries\/([^/]+)(\/photo)?$/)
       let result: unknown = { ok: true }
@@ -214,7 +228,7 @@ export function createApp({ dataDir, publicOrigin }: Options) {
       } else if (method === 'DELETE' && entry && !entry[2]) {
         store.remove(entry[1]!, input.version)
       } else throw new ApiError(404, 'Not found.')
-      broadcast()
+      broadcast(entry || endpoint === 'entries' ? me.id : undefined)
       return response(res, result)
     } catch (error) {
       if (res.headersSent || res.destroyed) return res.destroy()
@@ -226,6 +240,7 @@ export function createApp({ dataDir, publicOrigin }: Options) {
   })
   server.once('close', () => {
     clearInterval(heartbeat)
+    clearInterval(reminders)
     store.close()
   })
   return server

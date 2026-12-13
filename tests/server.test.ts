@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createDecipheriv, createECDH, hkdfSync, randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -8,16 +8,17 @@ import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import type { State } from '../shared/types.ts'
+import type { PushTransport } from '../server/push.ts'
 import { createApp } from '../server/index.ts'
-import { openStore } from '../server/store.ts'
+import { hash, openStore } from '../server/store.ts'
 
 const baby = { name: 'Sam', birthDate: '2025-06-20', units: 'metric' }
 const start = Date.now() - 60_000
 const setupInput = { name: 'Lee', baby }
 
-async function app(t: TestContext, publicOrigin?: string) {
+async function app(t: TestContext, publicOrigin?: string, pushTransport?: PushTransport) {
   const dataDir = mkdtempSync(join(tmpdir(), 'obb-tests-'))
-  const server = createApp({ dataDir, publicOrigin })
+  const server = createApp({ dataDir, publicOrigin, pushTransport })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(async () => {
@@ -318,4 +319,128 @@ test('Home Assistant uses a separate owner token limited to care timestamps, tim
   assert.equal((await home(token)).status, 401)
   await api('home-assistant', owner, 'DELETE')
   assert.equal((await home(replacement.token)).status, 401)
+})
+
+function pushClient() {
+  const client = createECDH('prime256v1')
+  const key = client.generateKeys()
+  const auth = randomBytes(16)
+  const subscription = {endpoint:'https://fcm.googleapis.com/fcm/send/' + randomUUID(),
+    keys:{p256dh:key.toString('base64url'), auth:auth.toString('base64url')}}
+  // Decrypt like a receiving browser (RFC 8291), independently of the sender.
+  function decrypt(options: RequestInit) {
+    const body = Buffer.from(options.body as Uint8Array)
+    const sender = body.subarray(21, 86)
+    const secret = client.computeSecret(sender)
+    const info = Buffer.concat([Buffer.from('WebPush: info\0'),key,sender])
+    const material = hkdfSync('sha256', secret, auth, info, 32)
+    const derive = (name: string, size: number) => Buffer.from(hkdfSync('sha256', Buffer.from(material), body.subarray(0,16), 'Content-Encoding: ' + name + '\0', size))
+    const decipher = createDecipheriv('aes-128-gcm', derive('aes128gcm',16), derive('nonce',12))
+    decipher.setAuthTag(body.subarray(-16))
+    const plain = Buffer.concat([decipher.update(body.subarray(86,-16)), decipher.final()])
+    return JSON.parse(plain.toString().replace(/\x02\x00*$/, ''))
+  }
+  return {subscription, decrypt}
+}
+
+const preferences = {updates:true, feed:0, diaper:0}
+
+test('Web Push encrypts minimal updates, excludes the author’s devices and removes stale endpoints', async t => {
+  const sent: {to:string, options:RequestInit}[] = []
+  let status = 201
+  const {pair, api, request, state, dataDir} = await app(t,'https://family.example', async (to, options) => {
+    sent.push({to, options})
+    return status
+  })
+  const owner = await pair()
+  const second = await pair((await api('invites', owner, 'POST', {device:true})).code)
+  const other = await pair((await api('invites', owner, 'POST', {device:false})).code, 'Alex')
+  const client = pushClient()
+  const subscribe = (cookie: string, device = pushClient()) => api('push',cookie,'PUT',{preferences, subscription:device.subscription})
+  assert.equal((await request('push')).status, 401)
+  assert.equal((await api('push', other)).preferences, null)
+  const settings = await subscribe(other,client)
+  assert.deepEqual(settings.preferences, preferences)
+  assert.equal((await subscribe(owner)).publicKey, settings.publicKey)
+  await subscribe(second)
+  await api('push/test', other, 'POST')
+  assert.deepEqual(client.decrypt(sent[0].options), {event:'test'})
+  const record = {kind:'note',id:randomUUID(),start,note:'Private details'}
+  await api('entries',owner,'POST',record)
+  await api('entries',owner,'POST',record)
+  await api('entries/' + record.id,owner,'PUT',{...record,version:1,note:'Edited'})
+  await api('entries/' + record.id,second,'DELETE',{version:2})
+  await t.waitFor(() => assert.ok(sent.length >= 4))
+  for (const {to, options} of sent.slice(1)) {
+    assert.equal(to, client.subscription.endpoint)
+    assert.equal(options.redirect, 'error')
+    const headers = new Headers(options.headers)
+    assert.equal(headers.get('topic'), null)
+    assert.equal(headers.get('content-encoding'), 'aes128gcm')
+    assert.ok(headers.get('authorization')?.endsWith('k=' + settings.publicKey))
+    assert.deepEqual(client.decrypt(options), {event:'update'})
+  }
+  await api('push', other, 'DELETE')
+  assert.equal((await request('push/test',other,'POST')).status, 404)
+  await subscribe(other,client)
+  status = 410
+  assert.equal((await request('push/test',other,'POST')).status, 502)
+  assert.equal((await api('push',other)).preferences, null)
+  assert.equal(sent.length,5)
+  await subscribe(other,client)
+  await api('members/' + (await state(other)).me.id,owner,'DELETE')
+  await api('logout',second,'POST')
+  const db = new DatabaseSync(join(dataDir,'openbabybuddy.sqlite'))
+  try { assert.equal(db.prepare('SELECT COUNT(*) AS n FROM push_devices').get()?.n,1) }
+  finally { db.close() }
+})
+
+test('push rejects untrusted endpoints, invalid keys and invalid reminder settings', async t => {
+  const {request, pair} = await app(t)
+  const owner = await pair()
+  const {subscription} = pushClient()
+  for (const endpoint of ['https://127.0.0.1/admin','http://fcm.googleapis.com/send','https://fcm.googleapis.com.example/send',
+    'https://user@web.push.apple.com/send','https://updates.push.services.mozilla.com:8080/send','data:text/plain,hello']) {
+    assert.equal((await request('push',owner,'PUT',{subscription:{...subscription,endpoint},preferences})).status,400)
+  }
+  for (const changes of [{updates:false}, {feed:-1}, {diaper:50}, {updates:'yes'}]) {
+    assert.equal((await request('push',owner,'PUT',{subscription,preferences:{...preferences,...changes}})).status,400)
+  }
+  assert.equal((await request('push',owner,'PUT',{subscription:{...subscription,keys:{...subscription.keys,p256dh:'A'.repeat(87)}},preferences})).status,400)
+})
+
+test('reminders follow finished care, survive restarts and never repeat an interval', async t => {
+  const dir = mkdtempSync(join(tmpdir(),'obb-reminders-'))
+  const sent: RequestInit[] = []
+  const client = pushClient()
+  const open = () => openStore(dir,'https://family.example', async (_, options) => { sent.push(options); return 201 })
+  let store = open()
+  t.after(() => {store.close();rmSync(dir,{recursive:true,force:true})})
+  const session = hash(store.setup({...setupInput, code:readFileSync(join(dir,'setup-code'),'utf8')}))
+  const owner = store.authenticate(session)!
+  const key = store.push.settings(session).publicKey
+  store.push.subscribe(session,{subscription:client.subscription, preferences:{updates:false,feed:30,diaper:60}})
+  const minute = 60_000
+  const now = Date.now()
+  const nursing = {id:randomUUID(),kind:'feed',method:'nursing',side:'left',start:now-35*minute}
+  store.save(owner,{...nursing,running:true},false)
+  store.save(owner,{id:randomUUID(),kind:'diaper',diaper:'wet',start:now},false)
+  store.push.reminders(now)
+  store.save(owner,{...nursing,version:1,end:now},true)
+  store.push.reminders(now+29*minute)
+  store.push.reminders(now+30*minute)
+  store.push.reminders(now+30*minute)
+  await t.waitFor(() => assert.ok(sent.length >= 1))
+  assert.deepEqual(client.decrypt(sent[0]), {event:'feed'})
+  store.close()
+  store = open()
+  assert.equal(store.push.settings(session).publicKey,key)
+  store.push.reminders(now+31*minute)
+  store.push.reminders(now+60*minute)
+  await t.waitFor(() => assert.ok(sent.length >= 2))
+  assert.deepEqual(client.decrypt(sent[1]), {event:'diaper'})
+  store.push.reminders(now+61*minute)
+  store.push.reminders(now+366*86400_000)
+  assert.equal(store.push.settings(session).preferences,null)
+  assert.equal(sent.length,2)
 })

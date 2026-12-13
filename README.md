@@ -13,6 +13,7 @@ A mobile web app for one baby and the people who care for them. Run it on your o
 - **Report** summarizes feeds, diapers, sleep, pumping, growth, visits, vaccines, medicines and temperatures over a date range. Other notes and milestones are optional. Use Print or save PDF to make a copy for a clinician. No automatic sharing.
 - **Family** manages invitations, device pairing, profile, units and optional [Siri and Apple Watch shortcuts](docs/shortcuts.md). The watch needs a network path to your private server. Siri and iCloud have their own privacy settings.
 - **[Home Assistant](docs/home-assistant.md)** adds a private dashboard device with four care timestamps, three timer indicators, quick logging buttons and an optional bottle preset.
+- **[Notifications](docs/notifications.md)** can alert each phone about other caregivers’ updates and optional feed and diaper reminders. Push is off until enabled on that device.
 
 ## Choose a host
 
@@ -67,7 +68,7 @@ npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-Playwright builds the production frontend and starts a fresh loopback server and temporary database per test. Tests cover QR images, a simulated camera feed, manual pairing, live handoffs, photos, stale edits, revocation, reports and phone layouts. On an isolated Linux Docker host, run `sh tests/docker-kit.sh ./OpenBabyBuddy-linux-amd64 49184` with the extracted kit and an unused port to exercise restart, backup, restore and recovery.
+Playwright builds the production frontend and starts a fresh loopback server and temporary database per test. Tests cover QR images, a simulated camera feed, manual pairing, live handoffs, photos, stale edits, revocation, reports, Home Assistant setup and notification settings. The browser tests simulate the vendor subscription and stop delivery at the server transport. Full Chromium also injects a local push event into the production worker. Run `sh tests/home-assistant.sh` for a separate check with Home Assistant Core. On an isolated Linux Docker host, run `sh tests/docker-kit.sh ./OpenBabyBuddy-linux-amd64 49184` with the extracted kit and an unused port to exercise restart, backup, restore and recovery.
 
 To regenerate the app icons from the original vector, run `node scripts/icons.mjs`. To verify or rebuild the signed shortcut on macOS, see [the shortcut guide](docs/shortcuts.md).
 

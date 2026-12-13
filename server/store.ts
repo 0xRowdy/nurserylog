@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { Entry, EntryInput, Member, State } from '../shared/types.ts'
 import { babyProfile, check, required, validateEntry } from './validate.ts'
+import { createPush, type PushTransport } from './push.ts'
 
 const day = 86400_000
 export const sessionSeconds = 365 * 86400
@@ -31,7 +32,7 @@ function deserialize(row: Record<string, unknown>): Entry {
   return { ...JSON.parse(String(body)), ...metadata, hasPhoto: !!hasPhoto }
 }
 
-export function openStore(dataDir: string) {
+export function openStore(dataDir: string, subject = 'http://127.0.0.1', transport?: PushTransport) {
   mkdirSync(dataDir, { recursive: true, mode: 0o700 })
   const db = new DatabaseSync(join(dataDir, 'openbabybuddy.sqlite'))
   db.exec(`
@@ -224,8 +225,9 @@ export function openStore(dataDir: string) {
     })
   }
 
+  const push = createPush(db, lastCare, subject, transport)
   return {
-    close: () => db.close(), isNew, invite, authenticate, shortcut, lastCare,
+    close() { push.close(); db.close() }, isNew, invite, authenticate, shortcut, lastCare, push,
     homeToken(method: string) {
       if (method === 'GET') {
         const row = db.prepare('SELECT lastContact FROM home_assistant').get()
