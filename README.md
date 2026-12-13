@@ -13,6 +13,18 @@ A mobile web app for one baby and the people who care for them. Run it on your o
 - **Report** summarizes feeds, diapers, sleep, pumping, growth, visits, vaccines, medicines and temperatures over a date range. Other notes and milestones are optional. Use Print or save PDF to make a copy for a clinician. No automatic sharing.
 - **Family** manages invitations, device pairing, profile, units and optional [Siri and Apple Watch shortcuts](docs/shortcuts.md). The watch needs a network path to your private server. Siri and iCloud have their own privacy settings.
 
+## Choose a host
+
+**For Synology, Unraid or Omarchy, start with the [prebuilt Docker kit](docs/hosting.md).** Copy the matching Intel/AMD or ARM64 kit to one always-on machine. Run its installer with your private HTTPS address and a local data path. The kit includes the runtime, works offline and needs no access to a registry or the private source repository.
+
+| If you have… | Use… |
+| --- | --- |
+| A NAS or Linux machine with Docker | [Host instructions, pairing and migration](docs/hosting.md) |
+| A source checkout and Docker Compose | [Build from source with a persistent named volume](docs/docker.md) |
+| Omarchy or another Linux with systemd and Node.js | [Native service with a daily backup timer](docs/linux.md) |
+
+Run only one server per household. Keep the database on local storage and give both phones the same private address. Existing installations can stay in place. To build a kit from this checkout with Docker Buildx, run `sh scripts/docker-kit.sh amd64` or `sh scripts/docker-kit.sh arm64`. The script writes an archive and SHA-256 checksum in the project root. It publishes nothing.
+
 ## Start locally
 
 Use Node.js 24.12 or newer and npm. The production backend runs on Node’s built-in HTTP and SQLite modules. There is no external account, hosted database or analytics service.
@@ -23,20 +35,22 @@ npm run build
 npm start
 ```
 
-Open [the local app](http://127.0.0.1:9182/). You can try a demo family first. It lives in memory and never populates the server. For your real family, read the one-time setup code with `cat data/setup-code` on the host. Enter it on the first device together with a caregiver name, a baby name or nickname, a birth date and a unit preference. The server discards the code after setup.
+Open [the local app](http://127.0.0.1:9182/). You can try a demo family first. It lives in memory and never populates the server. In a second terminal, run `npm run pair` using the same environment as the server. For a local trial on one screen, use **Enter a code instead** with the backup code under the QR. A phone needs its own route to the server. Set up private HTTPS before pairing phones.
 
 ## Use two phones
 
-1. Use [private Linux hosting](docs/linux.md) or [Docker Compose](docs/docker.md). Give the server a private HTTPS address reachable by both phones. Set `PUBLIC_ORIGIN` to that exact origin, including the port. Keep the app behind your private network.
+1. Set `PUBLIC_ORIGIN` to the exact private HTTPS address both phones use, including any nonstandard port. The Docker kit sets this from the address you give the installer.
 2. Open the address on both phones. In Safari, choose Share, then View More if necessary, then Add to Home Screen. Keep Open as Web App enabled. In Chrome for Android, choose Add to Home screen and Install.
-3. Launch **Baby Buddy** from the first phone’s home screen. Set up the family there. Open **Family → Invite caregiver** and give the resulting one-time code to the other parent.
-4. On the other phone, open the new icon and choose **Connect this device**. Enter the invitation code and their name. Each invite works for 24 hours or until used once. Use **Link my device** only for your own additional devices.
+3. Show the private setup QR using the command in your host guide. Launch **Baby Buddy** and choose **Set up your family → Scan QR code**. Enter your name, the baby’s name or nickname, birth date and units. The server discards the setup credential after use.
+4. Open **Family → Invite caregiver**. The other parent chooses **Connect this device → Scan QR code** in their installed app, scans your screen and enters their name. Each invite works once within 24 hours. Use **Link my device** only for your own additional devices.
+
+Your phone’s regular camera can also open the link in a browser. An installed app may have a separate sign-in. The in-app scanner reads camera frames and QR images locally. Keep the QR and private link secret. If necessary, open **Can’t scan? Use a code or link** on the inviting phone and **Enter a code instead** on the receiving phone.
 
 The phones need a connection to the server for live sync and saves. A reconnect fetches current data. If a save fails, keep the form open and retry after restoring connectivity. The service worker shows an offline message without caching the journal or photos.
 
 ## Privacy and recovery
 
-All paired caregivers can view, edit, print and delete the shared records. The owner can remove a caregiver and change the profile. A session lasts up to one year. Sign out on shared devices. If the owner loses access, run `npm run recover` on the server with the same `DATA_DIR`. Use the resulting device code within 15 minutes. Recovery does not revoke other sessions.
+All paired caregivers can view, edit, print and delete the shared records. The owner can remove a caregiver and change the profile. A session lasts up to one year. Sign out on shared devices. If the owner loses access, run the recovery command in the host guide, or `npm run recover` with the service’s `DATA_DIR` and `PUBLIC_ORIGIN`. Scan the resulting QR within 15 minutes. Recovery leaves existing sessions active.
 
 The SQLite database includes the photos. The app resizes uploaded images and strips camera metadata before upload. Fonts, icons and the interface are served locally. Protect the server and backups with disk encryption and private file permissions. The database itself is not independently encrypted. Keep setup codes, tokens, database files, and exported reports out of source control. Use a dedicated hostname if other services running on the same host name are untrusted.
 
@@ -52,7 +66,7 @@ npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-Playwright builds the production frontend and starts a fresh loopback server and temporary database per test. The cross-browser tests pair separate caregivers, hand off a timer, persist a photo, check stale edits and remove access. The demo tests cover charts, reports, phone layouts and privacy.
+Playwright builds the production frontend and starts a fresh loopback server and temporary database per test. Tests cover QR images, a simulated camera feed, manual pairing, live handoffs, photos, stale edits, revocation, reports and phone layouts. On an isolated Linux Docker host, run `sh tests/docker-kit.sh ./OpenBabyBuddy-linux-amd64 49184` with the extracted kit and an unused port to exercise restart, backup, restore and recovery.
 
 To regenerate the app icons from the original vector, run `node scripts/icons.mjs`. To verify or rebuild the signed shortcut on macOS, see [the shortcut guide](docs/shortcuts.md).
 

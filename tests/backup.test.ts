@@ -4,8 +4,9 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
+import { Readable } from 'node:stream'
 import { DatabaseSync } from 'node:sqlite'
-import { snapshot } from '../server/backup.ts'
+import { restore, snapshot } from '../server/backup.ts'
 import { hash, openStore } from '../server/store.ts'
 
 test('snapshots preserve the live journal, strip credentials and rotate after seven days', () => {
@@ -32,4 +33,27 @@ test('snapshots preserve the live journal, strip credentials and rotate after se
     assert.ok(store.authenticate(hash(cookie)))
     assert.ok('token' in token && token.token && store.authenticate(hash(token.token),true))
   } finally { store.close();rmSync(dir,{recursive:true,force:true}) }
+})
+
+test('restore verifies a journal, removes credentials and never overwrites data', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'obb-restore-'))
+  t.after(() => rmSync(dir, {recursive:true, force:true}))
+  const target = join(dir, 'restored')
+  const store = openStore(dir)
+  const owner = store.setup({code:readFileSync(join(dir,'setup-code'),'utf8'), name:'Jae',
+    baby:{name:'Robin', units:'metric', birthDate:'2025-01-01'}})
+  const {code} = store.invite(null)
+  store.close()
+  const copy = readFileSync(join(dir,'openbabybuddy.sqlite'))
+  await assert.rejects(restore(target, Readable.from('invalid')))
+  assert.deepEqual(readdirSync(target), [])
+  await restore(target, Readable.from(copy))
+  await assert.rejects(restore(target, Readable.from(copy)), /empty/)
+  const restored = openStore(target)
+  try {
+    assert.equal(restored.authenticate(hash(owner)), undefined)
+    assert.throws(() => restored.join({code, name:'Avery'}), /incorrect/)
+    const session = restored.join({code:restored.recover()})
+    assert.equal(restored.state(restored.authenticate(hash(session))!).baby.name, 'Robin')
+  } finally {restored.close()}
 })

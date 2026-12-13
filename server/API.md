@@ -19,7 +19,7 @@ Use the service account and the same `DATA_DIR` and `PUBLIC_ORIGIN` as the serve
 
 The QR contains a link to the server root with a `#setup=` or `#join=` fragment. The optional `as=caregiver` or `as=device` fragment field selects the form. The server determines access from the stored invitation. The browser clears the fragment, waits for confirmation and submits the credential in the JSON body. The in-app scanner accepts only matching origin and root-path links. Camera frames stay on-device. Keep links, codes and any exported images private.
 
-Back up a live database using SQLite’s online backup facility, for example with `sqlite3 data/openbabybuddy.sqlite ".backup '/private/path/family.sqlite'"`. Copying only the main database file while the service is running may lose recent writes. Restore with the service stopped into a clean, private data directory as `openbabybuddy.sqlite`. A restore also restores the sessions, unexpired invites, and token hashes from that snapshot.
+Use `node server/backup.ts` for a consistent, verified snapshot of a live journal. Copying only the live database file may miss writes still in the WAL. With a new, empty `DATA_DIR`, run `node server/backup.ts restore < snapshot.sqlite` before starting the new service. Both operations clear sessions, invitations and shortcut tokens in the copy. Restore only trusted backups. Keep the old data directory intact until you have verified the new journal.
 
 ## HTTP contract
 

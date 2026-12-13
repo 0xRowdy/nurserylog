@@ -1,6 +1,6 @@
-# Private Linux hosting
+# Native hosting on Omarchy and other Linux systems
 
-These steps target a Linux user account with Node.js 24.12 or newer at `/usr/bin/node`, systemd user services, and Tailscale Serve. Run them from the project root. Keep one service per household. The service binds to loopback port 9182. Check for conflicting listeners and Tailscale services first.
+The [Docker kit](hosting.md) is the simplest fresh install. For a native installation use Node.js 24.12 or newer at `/usr/bin/node`, npm, systemd user services and Tailscale Serve. Run the steps from the project root. Keep one service per household. The service binds to loopback port 9182. Check for conflicting listeners and Tailscale services first.
 
 ```sh
 ss -ltpn
@@ -69,13 +69,13 @@ Pause logging. Choose a verified snapshot date and replace the example filename.
   cd "$HOME/.local/share"
   file=2026-01-08.sqlite
   test -f "openbabybuddy/backups/$file"
-  test "$(sqlite3 -readonly "openbabybuddy/backups/$file" 'PRAGMA integrity_check;')" = ok
+  staging=$(mktemp -d "$PWD/openbabybuddy-restore-XXXXXXXX")
+  DATA_DIR="$staging" /usr/bin/node "$HOME/.local/opt/openbabybuddy/release/server/backup.ts" restore < "openbabybuddy/backups/$file"
   systemctl --user stop openbabybuddy-backup.timer openbabybuddy-backup.service openbabybuddy.service
   prior="openbabybuddy.before-restore-$(date -u +%Y%m%dT%H%M%SZ)"
   test ! -e "$prior"
   mv openbabybuddy "$prior"
-  install -d -m 700 openbabybuddy
-  install -m 600 "$prior/backups/$file" openbabybuddy/openbabybuddy.sqlite
+  mv "$staging" openbabybuddy
   systemctl --user start openbabybuddy.service openbabybuddy-backup.timer
 )
 ```
