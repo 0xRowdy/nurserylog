@@ -1,0 +1,286 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { test } from 'node:test'
+import type { TestContext } from 'node:test'
+import type { State } from '../shared/types.ts'
+import { createApp } from '../server/index.ts'
+import { openStore } from '../server/store.ts'
+
+const baby = { name: 'Sam', birthDate: '2025-06-20', units: 'metric' }
+const start = Date.now() - 60_000
+const setupInput = { name: 'Lee', baby }
+
+async function app(t: TestContext, publicOrigin?: string) {
+  const dataDir = mkdtempSync(join(tmpdir(), 'obb-tests-'))
+  const server = createApp({ dataDir, publicOrigin })
+  server.listen(0, '127.0.0.1')
+  await once(server, 'listening')
+  t.after(async () => {
+    server.close()
+    server.closeAllConnections()
+    await once(server, 'close')
+    rmSync(dataDir, { recursive: true, force: true })
+  })
+  const address = server.address()
+  assert(address && typeof address !== 'string')
+  const url = `http://127.0.0.1:${address.port}`
+  const codePath = join(dataDir, 'setup-code')
+  const code = readFileSync(codePath, 'utf8').trim()
+  function request(path: string, cookie = '', method = 'GET', body?: unknown, headers: Record<string, string> = {}) {
+    const prefix = path === 'status' || path === 'shortcut' ? '/api/' : '/api/obb/'
+    return fetch(url + prefix + path, {
+      method,
+      headers: { Cookie: cookie, Origin: publicOrigin ?? url, 'Content-Type': 'application/json', ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(4000)
+    })
+  }
+  async function api(path: string, cookie = '', method = 'GET', body?: unknown) {
+    const res = await request(path, cookie, method, body)
+    const result = await res.json()
+    assert.equal(res.status, 200, JSON.stringify(result))
+    return result
+  }
+  const state = (cookie: string): Promise<State> => api('state', cookie)
+  async function pair(invite?: string, name?: string) {
+    const res = invite ? await request('join', '', 'POST', { code: invite, name })
+      : await request('setup', '', 'POST', { code, ...setupInput })
+    assert.equal(res.status, 200, await res.text())
+    return res.headers.get('set-cookie')!.split(';')[0]!
+  }
+  return { code, codePath, dataDir, url, request, api, state, pair }
+}
+
+test('first-run secret is private, single-use and restricted to the configured origin', async t => {
+  const { code, codePath, url, request, api, dataDir } = await app(t, 'https://family.example')
+  assert.equal(statSync(codePath).mode & 0o777, 0o600)
+  assert.deepEqual(await api('status'), { setup: true })
+  assert.equal((await request('state')).status, 401)
+  assert.equal((await request('stream')).status, 401)
+  for (const path of ['/data/setup-code', '/server/index.ts', '/.env', '/data/openbabybuddy.sqlite']) {
+    assert.equal((await fetch(url + path)).status, 404)
+  }
+  const body = { ...setupInput, code }
+  assert.equal((await request('setup', '', 'POST', body, { Origin: 'https://other.example' })).status, 403)
+  assert.equal((await request('setup', '', 'POST', body, { 'Content-Type': 'text/plain' })).status, 415)
+  assert.equal((await request('setup', '', 'POST', { ...body, code: 'no' })).status, 403)
+  const res = await request('setup', '', 'POST', { ...body, code: code.toLowerCase().replaceAll('-', '') })
+  assert.equal(res.status, 200)
+  const session = res.headers.get('set-cookie')!
+  assert.match(session, /^__Secure-obb=/)
+  assert(session.includes('Path=/api/obb/;'))
+  assert.equal((await fetch(url + '/api/state')).status, 404)
+  assert.match(session, /HttpOnly.*SameSite=Strict.*Secure/)
+  assert.equal(res.headers.get('cache-control'), 'private, no-store')
+  assert(!existsSync(codePath))
+  assert.deepEqual(await api('status'), { setup: false })
+  assert.equal((await request('setup', '', 'POST', body)).status, 409)
+  const db = new DatabaseSync(join(dataDir, 'openbabybuddy.sqlite'))
+  const stored = db.prepare('SELECT hash FROM sessions').get()
+  assert(stored && !session.includes(String(stored.hash)))
+  db.close()
+})
+
+test('one-use caregiver and device codes, owner recovery, access controls and expiry', async t => {
+  const { api, request, pair, state, dataDir } = await app(t)
+  const owner = await pair()
+  const invite = await api('invites', owner, 'POST', { device: false })
+  const invalid = await request('join', '', 'POST', { code: invite.code })
+  assert.equal(invalid.status, 400)
+  assert.match((await invalid.json()).error, /name/)
+  const caregiver = await pair(invite.code, 'Jae')
+  assert.equal((await request('join', '', 'POST', { code: invite.code, name: 'Pat' })).status, 403)
+  assert.equal((await request('invites', caregiver, 'POST', { device: false })).status, 403)
+  assert.equal((await request('baby', caregiver, 'PUT', baby)).status, 403)
+  const device = await api('invites', caregiver, 'POST', { device: true })
+  const second = await pair(device.code)
+  assert.deepEqual((await state(second)).me, (await state(caregiver)).me)
+  await api('logout', second, 'POST')
+  assert.equal((await request('state', second)).status, 401)
+  assert.equal((await state(caregiver)).members.length, 2)
+  const db = new DatabaseSync(join(dataDir, 'openbabybuddy.sqlite'))
+  const expired = await api('invites', owner, 'POST', { device: true })
+  db.exec('UPDATE invites SET expires = 0')
+  db.close()
+  assert.equal((await request('join', '', 'POST', expired)).status, 403)
+  const reopened = openStore(dataDir)
+  assert.equal(reopened.isNew(), false)
+  const code = reopened.recover()
+  reopened.close()
+  const replacement = await pair(code)
+  assert.deepEqual((await state(replacement)).me, (await state(owner)).me)
+  assert.equal((await request('join', '', 'POST', { code })).status, 403)
+})
+
+test('shared stream sees edits, rejects conflicts and disconnects a removed caregiver', async t => {
+  const { api, request, pair, state } = await app(t)
+  const owner = await pair()
+  const invite = await api('invites', owner, 'POST', { device: false })
+  const caregiver = await pair(invite.code, 'Jae')
+  const initial = await state(caregiver)
+  const stream = await request('stream', caregiver)
+  assert.equal(stream.headers.get('content-type'), 'text/event-stream')
+  const reader = stream.body!.pipeThrough(new TextDecoderStream()).getReader()
+  const read = async () => (await reader.read()).value
+  assert.equal(await read(), `data: ${initial.revision}\n\n`)
+  const sleep = { id: randomUUID(), kind: 'sleep', start, running: true }
+  await api('entries', owner, 'POST', sleep)
+  assert.equal(await read(), `data: ${initial.revision + 1}\n\n`)
+  const duplicate = await request('entries', caregiver, 'POST', { ...sleep, id: randomUUID() })
+  assert.equal(duplicate.status, 409)
+  const route = 'entries/' + sleep.id
+  const edit = { ...sleep, version: 1, running: false, end: Date.now() }
+  await api(route, caregiver, 'PUT', edit)
+  await read()
+  assert.equal((await request(route, owner, 'PUT', edit)).status, 409)
+  assert.equal((await request(route, owner, 'DELETE', { version: 1 })).status, 409)
+  await api('entries', owner, 'POST', sleep)
+  await read()
+  const current = await state(owner)
+  assert.equal(current.revision, initial.revision + 2)
+  assert.equal(current.entries.length, 1)
+  assert.equal(current.entries[0].updatedBy, initial.me.id)
+  assert.equal(current.entries[0].author, current.me.id)
+  assert.equal(current.entries[0].end, edit.end)
+  await api(route, caregiver, 'DELETE', { version: 2 })
+  await read()
+  assert.equal((await request('entries', owner, 'POST', sleep)).status, 409)
+  assert.deepEqual((await state(owner)).entries, [])
+  const extraDevice = await api('invites', caregiver, 'POST', { device: true })
+  const { token } = await api('shortcut-token', caregiver, 'POST')
+  await api('members/' + initial.me.id, owner, 'DELETE')
+  assert.match((await read())!, /^data:/)
+  assert.equal((await reader.read()).done, true)
+  assert.equal((await request('state', caregiver)).status, 401)
+  assert.equal((await request('join', '', 'POST', extraDevice)).status, 403)
+  assert.equal((await request('shortcut', '', 'POST', { action: 'status' }, { Authorization: 'Bearer ' + token })).status, 401)
+})
+
+test('photos stay authenticated and out of state, survive edits and can be cleared', async t => {
+  const { request, pair, state, api } = await app(t)
+  const owner = await pair()
+  // A 4 × 4 white JPEG.
+  const bytes = Buffer.from('/9j/4AAQSkZJRgABAgAAAQABAAD//gAQTGF2YzYzLjI0LjEwMAD/2wBDAAgEBAQEBAUFBQUFBQYGBgYGBgYGBgYGBgYHBwcICAgHBwcGBgcHCAgICAkJCQgICAgJCQoKCgwMCwsODg4RERT/xABLAAEBAAAAAAAAAAAAAAAAAAAABwEBAAAAAAAAAAAAAAAAAAAAABABAAAAAAAAAAAAAAAAAAAAABEBAAAAAAAAAAAAAAAAAAAAAP/AABEIAAQABAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AL+AD//Z', 'base64')
+  const record = { id: randomUUID(), kind: 'milestone', start }
+  await api('entries', owner, 'POST', { ...record, photo: 'data:image/jpeg;base64,' + bytes.toString('base64') })
+  const entry = (await state(owner)).entries[0]
+  assert.equal(entry.hasPhoto, true)
+  assert(!('photo' in entry))
+  const route = 'entries/' + record.id
+  const photo = route + '/photo'
+  assert.equal((await request(photo)).status, 401)
+  await api(route, owner, 'PUT', { ...entry, start: start - 10 })
+  const res = await request(photo, owner)
+  assert.equal(res.headers.get('content-type'), 'image/jpeg')
+  assert.deepEqual(Buffer.from(await res.arrayBuffer()), bytes)
+  await api(route, owner, 'PUT', { ...entry, version: 2, title: 'First smile', photo: null })
+  assert.equal((await request(photo, owner)).status, 404)
+})
+
+test('shortcut tokens are isolated, rotate, and use the shared timers and entries', async t => {
+  const { url, api, pair, state } = await app(t)
+  const owner = await pair()
+  assert.deepEqual(await api('shortcut-token', owner), { active: false })
+  const { token } = await api('shortcut-token', owner, 'POST')
+  assert.deepEqual(await api('shortcut-token', owner), { active: true })
+  function shortcut(action: string, amountMl?: number | string, fields = {}) {
+    return fetch(url + '/api/shortcut', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/plain', Authorization: 'Bearer ' + token },
+      body: JSON.stringify({ action, amountMl, ...fields })
+    })
+  }
+  const logged = await shortcut('wet')
+  assert.equal(logged.status, 200)
+  assert.match(await logged.text(), /wet diaper/)
+  assert.equal((await shortcut('bottle')).status, 400)
+  for (const action of ['bottle', 'sleep', 'wake', 'nurse-left', 'finish-feed', 'pump', 'finish-pump']) {
+    const res = await shortcut(action, '60')
+    assert.equal(res.status, 200, await res.text())
+  }
+  const entries = (await state(owner)).entries
+  assert.equal(entries.length, 5)
+  assert(!entries.some(entry => entry.running))
+  assert.equal(entries.find(entry => entry.kind === 'pump')?.amountMl, 60)
+  assert.match(await (await shortcut('status')).text(), /Diaper/)
+  for (const [action, value] of [['weight', 3980], ['length', '52,1'], ['head', 36.5]]) {
+    assert.equal((await shortcut(String(action), undefined, {value})).status, 200)
+  }
+  for (const action of ['note','visit','vaccine']) {
+    assert.equal((await shortcut(action, undefined, {text:'Test ' + action})).status, 200)
+  }
+  const updated = (await state(owner)).entries
+  assert.ok(updated.some(e => e.lengthCm === 52.1))
+  assert.ok(updated.some(e => e.weightG === 3980))
+  assert.ok(updated.some(e => e.headCm === 36.5))
+  assert.ok(updated.some(e => e.kind === 'vaccine' && e.title === 'Test vaccine'))
+  assert.ok(updated.some(e => e.kind === 'visit' && e.note === 'Test visit'))
+  assert.equal((await shortcut('length', undefined, {value:-1})).status,400)
+  assert.equal((await shortcut('vaccine')).status,400)
+  await api('shortcut-token', owner, 'POST')
+  assert.equal((await shortcut('dirty')).status, 401)
+  await api('shortcut-token', owner, 'DELETE')
+  assert.deepEqual(await api('shortcut-token', owner), { active: false })
+})
+
+test('malformed and oversized requests leave the household unchanged', async t => {
+  const { api, request, pair, state } = await app(t)
+  const owner = await pair()
+  const initial = await state(owner)
+  const id = randomUUID()
+  for (const entry of [
+    { kind: 'diaper', diaper: 'orange' }, { kind: 'sleep', end: start - 100 },
+    { kind: 'feed', method: 'bottle', amountMl: -5 }, { kind: 'growth' }, { kind: 'temperature', tempC: '37' },
+    { kind: 'milestone', photo: 'data:image/svg+xml;base64,dGVzdA==' }, { kind: 'note', note: 'a'.repeat(4001) },
+    { kind: 'visit', title: ['text'] }, { kind: 'bad' }
+  ]) {
+    assert.equal((await request('entries', owner, 'POST', { id, start, ...entry })).status, 400)
+  }
+  assert.equal((await request('baby', owner, 'PUT', { ...baby, birthDate: '2025-02-31' })).status, 400)
+  assert.equal((await request('baby', owner, 'PUT', { ...baby, name: 'a'.repeat(35_000) })).status, 413)
+  assert.deepEqual(await state(owner), initial)
+  await api('baby', owner, 'PUT', { ...baby, name: 'Buddy' })
+  assert.equal((await state(owner)).baby.name, 'Buddy')
+})
+
+test('the application can round-trip all care fields across devices', async t => {
+  const { api, state, pair } = await app(t)
+  const owner = await pair()
+  const second = await pair((await api('invites', owner, 'POST', { device: true })).code)
+  const records = [
+    { kind: 'feed', method: 'bottle', milk: 'mixed', amountMl: 88.7 },
+    { kind: 'feed', method: 'nursing', side: 'both', end: start + 8000 },
+    { kind: 'feed', method: 'solids', food: 'Avocado' },
+    { kind: 'diaper', diaper: 'both', color: 'Brown' },
+    { kind: 'sleep', end: start + 1100 },
+    { kind: 'pump', side: 'left', amountMl: 95 },
+    { kind: 'growth', lengthCm: 50.6, weightG: 3290, headCm: 35 },
+    { kind: 'milestone', title: 'First smile' },
+    { kind: 'visit', title: 'Well check', note: 'Bring chart', start: Date.now() + 3600_000 },
+    { kind: 'vaccine', title: 'Visit record', dose: 'First' },
+    { kind: 'medicine', title: 'Prescription', dose: 'See label' },
+    { kind: 'temperature', tempC: 37.1 },
+    { kind: 'note', note: 'Bottles ready.' },
+    { kind: 'tummy', end: start + 10_000 }
+  ].map(data => ({ id: randomUUID(), start, ...data }))
+  for (const entry of records) await api('entries', owner, 'POST', entry)
+  const { entries, me } = await state(second)
+  assert.equal(entries.length, records.length)
+  assert.equal(entries[0].kind, 'visit')
+  for (const entry of entries) {
+    assert.deepEqual(entry, {
+      ...records.find(row => row.id === entry.id), author: me.id, updatedBy: me.id, version: 1, hasPhoto: false
+    })
+  }
+})
+
+test('bad pairing attempts are rate limited without exposing journal data', async t => {
+  const { request, api } = await app(t)
+  for (let i = 0; i < 20; ++i) assert.equal((await request('join', '', 'POST', { code: 'x' })).status, 403)
+  assert.equal((await request('join', '', 'POST', { code: 'x' })).status, 429)
+  assert.deepEqual(await api('status'), { setup: true })
+})

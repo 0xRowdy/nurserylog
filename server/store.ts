@@ -1,0 +1,286 @@
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import type { Entry, EntryInput, Member, State } from '../shared/types.ts'
+import { babyProfile, check, required, validateEntry } from './validate.ts'
+
+const day = 86400_000
+export const sessionSeconds = 365 * 86400
+export const hash = (value: string) => createHash('sha256').update(value).digest('hex')
+const secret = () => randomBytes(32).toString('base64url')
+const invalid = 'This code is incorrect, expired, or already used.'
+
+function newCode() {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+  return Array.from(randomBytes(16), (byte, i) =>
+    (i && i % 4 === 0 ? '-' : '') + alphabet[byte & 31]).join('')
+}
+
+function codeHash(input: unknown) {
+  return hash(required(input, 'a code').replace(/[\s-]/g, '').toUpperCase())
+}
+
+function member(row: Record<string, unknown>): Member {
+  return { id: String(row.id), name: String(row.name), owner: !!row.owner, revoked: !!row.revoked }
+}
+
+const fields = 'body,author,updatedBy,version,photo IS NOT NULL AS hasPhoto'
+function deserialize(row: Record<string, unknown>): Entry {
+  const { body, hasPhoto, ...metadata } = row
+  return { ...JSON.parse(String(body)), ...metadata, hasPhoto: !!hasPhoto }
+}
+
+export function openStore(dataDir: string) {
+  mkdirSync(dataDir, { recursive: true, mode: 0o700 })
+  const db = new DatabaseSync(join(dataDir, 'openbabybuddy.sqlite'))
+  db.exec(`
+    PRAGMA busy_timeout = 5000;
+    PRAGMA journal_mode = WAL;
+    PRAGMA foreign_keys = ON;
+    PRAGMA secure_delete = ON;
+    CREATE TABLE IF NOT EXISTS household (
+      id INTEGER PRIMARY KEY CHECK (id = 1), baby TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS members (
+      id TEXT PRIMARY KEY, name TEXT NOT NULL, owner INTEGER NOT NULL,
+      revoked INTEGER NOT NULL DEFAULT 0, shortcut TEXT UNIQUE
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS sessions (
+      hash TEXT PRIMARY KEY, member TEXT NOT NULL REFERENCES members, expires INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS invites (
+      hash TEXT PRIMARY KEY, member TEXT REFERENCES members, expires INTEGER NOT NULL
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS entries (
+      id TEXT PRIMARY KEY, body TEXT, author TEXT NOT NULL REFERENCES members,
+      updatedBy TEXT NOT NULL REFERENCES members, version INTEGER NOT NULL, photo BLOB, initialHash TEXT NOT NULL
+    ) STRICT;
+    CREATE UNIQUE INDEX IF NOT EXISTS active_timer ON entries(json_extract(body,'$.kind'))
+      WHERE json_extract(body,'$.running') = 1;
+  `)
+  const setupPath = join(dataDir, 'setup-code')
+  const isNew = () => !db.prepare('SELECT 1 FROM household').get()
+  if (isNew() && !existsSync(setupPath)) {
+    writeFileSync(setupPath, newCode() + '\n', { flag: 'wx', mode: 0o600 })
+  } else if (!isNew()) {
+    rmSync(setupPath, { force: true })
+  }
+
+  const changes = db.prepare('SELECT total_changes() AS count')
+  function change<T>(write: () => T): T {
+    db.exec('BEGIN IMMEDIATE')
+    try {
+      const before = changes.get()!.count
+      const result = write()
+      if (changes.get()!.count !== before) db.exec('UPDATE household SET revision = revision + 1')
+      db.exec('COMMIT')
+      return result
+    } catch (e) {
+      db.exec('ROLLBACK')
+      throw e
+    }
+  }
+
+  function addMember(name: unknown, owner: boolean) {
+    const id = randomUUID()
+    db.prepare('INSERT INTO members(id,name,owner) VALUES(?,?,?)').run(id, required(name, 'your name'), +owner)
+    return id
+  }
+
+  function session(id: string) {
+    const token = secret()
+    db.prepare('DELETE FROM sessions WHERE expires <= ?').run(Date.now())
+    db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash(token), id, Date.now() + sessionSeconds * 1000)
+    return token
+  }
+
+  function invite(id: string | null, ttl = day) {
+    const code = newCode()
+    const expiresAt = Date.now() + ttl
+    db.prepare('DELETE FROM invites WHERE expires <= ?').run(Date.now())
+    db.prepare('INSERT INTO invites VALUES(?,?,?)').run(codeHash(code), id, expiresAt)
+    return { code, expiresAt }
+  }
+
+  function authenticate(digest: string, shortcut = false) {
+    const row = shortcut
+      ? db.prepare('SELECT * FROM members WHERE shortcut = ? AND NOT revoked').get(digest)
+      : db.prepare(`SELECT m.* FROM members m JOIN sessions s ON s.member = m.id
+          WHERE s.hash = ? AND s.expires > ? AND NOT m.revoked`).get(digest, Date.now())
+    return row && member(row)
+  }
+
+  function active(kind: string) {
+    const row = db.prepare(`SELECT ${fields} FROM entries WHERE json_extract(body,'$.running') = 1
+      AND json_extract(body,'$.kind') = ?`).get(kind)
+    return row && deserialize(row)
+  }
+
+  function save(me: Member, input: Record<string, unknown>, update: boolean) {
+    const previous = typeof input.id === 'string'
+      ? db.prepare('SELECT initialHash,version,body,photo IS NOT NULL AS hasPhoto FROM entries WHERE id = ?').get(input.id)
+      : undefined
+    const retainingPhoto = update && input.photo === undefined && !!previous?.hasPhoto
+    const { entry, photo } = validateEntry(input, retainingPhoto)
+    const { id, kind } = entry
+    const body = JSON.stringify(entry)
+    const initialHash = hash(body + me.id + (photo ? photo.toString('base64') : ''))
+    if (update) {
+      check(previous?.body, 'This entry was removed.', 404)
+      check(previous.version === input.version, 'Someone changed this entry. Reopen it before saving.', 409)
+    } else if (previous) {
+      check(previous.body && previous.initialHash === initialHash, 'This entry already exists or was removed.', 409)
+      return { id, version: previous.version }
+    }
+    if (entry.running) {
+      const current = active(kind)
+      check(!current || current.id === id, 'This timer is already running. Refresh to see it.', 409)
+    }
+    if (update) {
+      db.prepare(`UPDATE entries SET body = ?, updatedBy = ?, version = version + 1,
+          photo = CASE WHEN ? THEN photo ELSE ? END WHERE id = ?`)
+        .run(body, me.id, +(photo === undefined), photo ?? null, id)
+    } else {
+      db.prepare('INSERT INTO entries VALUES(?,?,?,?,1,?,?)').run(id, body, me.id, me.id, photo ?? null, initialHash)
+    }
+    return { id, version: Number(previous?.version ?? 0) + 1 }
+  }
+
+  function shortcut(me: Member, input: Record<string, unknown>) {
+    const { action } = input
+    if (action === 'status') {
+      const last = db.prepare(`SELECT ${fields} FROM entries WHERE json_extract(body,'$.kind') = ?
+        ORDER BY json_extract(body,'$.start') DESC LIMIT 1`)
+      return ['feed', 'diaper', 'sleep'].map(kind => {
+        const row = last.get(kind)
+        if (!row) return `No ${kind} recorded.`
+        const entry = deserialize(row)
+        const minutes = Math.max(0, Math.floor((Date.now() - (entry.end ?? entry.start)) / 60_000))
+        const when = minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`
+        const title = { feed: 'Feed', diaper: 'Diaper', sleep: 'Sleep' }[kind]
+        return entry.running ? `${title} in progress for ${when}.` : `${title}${entry.end ? ' ended' : ''} ${when} ago.`
+      }).join(' ')
+    }
+    const numeric = (v: unknown) =>
+      typeof v === 'string' && /^\d+([.,]\d+)?$/.test(v) ? Number(v.replace(',', '.')) : v
+    const amountMl = numeric(input.amountMl)
+    const now = Date.now()
+    return change(() => {
+      let entry: EntryInput
+      let message: string
+      const base = { id: randomUUID(), start: now }
+      if (action === 'wet' || action === 'dirty' || action === 'both') {
+        entry = { ...base, kind: 'diaper', diaper: action }
+        message = `Logged a ${action === 'both' ? 'wet and dirty' : action} diaper.`
+      } else if (action === 'sleep' || action === 'pump') {
+        entry = { ...base, kind: action, running: true }
+        message = action === 'sleep' ? 'Sleep timer started.' : 'Pumping timer started.'
+      } else if (action === 'bottle') {
+        check(typeof amountMl === 'number', 'Enter the bottle amount in milliliters.')
+        entry = { ...base, kind: 'feed', method: 'bottle', amountMl }
+        message = `Logged a ${amountMl} mL bottle.`
+      } else if (action === 'nurse-left' || action === 'nurse-right') {
+        const side = action === 'nurse-left' ? 'left' : 'right'
+        entry = { ...base, kind: 'feed', method: 'nursing', side, running: true }
+        message = `Started nursing on the ${side}.`
+      } else if (action === 'weight' || action === 'length' || action === 'head') {
+        const value = numeric(input.value)
+        check(typeof value === 'number', 'Enter a measurement.')
+        const key = {weight: 'weightG', length: 'lengthCm', head: 'headCm'}[action]
+        entry = { ...base, kind: 'growth', [key]: value }
+        message = `Logged ${action === 'head' ? 'head circumference' : action} of ${value} ${action === 'weight' ? 'g' : 'cm'}.`
+      } else if (action === 'visit' || action === 'note' || action === 'vaccine') {
+        entry = action === 'vaccine'
+          ? { ...base, kind: action, title: required(input.text, 'the vaccine name', 200) }
+          : { ...base, kind: action, note: required(input.text, 'a note', 4000) }
+        message = action === 'vaccine' ? 'Vaccine logged.' : action === 'visit' ? 'Visit note saved.' : 'Note saved.'
+      } else {
+        check(action === 'wake' || action === 'finish-feed' || action === 'finish-pump', 'Unknown shortcut action.')
+        const kind = action === 'wake' ? 'sleep' : action === 'finish-feed' ? 'feed' : 'pump'
+        const current = active(kind)
+        check(current, 'No matching timer is running.', 409)
+        if (kind === 'pump' && amountMl !== undefined) {
+          check(typeof amountMl === 'number', 'Enter the pumped amount in milliliters.')
+          current.amountMl = amountMl
+        }
+        save(me, { ...current, running: false, end: current.start === now ? now + 1 : now }, true)
+        return `Stopped the ${kind} timer.`
+      }
+      save(me, entry, false)
+      return message
+    })
+  }
+
+  return {
+    close: () => db.close(), isNew, invite, authenticate, shortcut,
+    revision: () => Number(db.prepare('SELECT revision FROM household').get()?.revision ?? 0),
+    recover() {
+      const owner = db.prepare('SELECT id FROM members WHERE owner').get()
+      check(owner, 'Finish setup using setup-code first.')
+      return invite(String(owner.id), 15 * 60_000).code
+    },
+    setup(input: Record<string, unknown>) {
+      const token = change(() => {
+        check(isNew(), 'This server has already been set up.', 409)
+        const expected = codeHash(readFileSync(setupPath, 'utf8'))
+        check(timingSafeEqual(Buffer.from(codeHash(input.code)), Buffer.from(expected)), invalid, 403)
+        db.prepare('INSERT INTO household(id,baby) VALUES(1,?)').run(JSON.stringify(babyProfile(input.baby)))
+        return session(addMember(input.name, true))
+      })
+      rmSync(setupPath, { force: true })
+      return token
+    },
+    join(input: Record<string, unknown>) {
+      return change(() => {
+        const row = db.prepare('DELETE FROM invites WHERE hash = ? AND expires > ? RETURNING member')
+          .get(codeHash(input.code), Date.now())
+        check(row, invalid, 403)
+        if (row.member !== null) return session(String(row.member))
+        return session(addMember(input.name, false))
+      })
+    },
+    logout(digest: string) {
+      db.prepare('DELETE FROM sessions WHERE hash = ?').run(digest)
+    },
+    token(id: string, method: string) {
+      if (method === 'GET') return { active: !!db.prepare('SELECT shortcut FROM members WHERE id = ?').get(id)?.shortcut }
+      const token = method === 'POST' ? secret() : undefined
+      db.prepare('UPDATE members SET shortcut = ? WHERE id = ?').run(token ? hash(token) : null, id)
+      return { token }
+    },
+    revoke(id: string) {
+      change(() => {
+        const row = db.prepare('UPDATE members SET revoked = 1, shortcut = NULL WHERE id = ? AND NOT owner').run(id)
+        check(row.changes, 'Caregiver not found.', 404)
+        db.prepare('DELETE FROM sessions WHERE member = ?').run(id)
+        db.prepare('DELETE FROM invites WHERE member = ?').run(id)
+      })
+    },
+    profile(input: unknown) {
+      change(() => db.prepare('UPDATE household SET baby = ?').run(JSON.stringify(babyProfile(input))))
+    },
+    state(me: Member): State {
+      const household = db.prepare('SELECT * FROM household').get()!
+      const entries = db.prepare(`SELECT ${fields} FROM entries WHERE body IS NOT NULL
+        ORDER BY json_extract(body,'$.start') DESC, rowid DESC`).all().map(deserialize)
+      const members = db.prepare('SELECT id,name,owner,revoked FROM members ORDER BY rowid').all().map(member)
+      return { me, members, entries, baby: JSON.parse(String(household.baby)), revision: Number(household.revision) }
+    },
+    save: (me: Member, input: Record<string, unknown>, update: boolean) => change(() => save(me, input, update)),
+    remove(id: string, version: unknown) {
+      check(typeof version === 'number' && Number.isSafeInteger(version), 'Missing entry version.')
+      change(() => {
+        // Keep a tombstone so a delayed retry cannot bring a deleted entry back.
+        const row = db.prepare(`UPDATE entries SET body = NULL, photo = NULL, version = version + 1
+          WHERE id = ? AND version = ? AND body IS NOT NULL`).run(id, version)
+        check(row.changes, 'This entry was changed or removed. Refresh before deleting.', 409)
+      })
+    },
+    photo(id: string) {
+      const image = db.prepare('SELECT photo FROM entries WHERE id = ?').get(id)?.photo
+      check(image instanceof Uint8Array, 'Photo not found.', 404)
+      return image
+    }
+  }
+}

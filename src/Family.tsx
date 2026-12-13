@@ -1,0 +1,144 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Baby as BabyIcon, Check, ChevronRight, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, UserPlus, Watch } from 'lucide-react'
+import type { Baby, Member, State } from '../shared/types.ts'
+import { age } from '../shared/format.ts'
+import { api, message } from './api.ts'
+import { BabyFields, babyFromForm, CopyValue, InstallHelp, Sheet } from './ui.tsx'
+
+type Action = 'caregiver' | 'device' | 'shortcuts' | 'profile' | 'revoke' | 'logout'
+type Invite = {code: string, expiresAt: number}
+
+function ShortcutSettings() {
+  const [active, setActive] = useState<boolean>()
+  const [token, setToken] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [confirm, setConfirm] = useState<'POST'|'DELETE'>()
+  useEffect(() => {
+    api<{active:boolean}>('shortcut-token').then(r => setActive(r.active)).catch(e => setError(message(e)))
+  }, [])
+  async function update(method: 'POST' | 'DELETE') {
+    if (active && method !== confirm) { setConfirm(method); return }
+    setError(''); setBusy(true)
+    try {
+      const result = await api<{token?:string}>('shortcut-token', method)
+      setToken(result.token ?? ''); setActive(!!result.token); setConfirm(undefined)
+    } catch (e) { setError(message(e)) }
+    finally { setBusy(false) }
+  }
+  return <div className="stack prose">
+    <p>Log care hands-free with Siri or use the Baby Care shortcut on Apple Watch. Run “Check status” first. Your device needs a connection to this private server.</p>
+    <p>The shortcut can read recent care and write entries as you. Its token is visible in Shortcuts and may sync via iCloud. Siri may send voice requests to Apple.</p>
+    <CopyValue title="1. Server address" value={location.origin}/>
+    {token && <><CopyValue title="2. Personal token" value={token} secret/><small>Copy this now. You won’t be able to view it again.</small></>}
+    {confirm ? <>
+      <p>This will disconnect any shortcuts using your existing token.</p>
+      <div className="fields"><button className="button secondary" onClick={() => setConfirm(undefined)}>Cancel</button>
+        <button className="button danger" disabled={busy} onClick={() => update(confirm)}>{confirm === 'DELETE' ? 'Revoke token' : 'Replace token'}</button></div>
+    </> : <>
+      {!token && <button className="button" disabled={active === undefined || busy} onClick={() => update('POST')}>{active ? 'Replace existing token' : '2. Generate personal token'}</button>}
+      {active && <button className="text-button danger-text" disabled={busy} onClick={() => update('DELETE')}>Revoke token</button>}
+    </>}
+    {error && <div role="alert" className="error">{error}</div>}
+    <a href="/Baby%20Care.shortcut" download className="button secondary"><Watch size={18}/>3. Download Baby Care</a>
+    <p>Open the download in Shortcuts and paste the address and token when asked. Say “Siri, Baby Care” and choose an action. Use milliliters for milk, grams for weight and centimeters for length and head size.</p>
+    <p>Enable Show on Apple Watch in the shortcut’s details. If your watch can’t reach Tailscale, run it on your connected iPhone.</p>
+  </div>
+}
+
+export default function Family({state, now, demo, onProfile, onLogout, onRefresh, report}: {
+  state: State, now: number, demo: boolean, onProfile: (b: Baby) => Promise<void>,
+  onLogout: () => Promise<void>, onRefresh: () => Promise<void>, report: () => void
+}) {
+  const {baby, me, members} = state
+  const [action, setAction] = useState<Action>()
+  const [target, setTarget] = useState<Member>()
+  const [invite, setInvite] = useState<Invite>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const titles = {caregiver: 'Invite a caregiver', device: 'Link my device', shortcuts: 'Siri & Apple Watch', profile:'Edit baby profile', revoke:'Remove caregiver', logout:'Sign out'}
+  function open(a?: Action) { setAction(a);setInvite(undefined);setError('') }
+  async function run(fn: () => Promise<void>) {
+    setBusy(true); setError('')
+    try { await fn() }
+    catch (e) {setError(message(e))}
+    finally {setBusy(false)}
+  }
+  async function createInvite(device: boolean) {
+    open(device ? 'device' : 'caregiver')
+    await run(async () => setInvite(await api<Invite>('invites', 'POST', {device})))
+  }
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    void run(async () => {await onProfile(babyFromForm(data)); open()})
+  }
+  const link = location.origin + '/#join=' + (invite?.code ?? '')
+  return <div className="family">
+    <h1>Family</h1>
+    <section>
+      <div className="family-row"><span className="family-avatar"><BabyIcon size={24}/></span>
+        <div><h2>{baby.name}</h2><p>{age(baby.birthDate, now)} · {baby.units === 'us' ? 'US' : 'Metric'} units</p></div>
+        {me.owner && <button className="icon-btn" aria-label="Edit baby profile" onClick={() => open('profile')}><Pencil size={18}/></button>}
+      </div>
+    </section>
+    <section>
+      <h2>Caregivers</h2>
+      {members.filter(m => !m.revoked).map(m => <div key={m.id} className="family-row">
+        <span className="family-avatar">{m.name.slice(0,1).toUpperCase()}</span>
+        <div><strong>{m.name}{m.id === me.id && ' (you)'}</strong><p>{m.owner ? 'Owner' : 'Caregiver'}</p></div>
+        {me.owner && !m.owner && !demo && <button className="text-button danger-text" onClick={() => {setTarget(m);open('revoke')}}>Remove</button>}
+      </div>)}
+      {demo ? <p>Invites, device pairing and personal tokens are available in your private family log.</p> :
+        <div className="group-actions">
+          {me.owner && <button className="button" onClick={() => createInvite(false)}><UserPlus size={18}/>Invite caregiver</button>}
+          <button className="button secondary" onClick={() => createInvite(true)}><Link2 size={18}/>Link my device</button>
+        </div>}
+    </section>
+    <section>
+      <h2>Tools</h2>
+      <button className="menu-row" onClick={report}><FileText size={20}/>Pediatrician report<ChevronRight/></button>
+      {!demo && <button className="menu-row" onClick={() => open('shortcuts')}><Watch size={20}/>Siri & Apple Watch<ChevronRight/></button>}
+      <InstallHelp/>
+    </section>
+    <section className="prose">
+      <h2><ShieldCheck size={21}/> Privacy</h2>
+      <p>{demo ? 'This demo lives only in this tab. Leaving it clears all changes.' :
+        'Your server stores the shared log and photos. Connected caregivers can view, edit, delete and print records. Only the owner can edit the baby profile or invite and remove other caregivers.'}</p>
+      <button className="text-button danger-text" onClick={() => demo ? onLogout() : open('logout')}><LogOut size={18}/>{demo ? 'Exit demo' : 'Sign out of this device'}</button>
+    </section>
+    {action && <Sheet title={titles[action]} busy={busy} onClose={() => open()}>
+      {action === 'shortcuts' && <ShortcutSettings/>}
+      {action === 'profile' && <form className="stack" onSubmit={submit}>
+        <BabyFields baby={baby}/><button className="button" disabled={busy}><Check size={18}/>Save profile</button>
+      </form>}
+      {(action === 'device' || action === 'caregiver') && <div className="stack prose">
+        <p>{action === 'device' ? 'For your own devices only. This code signs the other device in as you.' :
+          'Invite someone you trust. They’ll be able to view and change the full care log, including photos.'}</p>
+        {busy && <p role="status">Creating a private code…</p>}
+        {invite && <>
+          <CopyValue title="One-time code" value={invite.code}/>
+          <small>Expires {new Date(invite.expiresAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'})}.</small>
+          <p>Connect the other phone to your private network, open this address and add the app to its home screen. Open the new icon, tap Connect this device and enter the code.</p>
+          <CopyValue title="App address" value={location.origin}/>
+          {typeof navigator.share === 'function' ?
+            <button className="button" onClick={async () => {
+              try { await navigator.share({ title:'OpenBabyBuddy', text:'One-time link for OpenBabyBuddy', url: link }) }
+              catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) setError(message(e)) }
+            }}><Share size={18}/>Share private link</button> : <CopyValue title="Private link with code" value={link}/>}
+        </>}
+      </div>}
+      {action === 'revoke' && <div className="stack prose">
+        <p>Remove {target?.name} from every device and revoke their shortcut? Their past entries will stay in the log.</p>
+        <button disabled={busy} className="button danger" onClick={() => run(async () => {
+          await api('members/' + target?.id, 'DELETE'); await onRefresh(); open()
+        })}>Remove caregiver</button>
+      </div>}
+      {action === 'logout' && <div className="stack prose">
+        <p>To reconnect, you’ll need a code from another signed-in device or a recovery code from the server.</p>
+        <button disabled={busy} className="button danger" onClick={() => run(onLogout)}>Sign out</button>
+      </div>}
+      {error && <div className="error" role="alert">{error}</div>}
+    </Sheet>}
+  </div>
+}

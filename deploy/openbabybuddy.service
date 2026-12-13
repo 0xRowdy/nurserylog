@@ -1,0 +1,19 @@
+[Unit]
+Description=OpenBabyBuddy family journal
+After=network.target
+
+[Service]
+Type=simple
+UMask=0077
+WorkingDirectory=%h/.local/opt/openbabybuddy/release
+EnvironmentFile=%h/.config/openbabybuddy/server.env
+Environment=DATA_DIR=%h/.local/share/openbabybuddy
+Environment=HOST=127.0.0.1
+Environment=PORT=9182
+ExecStart=/usr/bin/node server/index.ts
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

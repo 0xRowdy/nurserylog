@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up OpenBabyBuddy on this machine
+After=openbabybuddy.service
+
+[Service]
+Type=oneshot
+UMask=0077
+WorkingDirectory=%h/.local/opt/openbabybuddy/release
+Environment=DATA_DIR=%h/.local/share/openbabybuddy
+ExecStart=/usr/bin/node server/backup.ts
+NoNewPrivileges=yes

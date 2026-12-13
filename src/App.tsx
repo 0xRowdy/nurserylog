@@ -1,0 +1,232 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { BarChart3, BookOpen, Check, CloudOff, FileText, House, Moon, Plus, RefreshCw, Ruler, Sun, UsersRound } from 'lucide-react'
+import { kinds, type Baby, type Entry, type Kind, type State } from '../shared/types.ts'
+import { api, message, RequestError } from './api.ts'
+import { demoState } from './demo.ts'
+import Welcome from './Welcome.tsx'
+import Family from './Family.tsx'
+import Insights from './Insights.tsx'
+import EntryForm, { type Edit, type Save } from './EntryForm.tsx'
+import { Journal, Picker, Today } from './Journal.tsx'
+
+const nav = [
+  ['today', 'Today', House], ['journal', 'Journal', BookOpen], ['trends', 'Trends', BarChart3],
+  ['growth', 'Growth', Ruler], ['report', 'Report', FileText], ['family', 'Family', UsersRound],
+] as const
+type Page = typeof nav[number][0]
+const isInsight = (p: Page) => p === 'growth' || p === 'report' || p === 'trends'
+
+const params = new URLSearchParams(location.hash.slice(1))
+const accessCode = params.get('join') ?? params.get('setup') ?? ''
+const initialKind = kinds.find(k => k === params.get('log'))
+const initialDemo = location.hash === '#demo'
+if (location.hash) history.replaceState(null, '', location.pathname)
+function useTheme() {
+  const [dark, setDark] = useState(() => {
+    const pref = localStorage.getItem('appearance')
+    return pref ? pref === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+  })
+  useEffect(() => {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+  }, [dark])
+  return <button className="icon-btn theme-btn" aria-label={dark ? 'Use light mode' : 'Use night mode'} onClick={() => {
+    localStorage.setItem('appearance', dark ? 'light' : 'dark'); setDark(!dark)
+  }}>{dark ? <Sun size={20}/> : <Moon size={20}/>}</button>
+}
+
+type Phase = 'boot' | 'welcome' | 'live' | 'demo'
+export default function App() {
+  const [state, setState] = useState<State>()
+  const [phase, setPhase] = useState<Phase>('boot')
+  const [setup, setSetup] = useState(false)
+  const [error, setError] = useState('')
+  const [connected, setConnected] = useState(false)
+  const [now, setNow] = useState(Date.now)
+  const [page, setPage] = useState<Page>('today')
+  const [edit, setEdit] = useState<Edit>()
+  const [picker, setPicker] = useState(false)
+  const [toast, setToast] = useState('')
+  const [code, setCode] = useState(accessCode)
+  const revision = useRef(-1)
+  const generation = useRef(0)
+  const photos = useRef(new Map<string,string>())
+  const theme = useTheme()
+  const demo = phase === 'demo'
+
+  function go(p: Page) {
+    setPage(p)
+    window.scrollTo(0, 0)
+  }
+
+  function clear() {
+    generation.current++
+    revision.current = -1
+    photos.current.clear()
+    setState(undefined); setCode(''); setEdit(undefined); setPicker(false); setToast(''); setConnected(false)
+    setPage('today'); setPhase('boot')
+  }
+
+  function setSnapshot(next: State) {
+    if (next.revision < revision.current) return
+    revision.current = next.revision
+    setState(next); setError(''); setConnected(true)
+  }
+
+  const refresh = useCallback(async () => {
+    const at = generation.current
+    try {
+      const next = await api<State>('state')
+      if (generation.current === at) setSnapshot(next)
+    } catch (e) {
+      if (generation.current !== at) return
+      setConnected(false)
+      if (e instanceof RequestError && e.status === 401) {
+        clear(); setSetup(false); setPhase('welcome')
+      } else setError(message(e))
+    }
+  }, [])
+
+  function startDemo() {
+    clear()
+    setNow(Date.now()); setState(demoState(Date.now())); setError(''); setPhase('demo')
+  }
+
+  async function boot() {
+    const at = ++generation.current
+    setError('')
+    try {
+      const status = await api<{setup: boolean}>('status')
+      if (generation.current !== at) return
+      setSetup(status.setup)
+      if (status.setup) {setPhase('welcome');return}
+      try {
+        const next = await api<State>('state')
+        if (generation.current !== at) return
+        setSnapshot(next); setPhase('live')
+        if (initialKind) setEdit({kind:initialKind})
+      } catch (e) {
+        if (e instanceof RequestError && e.status === 401) setPhase('welcome')
+        else throw e
+      }
+    } catch (e) { if (generation.current === at) setError(message(e)) }
+  }
+
+  useEffect(() => { if (initialDemo) startDemo(); else void boot() }, [])
+  useEffect(() => {
+    if (!state) return
+    const clock = setInterval(() => setNow(Date.now()), state.entries.some(e => e.running) ? 1000 : 15_000)
+    return () => clearInterval(clock)
+  }, [state])
+
+  useEffect(() => {
+    if (phase !== 'live') return
+    const stream = new EventSource('/api/obb/stream')
+    stream.onmessage = e => {
+      if (Number(e.data) !== revision.current) void refresh()
+      else {setConnected(true); setError('')}
+    }
+    stream.onerror = () => { setConnected(false); void refresh() }
+    const resume = () => {
+      if (!document.hidden) { setNow(Date.now()); void refresh() }
+    }
+    const offline = () => setConnected(false)
+    window.addEventListener('offline', offline)
+    window.addEventListener('online', resume)
+    window.addEventListener('pageshow', resume)
+    document.addEventListener('visibilitychange', resume)
+    const fallback = setInterval(() => {
+      if (stream.readyState !== EventSource.OPEN || !navigator.onLine) resume()
+    }, 20_000)
+    return () => {
+      stream.close(); clearInterval(fallback)
+      window.removeEventListener('offline', offline); window.removeEventListener('online', resume)
+      window.removeEventListener('pageshow', resume); document.removeEventListener('visibilitychange', resume)
+    }
+  }, [phase, refresh])
+
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(''), 2700)
+    return () => clearTimeout(timer)
+  }, [toast])
+
+  if (phase === 'boot') return <main className="loading"><img src="/icon.svg" width={72} alt=""/>
+    <h1>OpenBabyBuddy</h1>{error ? <><p role="alert">{error}</p><button className="button" onClick={boot}>Retry connection</button></> : <p role="status">Connecting…</p>}</main>
+  if (phase === 'welcome' || !state) return <Welcome setup={setup} code={code} onDemo={startDemo} onConnected={async () => {
+    setCode(''); const next = await api<State>('state'); setSnapshot(next); setPhase('live')
+  }}/>
+
+  const onEdit = (entry: Entry) => setEdit({kind:entry.kind, entry})
+  function onAdd(kind: Kind) {
+    setPicker(false)
+    setEdit({kind, entry: state!.entries.find(e => e.kind === kind && e.running)})
+  }
+  const save: Save = async (input, previous, remove) => {
+    if (demo) {
+      const {photo, ...data} = input
+      if (photo) photos.current.set(input.id, photo)
+      if (photo === null || remove) photos.current.delete(input.id)
+      const entries = state.entries.filter(e => e.id !== input.id)
+      if (!remove) entries.push({...data, author: previous?.author ?? state.me.id, updatedBy: state.me.id,
+        version: (previous?.version ?? 0) + 1, hasPhoto: photos.current.has(input.id)})
+      setState({...state, entries: entries.sort((a,b) => b.start-a.start)})
+    } else {
+      if (remove) await api('entries/' + input.id, 'DELETE', {version: previous?.version})
+      else if (previous) await api('entries/' + input.id, 'PUT', {...input, version: previous.version})
+      else await api('entries', 'POST', input)
+      await refresh()
+    }
+    setEdit(undefined); setNow(Date.now())
+    setToast(remove ? 'Entry deleted' : input.running ? 'Timer running' : previous ? 'Entry updated' : 'Entry saved')
+  }
+  const onProfile = async (baby: Baby) => {
+    if (demo) setState({...state,baby})
+    else {await api('baby', 'PUT', baby); await refresh()}
+    setToast('Profile saved')
+  }
+  const onLogout = async () => {
+    if (!demo) await api('logout', 'POST')
+    clear(); await boot()
+  }
+  const photoUrl = (e: Entry) => demo ? photos.current.get(e.id) || '' : '/api/obb/entries/' + e.id + '/photo?v=' + e.version
+  const shared = {state, now, onEdit, onAdd, photoUrl, openPicker: () => setPicker(true)}
+  const status = demo ? 'Demo' : connected ? 'Synced' : 'Reconnecting'
+  const brand = <div className="wordmark"><img src="/icon.svg" alt=""/>OpenBabyBuddy</div>
+  return <div className="app-shell">
+    <aside className="sidebar">
+      {brand}
+      <nav aria-label="Main">{nav.map(([key,label,Icon]) =>
+        <button key={key} className={key} aria-current={key === page ? 'page' : undefined} onClick={() => go(key)}><Icon size={21}/>{label}</button>)}</nav>
+      <div className="sidebar-bottom">
+        <button className="me" onClick={() => go('family')}><span className="family-avatar">{state.me.name.slice(0,1)}</span><span>{state.me.name}<small>{status}</small></span></button>
+        {theme}
+      </div>
+    </aside>
+    <div className="mobile-head">{brand}<span className="connection">{demo ? null : connected ? <Check size={15}/> : <CloudOff size={15}/>}{status}</span>{theme}</div>
+    <main className="main-content">
+      {demo && <aside className="demo-notice"><span>Demo family · Changes are temporary</span><button onClick={onLogout}>Exit demo</button></aside>}
+      {!demo && (!connected || error) && <div className="sync-error" role="alert">
+        <CloudOff size={20}/> <span>Updates paused. Your log may be out of date.</span>
+        <button className="text-button" onClick={refresh}><RefreshCw size={15}/>Retry</button>
+      </div>}
+      {isInsight(page) && <nav aria-label="Insights" className="insight-nav">
+        {nav.filter(([key]) => isInsight(key)).map(([key,label]) =>
+          <button key={key} aria-current={page === key ? 'page' : undefined} onClick={() => go(key)}>{label}</button>)}
+      </nav>}
+      {page === 'today' ? <Today {...shared} journal={() => go('journal')} trends={() => go('trends')}/> :
+        page === 'journal' ? <Journal {...shared}/> :
+        page === 'family' ? <Family state={state} now={now} demo={demo} report={() => go('report')}
+          onProfile={onProfile} onLogout={onLogout} onRefresh={refresh}/> :
+        <Insights {...shared} view={page}/>}
+    </main>
+    <nav aria-label="Mobile navigation" className="mobile-nav">
+      {nav.filter(([key]) => key !== 'growth' && key !== 'report').map(([key,label,Icon]) =>
+        <button key={key} aria-current={page === key || (key === 'trends' && isInsight(page)) ? 'page' : undefined}
+          onClick={() => go(key)}><Icon size={22}/>{label}</button>)}
+      <button className="log-btn" aria-label="Log activity" onClick={shared.openPicker}><Plus size={26}/></button>
+    </nav>
+    {picker && <Picker onAdd={onAdd} close={() => setPicker(false)}/>}
+    {edit && <EntryForm edit={edit} state={state} now={now} save={save} close={() => setEdit(undefined)} photoUrl={photoUrl}/>}
+    {toast && <div role="status" className="toast"><Check size={17}/>{toast}</div>}
+  </div>
+}

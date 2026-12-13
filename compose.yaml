@@ -1,0 +1,19 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
+    ports:
+      - "127.0.0.1:${BABY_PORT:-9182}:9182"
+    volumes:
+      - journal:/state
+    read_only: true
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=32m
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  journal:

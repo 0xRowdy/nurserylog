@@ -1,0 +1,9 @@
+[Unit]
+Description=Take one daily OpenBabyBuddy snapshot
+
+[Timer]
+OnCalendar=*-*-* 03:10:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,22 @@
+# Send only build inputs. Keep the journal, credentials and backups off the builder.
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.ts
+!playwright.config.ts
+!index.html
+!src/
+!shared/
+!server/
+!tests/
+!public/
+**/.env*
+**/setup-code
+**/data/
+**/*.db*
+**/*.sqlite*
+**/*.bak
+**/*.pem
+**/*.key
+**/.DS_Store

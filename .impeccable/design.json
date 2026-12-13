@@ -1,0 +1,829 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-12T22:59:27.522Z",
+  "title": "Design System: OpenBabyBuddy",
+  "extensions": {
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Spruce ink",
+        "tonalRamp": [
+          "oklch(15% 0.0111 185)",
+          "oklch(26% 0.0217 185)",
+          "oklch(38% 0.0316 185)",
+          "oklch(49% 0.0395 185)",
+          "oklch(61% 0.0395 185)",
+          "oklch(72% 0.034 185)",
+          "oklch(84% 0.0233 185)",
+          "oklch(95% 0.0087 185)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted sage",
+        "tonalRamp": [
+          "oklch(15% 0.0082 184)",
+          "oklch(26% 0.016 184)",
+          "oklch(38% 0.0233 184)",
+          "oklch(49% 0.0291 184)",
+          "oklch(61% 0.0291 184)",
+          "oklch(72% 0.0251 184)",
+          "oklch(84% 0.0172 184)",
+          "oklch(95% 0.0064 184)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(26% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(49% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(72% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Mist",
+        "tonalRamp": [
+          "oklch(15% 0.0013 135)",
+          "oklch(26% 0.0025 135)",
+          "oklch(38% 0.0036 135)",
+          "oklch(49% 0.0045 135)",
+          "oklch(61% 0.0045 135)",
+          "oklch(72% 0.0039 135)",
+          "oklch(84% 0.0026 135)",
+          "oklch(95% 0.001 135)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Divider",
+        "tonalRamp": [
+          "oklch(15% 0.0033 162)",
+          "oklch(26% 0.0065 162)",
+          "oklch(38% 0.0094 162)",
+          "oklch(49% 0.0117 162)",
+          "oklch(61% 0.0117 162)",
+          "oklch(72% 0.0101 162)",
+          "oklch(84% 0.0069 162)",
+          "oklch(95% 0.0026 162)"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Action",
+        "tonalRamp": [
+          "oklch(15% 0.0223 181)",
+          "oklch(26% 0.0439 181)",
+          "oklch(38% 0.0639 181)",
+          "oklch(49% 0.0798 181)",
+          "oklch(61% 0.0798 181)",
+          "oklch(72% 0.0686 181)",
+          "oklch(84% 0.0471 181)",
+          "oklch(95% 0.0176 181)"
+        ]
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "Action text",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(26% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(49% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(72% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "soft": {
+        "role": "primary",
+        "displayName": "Soft fill",
+        "tonalRamp": [
+          "oklch(15% 0.0039 162)",
+          "oklch(26% 0.0077 162)",
+          "oklch(38% 0.0113 162)",
+          "oklch(49% 0.0141 162)",
+          "oklch(61% 0.0141 162)",
+          "oklch(72% 0.0121 162)",
+          "oklch(84% 0.0083 162)",
+          "oklch(95% 0.0031 162)"
+        ]
+      },
+      "focus": {
+        "role": "primary",
+        "displayName": "Focus ring",
+        "tonalRamp": [
+          "oklch(15% 0.0275 176)",
+          "oklch(26% 0.054 176)",
+          "oklch(38% 0.0786 176)",
+          "oklch(49% 0.0983 176)",
+          "oklch(61% 0.0983 176)",
+          "oklch(72% 0.0845 176)",
+          "oklch(84% 0.058 176)",
+          "oklch(95% 0.0216 176)"
+        ]
+      },
+      "danger": {
+        "role": "secondary",
+        "displayName": "Error",
+        "tonalRamp": [
+          "oklch(15% 0.0441 25)",
+          "oklch(26% 0.0867 25)",
+          "oklch(38% 0.1261 25)",
+          "oklch(49% 0.1576 25)",
+          "oklch(61% 0.1576 25)",
+          "oklch(72% 0.1356 25)",
+          "oklch(84% 0.093 25)",
+          "oklch(95% 0.0347 25)"
+        ]
+      },
+      "feed": {
+        "role": "secondary",
+        "displayName": "Feeding",
+        "tonalRamp": [
+          "oklch(15% 0.0226 181)",
+          "oklch(26% 0.0443 181)",
+          "oklch(38% 0.0645 181)",
+          "oklch(49% 0.0806 181)",
+          "oklch(61% 0.0806 181)",
+          "oklch(72% 0.0693 181)",
+          "oklch(84% 0.0476 181)",
+          "oklch(95% 0.0177 181)"
+        ]
+      },
+      "diaper": {
+        "role": "secondary",
+        "displayName": "Diaper",
+        "tonalRamp": [
+          "oklch(15% 0.0275 61)",
+          "oklch(26% 0.0541 61)",
+          "oklch(38% 0.0787 61)",
+          "oklch(49% 0.0983 61)",
+          "oklch(61% 0.0983 61)",
+          "oklch(72% 0.0846 61)",
+          "oklch(84% 0.058 61)",
+          "oklch(95% 0.0216 61)"
+        ]
+      },
+      "sleep": {
+        "role": "secondary",
+        "displayName": "Sleep",
+        "tonalRamp": [
+          "oklch(15% 0.034 288)",
+          "oklch(26% 0.0667 288)",
+          "oklch(38% 0.0971 288)",
+          "oklch(49% 0.1214 288)",
+          "oklch(61% 0.1214 288)",
+          "oklch(72% 0.1044 288)",
+          "oklch(84% 0.0716 288)",
+          "oklch(95% 0.0267 288)"
+        ]
+      },
+      "pump": {
+        "role": "secondary",
+        "displayName": "Pumping and growth",
+        "tonalRamp": [
+          "oklch(15% 0.0277 248)",
+          "oklch(26% 0.0544 248)",
+          "oklch(38% 0.0791 248)",
+          "oklch(49% 0.0988 248)",
+          "oklch(61% 0.0988 248)",
+          "oklch(72% 0.085 248)",
+          "oklch(84% 0.0583 248)",
+          "oklch(95% 0.0217 248)"
+        ]
+      },
+      "feed-bg": {
+        "role": "secondary",
+        "displayName": "Feeding tint",
+        "tonalRamp": [
+          "oklch(15% 0.0087 168)",
+          "oklch(26% 0.017 168)",
+          "oklch(38% 0.0248 168)",
+          "oklch(49% 0.031 168)",
+          "oklch(61% 0.031 168)",
+          "oklch(72% 0.0266 168)",
+          "oklch(84% 0.0183 168)",
+          "oklch(95% 0.0068 168)"
+        ]
+      },
+      "diaper-bg": {
+        "role": "secondary",
+        "displayName": "Diaper tint",
+        "tonalRamp": [
+          "oklch(15% 0.0123 81)",
+          "oklch(26% 0.0241 81)",
+          "oklch(38% 0.0351 81)",
+          "oklch(49% 0.0439 81)",
+          "oklch(61% 0.0439 81)",
+          "oklch(72% 0.0377 81)",
+          "oklch(84% 0.0259 81)",
+          "oklch(95% 0.0096 81)"
+        ]
+      },
+      "sleep-bg": {
+        "role": "secondary",
+        "displayName": "Sleep tint",
+        "tonalRamp": [
+          "oklch(15% 0.0076 295)",
+          "oklch(26% 0.0149 295)",
+          "oklch(38% 0.0217 295)",
+          "oklch(49% 0.0271 295)",
+          "oklch(61% 0.0271 295)",
+          "oklch(72% 0.0233 295)",
+          "oklch(84% 0.016 295)",
+          "oklch(95% 0.006 295)"
+        ]
+      },
+      "pump-bg": {
+        "role": "secondary",
+        "displayName": "Pumping and growth tint",
+        "tonalRamp": [
+          "oklch(15% 0.0072 248)",
+          "oklch(26% 0.0142 248)",
+          "oklch(38% 0.0207 248)",
+          "oklch(49% 0.0259 248)",
+          "oklch(61% 0.0259 248)",
+          "oklch(72% 0.0223 248)",
+          "oklch(84% 0.0153 248)",
+          "oklch(95% 0.0057 248)"
+        ]
+      },
+      "rose": {
+        "role": "secondary",
+        "displayName": "Milestones and health",
+        "tonalRamp": [
+          "oklch(15% 0.032 360)",
+          "oklch(26% 0.0628 360)",
+          "oklch(38% 0.0914 360)",
+          "oklch(49% 0.1142 360)",
+          "oklch(61% 0.1142 360)",
+          "oklch(72% 0.0982 360)",
+          "oklch(84% 0.0674 360)",
+          "oklch(95% 0.0251 360)"
+        ]
+      },
+      "rose-bg": {
+        "role": "secondary",
+        "displayName": "Milestones and health tint",
+        "tonalRamp": [
+          "oklch(15% 0.0075 351)",
+          "oklch(26% 0.0147 351)",
+          "oklch(38% 0.0214 351)",
+          "oklch(49% 0.0267 351)",
+          "oklch(61% 0.0267 351)",
+          "oklch(72% 0.023 351)",
+          "oklch(84% 0.0157 351)",
+          "oklch(95% 0.0059 351)"
+        ]
+      },
+      "sky": {
+        "role": "primary",
+        "displayName": "Night sky",
+        "tonalRamp": [
+          "oklch(15% 0.0168 192)",
+          "oklch(26% 0.033 192)",
+          "oklch(38% 0.048 192)",
+          "oklch(49% 0.06 192)",
+          "oklch(61% 0.06 192)",
+          "oklch(72% 0.0516 192)",
+          "oklch(84% 0.0354 192)",
+          "oklch(95% 0.0132 192)"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Spruce ink (night)",
+        "tonalRamp": [
+          "oklch(15% 0.003 137)",
+          "oklch(26% 0.0059 137)",
+          "oklch(38% 0.0085 137)",
+          "oklch(49% 0.0107 137)",
+          "oklch(61% 0.0107 137)",
+          "oklch(72% 0.0092 137)",
+          "oklch(84% 0.0063 137)",
+          "oklch(95% 0.0023 137)"
+        ]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Muted sage (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0072 171)",
+          "oklch(26% 0.0141 171)",
+          "oklch(38% 0.0205 171)",
+          "oklch(49% 0.0256 171)",
+          "oklch(61% 0.0256 171)",
+          "oklch(72% 0.022 171)",
+          "oklch(84% 0.0151 171)",
+          "oklch(95% 0.0056 171)"
+        ]
+      },
+      "dark-paper": {
+        "role": "neutral",
+        "displayName": "Paper (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0079 188)",
+          "oklch(26% 0.0156 188)",
+          "oklch(38% 0.0227 188)",
+          "oklch(49% 0.0283 188)",
+          "oklch(61% 0.0283 188)",
+          "oklch(72% 0.0244 188)",
+          "oklch(84% 0.0167 188)",
+          "oklch(95% 0.0062 188)"
+        ]
+      },
+      "dark-bg": {
+        "role": "neutral",
+        "displayName": "Mist tint (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0068 187)",
+          "oklch(26% 0.0134 187)",
+          "oklch(38% 0.0194 187)",
+          "oklch(49% 0.0243 187)",
+          "oklch(61% 0.0243 187)",
+          "oklch(72% 0.0209 187)",
+          "oklch(84% 0.0143 187)",
+          "oklch(95% 0.0053 187)"
+        ]
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "Divider (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0089 181)",
+          "oklch(26% 0.0174 181)",
+          "oklch(38% 0.0254 181)",
+          "oklch(49% 0.0317 181)",
+          "oklch(61% 0.0317 181)",
+          "oklch(72% 0.0273 181)",
+          "oklch(84% 0.0187 181)",
+          "oklch(95% 0.007 181)"
+        ]
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "Action (night)",
+        "tonalRamp": [
+          "oklch(15% 0.023 172)",
+          "oklch(26% 0.0452 172)",
+          "oklch(38% 0.0657 172)",
+          "oklch(49% 0.0821 172)",
+          "oklch(61% 0.0821 172)",
+          "oklch(72% 0.0706 172)",
+          "oklch(84% 0.0484 172)",
+          "oklch(95% 0.0181 172)"
+        ]
+      },
+      "dark-on-accent": {
+        "role": "primary",
+        "displayName": "Action text (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0099 180)",
+          "oklch(26% 0.0195 180)",
+          "oklch(38% 0.0283 180)",
+          "oklch(49% 0.0354 180)",
+          "oklch(61% 0.0354 180)",
+          "oklch(72% 0.0305 180)",
+          "oklch(84% 0.0209 180)",
+          "oklch(95% 0.0078 180)"
+        ]
+      },
+      "dark-soft": {
+        "role": "primary",
+        "displayName": "Soft fill (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0095 184)",
+          "oklch(26% 0.0186 184)",
+          "oklch(38% 0.0271 184)",
+          "oklch(49% 0.0339 184)",
+          "oklch(61% 0.0339 184)",
+          "oklch(72% 0.0291 184)",
+          "oklch(84% 0.02 184)",
+          "oklch(95% 0.0074 184)"
+        ]
+      },
+      "dark-focus": {
+        "role": "primary",
+        "displayName": "Focus ring (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0259 86)",
+          "oklch(26% 0.0509 86)",
+          "oklch(38% 0.074 86)",
+          "oklch(49% 0.0926 86)",
+          "oklch(61% 0.0926 86)",
+          "oklch(72% 0.0796 86)",
+          "oklch(84% 0.0546 86)",
+          "oklch(95% 0.0204 86)"
+        ]
+      },
+      "dark-danger": {
+        "role": "secondary",
+        "displayName": "Error (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0335 24)",
+          "oklch(26% 0.0658 24)",
+          "oklch(38% 0.0956 24)",
+          "oklch(49% 0.1196 24)",
+          "oklch(61% 0.1196 24)",
+          "oklch(72% 0.1028 24)",
+          "oklch(84% 0.0705 24)",
+          "oklch(95% 0.0263 24)"
+        ]
+      },
+      "dark-feed": {
+        "role": "secondary",
+        "displayName": "Feeding (night)",
+        "tonalRamp": [
+          "oklch(15% 0.022 165)",
+          "oklch(26% 0.0432 165)",
+          "oklch(38% 0.0628 165)",
+          "oklch(49% 0.0786 165)",
+          "oklch(61% 0.0786 165)",
+          "oklch(72% 0.0676 165)",
+          "oklch(84% 0.0463 165)",
+          "oklch(95% 0.0173 165)"
+        ]
+      },
+      "dark-diaper": {
+        "role": "secondary",
+        "displayName": "Diaper (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0253 82)",
+          "oklch(26% 0.0496 82)",
+          "oklch(38% 0.0722 82)",
+          "oklch(49% 0.0902 82)",
+          "oklch(61% 0.0902 82)",
+          "oklch(72% 0.0776 82)",
+          "oklch(84% 0.0532 82)",
+          "oklch(95% 0.0198 82)"
+        ]
+      },
+      "dark-sleep": {
+        "role": "secondary",
+        "displayName": "Sleep (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0206 293)",
+          "oklch(26% 0.0404 293)",
+          "oklch(38% 0.0587 293)",
+          "oklch(49% 0.0734 293)",
+          "oklch(61% 0.0734 293)",
+          "oklch(72% 0.0632 293)",
+          "oklch(84% 0.0433 293)",
+          "oklch(95% 0.0162 293)"
+        ]
+      },
+      "dark-pump": {
+        "role": "secondary",
+        "displayName": "Pumping and growth (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0169 243)",
+          "oklch(26% 0.0332 243)",
+          "oklch(38% 0.0483 243)",
+          "oklch(49% 0.0604 243)",
+          "oklch(61% 0.0604 243)",
+          "oklch(72% 0.0519 243)",
+          "oklch(84% 0.0356 243)",
+          "oklch(95% 0.0133 243)"
+        ]
+      },
+      "dark-feed-bg": {
+        "role": "secondary",
+        "displayName": "Feeding tint (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0136 173)",
+          "oklch(26% 0.0268 173)",
+          "oklch(38% 0.039 173)",
+          "oklch(49% 0.0487 173)",
+          "oklch(61% 0.0487 173)",
+          "oklch(72% 0.0419 173)",
+          "oklch(84% 0.0287 173)",
+          "oklch(95% 0.0107 173)"
+        ]
+      },
+      "dark-diaper-bg": {
+        "role": "secondary",
+        "displayName": "Diaper tint (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0112 78)",
+          "oklch(26% 0.0219 78)",
+          "oklch(38% 0.0319 78)",
+          "oklch(49% 0.0398 78)",
+          "oklch(61% 0.0398 78)",
+          "oklch(72% 0.0343 78)",
+          "oklch(84% 0.0235 78)",
+          "oklch(95% 0.0088 78)"
+        ]
+      },
+      "dark-sleep-bg": {
+        "role": "secondary",
+        "displayName": "Sleep tint (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0137 290)",
+          "oklch(26% 0.0269 290)",
+          "oklch(38% 0.0391 290)",
+          "oklch(49% 0.0489 290)",
+          "oklch(61% 0.0489 290)",
+          "oklch(72% 0.0421 290)",
+          "oklch(84% 0.0288 290)",
+          "oklch(95% 0.0108 290)"
+        ]
+      },
+      "dark-pump-bg": {
+        "role": "secondary",
+        "displayName": "Pumping and growth tint (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0148 242)",
+          "oklch(26% 0.029 242)",
+          "oklch(38% 0.0422 242)",
+          "oklch(49% 0.0527 242)",
+          "oklch(61% 0.0527 242)",
+          "oklch(72% 0.0453 242)",
+          "oklch(84% 0.0311 242)",
+          "oklch(95% 0.0116 242)"
+        ]
+      },
+      "dark-rose": {
+        "role": "secondary",
+        "displayName": "Milestones and health (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0195 358)",
+          "oklch(26% 0.0384 358)",
+          "oklch(38% 0.0558 358)",
+          "oklch(49% 0.0697 358)",
+          "oklch(61% 0.0697 358)",
+          "oklch(72% 0.06 358)",
+          "oklch(84% 0.0411 358)",
+          "oklch(95% 0.0153 358)"
+        ]
+      },
+      "dark-rose-bg": {
+        "role": "secondary",
+        "displayName": "Milestones and health tint (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0137 346)",
+          "oklch(26% 0.0269 346)",
+          "oklch(38% 0.0392 346)",
+          "oklch(49% 0.049 346)",
+          "oklch(61% 0.049 346)",
+          "oklch(72% 0.0421 346)",
+          "oklch(84% 0.0289 346)",
+          "oklch(95% 0.0108 346)"
+        ]
+      },
+      "dark-sky": {
+        "role": "primary",
+        "displayName": "Night sky (night)",
+        "tonalRamp": [
+          "oklch(15% 0.0131 191)",
+          "oklch(26% 0.0258 191)",
+          "oklch(38% 0.0375 191)",
+          "oklch(49% 0.0468 191)",
+          "oklch(61% 0.0468 191)",
+          "oklch(72% 0.0403 191)",
+          "oklch(84% 0.0276 191)",
+          "oklch(95% 0.0103 191)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "Fixed white",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(26% 0 0)",
+          "oklch(38% 0 0)",
+          "oklch(49% 0 0)",
+          "oklch(61% 0 0)",
+          "oklch(72% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "delete": {
+        "role": "secondary",
+        "displayName": "Delete confirmation",
+        "tonalRamp": [
+          "oklch(15% 0.0416 23)",
+          "oklch(26% 0.0817 23)",
+          "oklch(38% 0.1189 23)",
+          "oklch(49% 0.1486 23)",
+          "oklch(61% 0.1486 23)",
+          "oklch(72% 0.1278 23)",
+          "oklch(84% 0.0877 23)",
+          "oklch(95% 0.0327 23)"
+        ]
+      },
+      "moon": {
+        "role": "primary",
+        "displayName": "Butter moon",
+        "tonalRamp": [
+          "oklch(15% 0.0327 88)",
+          "oklch(26% 0.0642 88)",
+          "oklch(38% 0.0934 88)",
+          "oklch(49% 0.1167 88)",
+          "oklch(61% 0.1167 88)",
+          "oklch(72% 0.1004 88)",
+          "oklch(84% 0.0689 88)",
+          "oklch(95% 0.0257 88)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Welcome heading"
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page heading"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Section heading"
+      },
+      "elapsed": {
+        "displayName": "Elapsed",
+        "purpose": "Time since the last activity"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Journal details and explanatory text"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels and legends"
+      },
+      "action": {
+        "displayName": "Action",
+        "purpose": "Filled button labels"
+      },
+      "input": {
+        "displayName": "Input",
+        "purpose": "Text fields and selections"
+      }
+    },
+    "shadows": [
+      {
+        "name": "Selected option",
+        "value": "0 2px 5px #0b433615",
+        "purpose": "Separates a pressed form option from its tinted track."
+      }
+    ],
+    "motion": [
+      {
+        "name": "Dialog entrance",
+        "value": "arrive .24s cubic-bezier(.17,.77,.22,1)",
+        "purpose": "Rise 16px and fade from 70% opacity on opening."
+      },
+      {
+        "name": "Activity shortcut",
+        "value": "background .15s, transform .17s",
+        "purpose": "Scale to 96% while pressed. Reduced motion disables transitions and animations."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "Narrow rail",
+        "value": "1080px"
+      },
+      {
+        "name": "Bottom navigation",
+        "value": "880px"
+      },
+      {
+        "name": "Stacked columns",
+        "value": "720px"
+      },
+      {
+        "name": "Compact charts and reports",
+        "value": "580px"
+      },
+      {
+        "name": "Bottom sheet",
+        "value": "540px"
+      },
+      {
+        "name": "Narrow phone",
+        "value": "360px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Save a change or start an activity.",
+      "html": "<button type=\"button\" class=\"ds-primary\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 6 9 17l-5-5\"></path></svg> Save changes</button>",
+      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:12px 19px;border:0;border-radius:12px;background:var(--accent,#0b665a);color:var(--on-accent,#fff);font:700 .96rem/1.25 'Figtree Variable',sans-serif;cursor:pointer}@media (hover:hover){.ds-primary:not(:disabled):hover{filter:brightness(.95)}}.ds-primary:focus-visible{outline:3px solid var(--focus,#11826d);outline-offset:3px}.ds-primary:disabled{cursor:wait;opacity:.58}"
+    },
+    {
+      "name": "Secondary action",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Keep an entry when reviewing a deletion.",
+      "html": "<button type=\"button\" class=\"ds-secondary\">Keep entry</button>",
+      "css": ".ds-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:12px 19px;border:0;border-radius:12px;background:var(--soft,#e8f3ed);color:var(--accent,#0b665a);font:700 .96rem/1.25 'Figtree Variable',sans-serif;cursor:pointer}@media (hover:hover){.ds-secondary:not(:disabled):hover{filter:brightness(.95)}}.ds-secondary:focus-visible{outline:3px solid var(--focus,#11826d);outline-offset:3px}.ds-secondary:disabled{cursor:wait;opacity:.58}"
+    },
+    {
+      "name": "Delete confirmation",
+      "kind": "button",
+      "refersTo": "button-delete",
+      "description": "Confirm removal of a saved entry.",
+      "html": "<button type=\"button\" class=\"ds-delete\">Delete entry</button>",
+      "css": ".ds-delete{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:12px 19px;border:0;border-radius:12px;background:#a33235;color:white;font:700 .96rem/1.25 'Figtree Variable',sans-serif;cursor:pointer}@media (hover:hover){.ds-delete:not(:disabled):hover{filter:brightness(.95)}}.ds-delete:focus-visible{outline:3px solid var(--focus,#11826d);outline-offset:3px}.ds-delete:disabled{cursor:wait;opacity:.58}"
+    },
+    {
+      "name": "Text action",
+      "kind": "button",
+      "refersTo": "button-text",
+      "description": "Open the full journal from Recent activity.",
+      "html": "<button type=\"button\" class=\"ds-text\">See all <svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"></path></svg></button>",
+      "css": ".ds-text{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0;border:0;background:none;color:var(--accent,#0b665a);font:700 .93rem/1.25 'Figtree Variable',sans-serif;cursor:pointer}@media (hover:hover){.ds-text:hover{text-decoration:underline;text-underline-offset:.18em}}.ds-text:focus-visible{outline:3px solid var(--focus,#11826d);outline-offset:3px}"
+    },
+    {
+      "name": "Icon action",
+      "kind": "button",
+      "refersTo": "button-icon",
+      "description": "A circular target for the theme switch.",
+      "html": "<button type=\"button\" class=\"ds-icon\" aria-label=\"Use night mode\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"></path></svg></button>",
+      "css": ".ds-icon{display:inline-flex;align-items:center;justify-content:center;width:44px;min-height:44px;border:0;border-radius:50%;padding:0;color:var(--ink,#173834);background:none;cursor:pointer}@media (hover:hover){.ds-icon:hover{background:var(--soft,#e8f3ed)}}.ds-icon:focus-visible{outline:3px solid var(--focus,#11826d);outline-offset:3px}"
+    },
+    {
+      "name": "Labeled field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Keep the name label visible after typing.",
+      "html": "<label class=\"ds-field\">Baby’s name<input type=\"text\" autocomplete=\"off\" maxlength=\"60\" placeholder=\"A nickname works, too\"></label>",
+      "css": ".ds-field{display:block;color:var(--ink,#173834);font:650 .93rem/1.45 'Figtree Variable',sans-serif}.ds-field input{display:block;width:100%;margin-top:6px;min-height:46px;padding:10px 12px;background:var(--paper,#fff);color:var(--ink,#173834);font:480 1rem/1.4 'Figtree Variable',sans-serif;caret-color:var(--accent,#0b665a);border:1px solid color-mix(in srgb,var(--muted,#536b67) 51%,var(--paper,#fff));border-radius:11px}.ds-field input::placeholder{color:var(--muted,#536b67);opacity:1}.ds-field input:focus-visible{outline:3px solid var(--focus,#11826d);outline-offset:3px}"
+    },
+    {
+      "name": "Feeding method",
+      "kind": "chip",
+      "refersTo": "choice-selected",
+      "description": "A single selected option in a segmented group.",
+      "html": "<div class=\"ds-choices\" role=\"group\" aria-label=\"Feeding method\"><button type=\"button\" aria-pressed=\"false\">Nursing</button><button type=\"button\" aria-pressed=\"true\">Bottle</button><button type=\"button\" aria-pressed=\"false\">Solids</button></div>",
+      "css": ".ds-choices{display:flex;gap:4px;background:var(--soft,#e8f3ed);padding:4px;border-radius:12px}.ds-choices button{border:0;background:none;color:var(--ink,#173834);cursor:pointer;flex:1;min-width:0;font:650 .93rem/1.25 'Figtree Variable',sans-serif;padding:8px 3px;min-height:42px;border-radius:9px}.ds-choices button[aria-pressed=true]{background:var(--paper,#fff);color:var(--accent,#0b665a);box-shadow:0 2px 5px #0b433615}.ds-choices button:focus-visible{outline:3px solid var(--focus,#11826d);outline-offset:3px}"
+    },
+    {
+      "name": "Phone navigation",
+      "kind": "nav",
+      "refersTo": "navigation-mobile",
+      "description": "Keep the log action centered between four destinations.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Mobile navigation\"><button type=\"button\" aria-current=\"page\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"></path><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"></path></svg>Today</button><button type=\"button\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\"></path><path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\"></path></svg>Journal</button><button type=\"button\" aria-label=\"Log activity\" class=\"ds-log\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12h14\"></path><path d=\"M12 5v14\"></path></svg></button><button type=\"button\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3v16a2 2 0 0 0 2 2h16\"></path><path d=\"M18 17V9\"></path><path d=\"M13 17V5\"></path><path d=\"M8 17v-3\"></path></svg>Trends</button><button type=\"button\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 21a8 8 0 0 0-16 0\"></path><circle cx=\"10\" cy=\"8\" r=\"5\"></circle><path d=\"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3\"></path></svg>Family</button></nav>",
+      "css": ".ds-nav{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--paper,#fff);border-top:1px solid var(--line,#dbe4df)}.ds-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;background:none;min-height:48px;color:var(--muted,#536b67);cursor:pointer;font:600 .77rem/1.25 'Figtree Variable',sans-serif}.ds-nav button[aria-current]{color:var(--accent,#0b665a);font-weight:800}.ds-nav button[aria-current] svg{stroke-width:2.5}.ds-nav .ds-log{justify-self:center;width:48px;border-radius:50%;color:var(--on-accent,#fff);background:var(--accent,#0b665a)}.ds-nav button:focus-visible{outline:3px solid var(--focus,#11826d);outline-offset:3px}"
+    },
+    {
+      "name": "Quick log",
+      "kind": "button",
+      "refersTo": "shortcut-feed",
+      "description": "A bottle outline and a short label identify the feeding shortcut.",
+      "html": "<button class=\"ds-feed\" type=\"button\"><svg aria-hidden=\"true\" width=\"25\" height=\"25\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><g transform=\"rotate(33 12 12)\"><path d=\"M7 10h10v9a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3Zm0-3h10v3H7zm2-1q0-2 1.5-2V2a1.5 1.5 0 0 1 3 0v2Q15 4 15 6m-8 8h4m-4 4h3\"/></g></svg>Feed</button>",
+      "css": ".ds-feed{display:flex;align-items:center;justify-content:center;flex-direction:column;width:100%;gap:9px;padding:0;min-height:90px;border:0;border-radius:14px;background:var(--feed-bg,#d8f2e7);color:var(--feed,#0a675b);font:720 1rem/1.25 'Figtree Variable',sans-serif;cursor:pointer;transition:background .15s,transform .17s}.ds-feed:active{transform:scale(.96)}@media (hover:hover){.ds-feed:hover{filter:brightness(.95)}}@media(max-width:720px){.ds-feed{min-height:76px;gap:6px;font-size:.93rem;border-radius:12px}.ds-feed svg{width:24px}}@media(prefers-reduced-motion:reduce){.ds-feed{transition:none}}.ds-feed:focus-visible{outline:3px solid var(--focus,#11826d);outline-offset:3px}"
+    },
+    {
+      "name": "Last care and running timer",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "The three most recent activities, sleep status and a separate Finish action in the phone layout.",
+      "html": "<div class=\"ds-care\"><section class=\"ds-panel\" aria-label=\"Last care\"><button type=\"button\" class=\"ds-last ds-last-feed\"><span><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><g transform=\"rotate(33 12 12)\"><path d=\"M7 10h10v9a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3Zm0-3h10v3H7zm2-1q0-2 1.5-2V2a1.5 1.5 0 0 1 3 0v2Q15 4 15 6m-8 8h4m-4 4h3\"/></g></svg>Last feed</span><strong>11m ago</strong><span>Bottle · 2.5 fl oz</span><small>3:44 PM</small></button><button type=\"button\" class=\"ds-last ds-last-diaper\"><span><svg aria-hidden=\"true\" width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2.5 5.5a1 1 0 0 1 1-1h17a1 1 0 0 1 1 1V10A9.5 9.5 0 0 1 12 19.5 9.5 9.5 0 0 1 2.5 10Z\"/><path d=\"M3 11.5q6 0 7 7.5m11-7.5q-6 0-7 7.5M3 8h4m10 0h4\"/></svg>Last diaper</span><strong>27m ago</strong><span>Wet &amp; dirty</span><small>3:28 PM</small></button><button type=\"button\" class=\"ds-last ds-last-sleep\"><span><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 5h4\"></path><path d=\"M20 3v4\"></path><path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"></path></svg>Active sleep</span><strong>8m 12s</strong><span>Started 3:47 PM</span></button><button type=\"button\" class=\"ds-hint\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13 16a3 3 0 0 1 0 6H7a5 5 0 1 1 4.9-6z\"></path><path d=\"M18.376 14.512a6 6 0 0 0 3.461-4.127c.148-.625-.659-.97-1.248-.714a4 4 0 0 1-5.259-5.26c.255-.589-.09-1.395-.716-1.248a6 6 0 0 0-4.594 5.36\"></path></svg><span><strong>Sleeping now</strong><br>End the sleep timer to update the next estimate.</span><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m9 18 6-6-6-6\"></path></svg></button></section><button class=\"ds-timer\" type=\"button\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"></line><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"></line><circle cx=\"12\" cy=\"14\" r=\"8\"></circle></svg><strong>Sleep · 8m 12s</strong><span><svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.85\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"></rect></svg> Finish</span></button></div>",
+      "css": ".ds-care{font-family:'Figtree Variable',sans-serif;font-variant-numeric:tabular-nums}.ds-care button{border:0;cursor:pointer;text-align:left;font-family:'Figtree Variable',sans-serif;font-variant-numeric:tabular-nums}.ds-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line,#dbe4df);border-radius:16px;overflow:hidden;background:var(--paper,#fff)}.ds-last{display:flex;flex-direction:column;align-items:start;gap:5px;padding:16px 11px;min-width:0;font:600 .84rem/1.25 'Figtree Variable',sans-serif;color:var(--ink,#173834);background:none;overflow-wrap:anywhere}.ds-last+.ds-last{border-left:1px solid var(--line,#dbe4df)}.ds-last>span:first-child{display:flex;flex-direction:column;align-items:start;gap:7px;font-weight:750;font-size:.87rem}.ds-last-feed>span:first-child{color:var(--feed,#0a675b)}.ds-last-diaper>span:first-child{color:var(--diaper,#88521c)}.ds-last-sleep>span:first-child{color:var(--sleep,#564a97)}.ds-last strong{font:840 clamp(1.03rem,4.2vw,1.43rem)/1.15 var(--display,'Nunito Variable',sans-serif);letter-spacing:-.035em}.ds-last small{margin-top:auto;color:var(--muted,#536b67);font-size:.77rem;font-weight:500}.ds-hint{display:flex;grid-column:1/-1;align-items:center;gap:10px;padding:13px;background:color-mix(in srgb,var(--sleep-bg,#ebe7fb) 65%,var(--paper,#fff));color:var(--sleep,#564a97);font:.85rem/1.35 'Figtree Variable',sans-serif}.ds-hint svg{flex-shrink:0}.ds-hint svg:last-child{margin-left:auto}.ds-hint span{color:var(--muted,#536b67)}.ds-hint strong{font-size:.92rem;color:var(--sleep,#564a97)}.ds-timer{display:flex;align-items:center;gap:6px;width:100%;margin-top:14px;padding:12px;background:var(--sky,#104e4c);color:white;border-radius:12px;font:.94rem/1.25 'Figtree Variable',sans-serif}.ds-timer span{display:flex;align-items:center;gap:6px;margin-left:auto;font-weight:700}@media(hover:hover){.ds-last:hover{background:var(--soft,#e8f3ed)}.ds-hint:hover{filter:brightness(.95)}}.ds-care button:focus-visible{outline:3px solid var(--focus,#11826d);outline-offset:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Nursery night-light",
+    "overview": "A butter-yellow crescent smiles above a small house in the welcome illustration. The same moon sits beside the wordmark in the care log. Deep greens and rounded letters carry the illustration’s warmth into everyday controls.\n\nA parent can scan elapsed times first, then read the details and see who logged each entry. At night, pale lettering and muted pools of color keep those landmarks in place.",
+    "keyCharacteristics": [
+      "Rounded headings and aligned numerals",
+      "Labeled care icons on tinted backgrounds",
+      "Thin dividers between records"
+    ],
+    "rules": [
+      {
+        "name": "The Activity Color Rule",
+        "body": "Keep the same activity color across shortcuts, journal symbols and chart series. Pair it with an icon or text label.",
+        "section": "colors"
+      },
+      {
+        "name": "The Time Rule",
+        "body": "Use tabular numerals for timers, timestamps and measurements so changing digits stay aligned.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do keep authors and times legible beside the activity details.",
+      "Do give icon-only controls accessible names."
+    ],
+    "donts": [
+      "Don't present a nap estimate as a logged sleep.",
+      "Don't rely on color alone to identify an activity."
+    ]
+  }
+}

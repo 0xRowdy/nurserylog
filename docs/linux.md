@@ -1,0 +1,80 @@
+# Private Linux hosting
+
+These steps target a Linux user account with Node.js 24.12 or newer at `/usr/bin/node`, systemd user services, and Tailscale Serve. Run them from the project root. Keep one service per household. The service binds to loopback port 9182. Check for conflicting listeners and Tailscale services first.
+
+```sh
+ss -ltpn
+tailscale serve status
+npm ci
+npm run build
+install -d -m 700 ~/.local/opt/openbabybuddy/release ~/.local/share/openbabybuddy ~/.config/openbabybuddy
+install -d ~/.config/systemd/user
+cp -R dist server shared package.json LICENSE ~/.local/opt/openbabybuddy/release/
+install -m 644 deploy/*.service deploy/*.timer ~/.config/systemd/user/
+```
+
+Choose an unused HTTPS port. The example below uses 9443. Tailscale Serve must be enabled on the tailnet and the service account must be allowed to configure it. Serve forwards to loopback over the private network. Never enable Funnel for the journal.
+
+```sh
+name=$(tailscale status --json | node -e 'let s=""; process.stdin.on("data", b=>s+=b).on("end",()=>console.log(JSON.parse(s).Self.DNSName.replace(/[.]$/, "")))')
+printf 'PUBLIC_ORIGIN=https://%s:9443\n' "$name" > ~/.config/openbabybuddy/server.env
+systemctl --user daemon-reload
+systemctl --user enable --now openbabybuddy.service openbabybuddy-backup.timer
+tailscale serve --bg --https=9443 http://127.0.0.1:9182
+loginctl show-user "$USER" -p Linger
+curl -fsS "https://$name:9443/api/status"
+```
+
+A host that must run before user login needs lingering enabled for this service account. Check with the machine administrator if it is disabled. The server must remain awake and connected. Limit access with your tailnet policy, and pair every device in the app.
+
+## First use and recovery
+
+Read the setup code once on the server and enter it from the first installed app. The file is removed on successful setup.
+
+```sh
+cat ~/.local/share/openbabybuddy/setup-code
+```
+
+For a lost owner sign-in after setup, generate a one-time recovery code in a trusted terminal. Select Connect this device and leave the name empty.
+
+```sh
+cd ~/.local/opt/openbabybuddy/release
+DATA_DIR="$HOME/.local/share/openbabybuddy" /usr/bin/node server/index.ts recover
+```
+
+## Operations
+
+The database and photos are in `~/.local/share/openbabybuddy/openbabybuddy.sqlite`. Application code and data are separate. During an upgrade, take a snapshot first, build the new assets, replace the application files under `release`, and restart only `openbabybuddy.service`.
+
+```sh
+systemctl --user status openbabybuddy.service
+systemctl --user start openbabybuddy-backup.service
+systemctl --user list-timers openbabybuddy-backup.timer
+journalctl --user -u openbabybuddy.service -n 30
+```
+
+The backup timer runs daily at 03:10 server time. A successful run after setup keeps the latest seven UTC dates under `~/.local/share/openbabybuddy/backups/`. Each snapshot includes entries, photos and caregiver names, including records deleted after that snapshot. It clears sessions, invitations and shortcut credentials. An integrity check runs before each snapshot replaces an older copy. The snapshots share the server disk. Use separately protected storage if you need disk-failure recovery.
+
+## Restore a snapshot
+
+Pause logging. Choose a verified snapshot date and replace the example filename. Keep the old directory intact until you have verified the restored log.
+
+```sh
+(
+  set -eu
+  umask 077
+  cd "$HOME/.local/share"
+  file=2026-01-08.sqlite
+  test -f "openbabybuddy/backups/$file"
+  test "$(sqlite3 -readonly "openbabybuddy/backups/$file" 'PRAGMA integrity_check;')" = ok
+  systemctl --user stop openbabybuddy-backup.timer openbabybuddy-backup.service openbabybuddy.service
+  prior="openbabybuddy.before-restore-$(date -u +%Y%m%dT%H%M%SZ)"
+  test ! -e "$prior"
+  mv openbabybuddy "$prior"
+  install -d -m 700 openbabybuddy
+  install -m 600 "$prior/backups/$file" openbabybuddy/openbabybuddy.sqlite
+  systemctl --user start openbabybuddy.service openbabybuddy-backup.timer
+)
+```
+
+Recover the owner session, then issue fresh invites and any necessary shortcut tokens. Keep the old directory private and remove it once you are satisfied with the restoration.
