@@ -79,7 +79,7 @@ An existing private HTTPS proxy also works. Forward the root of the site to `htt
 
 If the terminal wraps the QR, widen it or export a private image with `(umask 077; docker exec openbabybuddy node server/index.ts pair --image > setup-qr.gif)`. Delete it after use. If the owner loses access, run `docker exec openbabybuddy node server/index.ts recover` and scan within 15 minutes. Recovery leaves other signed-in devices connected.
 
-See [Home Assistant](home-assistant.md) to connect a dashboard and [Notifications](notifications.md) to choose caregiver alerts and reminders. Both are optional. Web Push uses the configured server address as the sender contact by default. To change it, set `VAPID_SUBJECT` to a valid `mailto:` or HTTPS contact URI for the install command and future updates.
+After pairing, choose **Take a tour** by Quick log or open **Family → App tour**. See [Home Assistant](home-assistant.md) to connect a dashboard and [Notifications](notifications.md) to choose caregiver alerts and reminders. Both are optional. Web Push uses the configured server address as the sender contact by default. To change it, set `VAPID_SUBJECT` to a valid `mailto:` or HTTPS contact URI for the install command and future updates.
 
 ## Backups, migration and updates
 

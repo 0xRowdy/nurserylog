@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import encodeQR from 'qr'
-import { Baby as BabyIcon, Bell, Check, ChevronRight, Download, HouseWifi, RefreshCw, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, UserPlus, Watch } from 'lucide-react'
+import { Baby as BabyIcon, Bell, Check, ChevronRight, Compass, Download, HouseWifi, RefreshCw, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, UserPlus, Watch } from 'lucide-react'
 import type { Baby, Member, State } from '../shared/types.ts'
 import { age } from '../shared/format.ts'
 import { pairingLink } from '../shared/pairing.ts'
@@ -77,9 +77,9 @@ function ShortcutSettings() {
   </div>
 }
 
-export default function Family({state, now, demo, onProfile, onLogout, onRefresh, report}: {
+export default function Family({state, now, demo, onProfile, onLogout, onRefresh, report, startTour, guide}: {
   state: State, now: number, demo: boolean, onProfile: (b: Baby) => Promise<void>,
-  onLogout: () => Promise<void>, onRefresh: () => Promise<void>, report: () => void
+  onLogout: () => Promise<void>, onRefresh: () => Promise<void>, report: () => void, startTour: () => void, guide?: React.ReactNode
 }) {
   const {baby, me, members} = state
   const [action, setAction] = useState<Action>()
@@ -114,6 +114,7 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
         {me.owner && <button className="icon-btn" aria-label="Edit baby profile" onClick={() => open('profile')}><Pencil size={18}/></button>}
       </div>
     </section>
+    {guide}
     <section>
       <h2>Caregivers</h2>
       {members.filter(m => !m.revoked).map(m => <div key={m.id} className="family-row">
@@ -133,6 +134,7 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
       {!demo && me.owner && <button className="menu-row" onClick={() => open('home')}><HouseWifi size={20}/>Home Assistant<ChevronRight/></button>}
       <button className="menu-row" onClick={report}><FileText size={20}/>Pediatrician report<ChevronRight/></button>
       {!demo && <button className="menu-row" onClick={() => open('shortcuts')}><Watch size={20}/>Siri & Apple Watch<ChevronRight/></button>}
+      <button className="menu-row" onClick={startTour}><Compass size={20}/>App tour<ChevronRight/></button>
       <InstallHelp/>
     </section>
     <section className="prose">

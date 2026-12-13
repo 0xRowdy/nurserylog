@@ -4,6 +4,7 @@ import { kinds, type Baby, type Entry, type Kind, type State } from '../shared/t
 import { readPairing, type Pairing } from '../shared/pairing.ts'
 import { api, message, RequestError } from './api.ts'
 import { demoState } from './demo.ts'
+import { rememberTour, Tour, TourInvite } from './Tour.tsx'
 import Welcome from './Welcome.tsx'
 import Family from './Family.tsx'
 import Insights from './Insights.tsx'
@@ -47,6 +48,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [connected, setConnected] = useState(false)
   const [now, setNow] = useState(Date.now)
+  const [tour, setTour] = useState<number>()
   const [page, setPage] = useState<Page>('today')
   const [edit, setEdit] = useState<Edit>()
   const [picker, setPicker] = useState(false)
@@ -58,9 +60,10 @@ export default function App() {
   const theme = useTheme()
   const demo = phase === 'demo'
 
-  function go(p: Page) {
+  function go(p: Page, step?: number) {
+    setTour(step)
     setPage(p)
-    window.scrollTo(0, 0)
+    if (step === undefined) window.scrollTo(0, 0)
   }
 
   function clear() {
@@ -68,7 +71,7 @@ export default function App() {
     revision.current = -1
     photos.current.clear()
     setState(undefined); setPairing(undefined); setEdit(undefined); setPicker(false); setToast(''); setConnected(false)
-    setPage('today'); setPhase('boot')
+    setPage('today'); setTour(undefined); setPhase('boot')
   }
 
   function setSnapshot(next: State) {
@@ -175,6 +178,12 @@ export default function App() {
     setPairing(undefined); const next = await api<State>('state'); setSnapshot(next); setPhase('live')
   }}/>
 
+  function startTour() {
+    if (!demo) rememberTour(state!.me.id)
+    go('today', 0)
+  }
+  const guide = tour !== undefined && <Tour index={tour} owner={state.me.owner} demo={demo} move={go} stop={() => setTour(undefined)}/>
+  const invite = !demo && tour === undefined && <TourInvite member={state.me.id} start={startTour}/>
   const onEdit = (entry: Entry) => setEdit({kind:entry.kind, entry})
   function onAdd(kind: Kind) {
     setPicker(false)
@@ -232,11 +241,11 @@ export default function App() {
         {nav.filter(([key]) => isInsight(key)).map(([key,label]) =>
           <button key={key} aria-current={page === key ? 'page' : undefined} onClick={() => go(key)}>{label}</button>)}
       </nav>}
-      {page === 'today' ? <Today {...shared} journal={() => go('journal')} trends={() => go('trends')}/> :
-        page === 'journal' ? <Journal {...shared}/> :
-        page === 'family' ? <Family state={state} now={now} demo={demo} report={() => go('report')}
+      {page === 'today' ? <Today {...shared} invite={invite} handoffGuide={tour === 0 && guide} quickGuide={tour === 1 && guide} journal={() => go('journal')} trends={() => go('trends')}/> :
+        page === 'journal' ? <Journal {...shared} guide={guide}/> :
+        page === 'family' ? <Family guide={guide} startTour={startTour} state={state} now={now} demo={demo} report={() => go('report')}
           onProfile={onProfile} onLogout={onLogout} onRefresh={refresh}/> :
-        <Insights {...shared} view={page}/>}
+        <>{guide}<Insights {...shared} view={page}/></>}
     </main>
     <nav aria-label="Mobile navigation" className="mobile-nav">
       {nav.filter(([key]) => key !== 'growth' && key !== 'report').map(([key,label,Icon]) =>

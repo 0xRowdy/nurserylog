@@ -354,3 +354,28 @@ dialog[open] {animation:arrive .24s cubic-bezier(.17,.77,.22,1)}
 .home-settings li+li {margin-top:9px}
 .home-settings code {font-size:.91em;overflow-wrap:anywhere}
 .connection-status {display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--accent);font-weight:650}
+
+.quick-heading,.tour-invite,.tour-controls {display:flex;align-items:center}
+.quick-heading {justify-content:space-between;flex-wrap:wrap}
+.tour-invite {margin:-8px -7px -8px 0;gap:4px}
+.tour-invite .icon-btn {color:var(--muted)}
+.tour {margin:20px 0 22px;scroll-margin-top:calc(12px + env(safe-area-inset-top));padding:19px 22px 16px;border-radius:16px;background:var(--soft)}
+.tour h2 {outline:none}
+.tour p {margin-top:7px;line-height:1.5}
+.tour-controls {gap:18px;margin-top:14px}
+.tour-controls span {color:var(--muted);font-weight:650;margin-right:auto;font-size:.9rem;white-space:nowrap}
+.tour-controls .button {min-height:44px;padding:10px 16px}
+.tour-controls .text-button {min-height:44px}
+.tour+.handoff,.tour+.quick-section,.tour+.filters,.family .tour+section,.tour+.insights .ins-panel {outline:2px solid var(--accent);outline-offset:5px;border-radius:12px}
+.family .tour+section {border-bottom:none;padding-block:10px 14px}
+@media (max-width:540px) {
+  .tour {padding:16px;margin-block:17px 20px}
+  .tour-controls {gap:13px;flex-wrap:wrap}
+  .tour-controls .button {padding:10px 13px}
+}
+@media (max-width:360px) {
+  .tour {padding:12px}
+  .tour-controls {gap:10px}
+  .tour-controls .button {padding-inline:10px}
+}
+@media print {.tour,.tour-invite {display:none}}

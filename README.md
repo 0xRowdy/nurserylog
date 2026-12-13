@@ -15,6 +15,8 @@ A mobile web app for one baby and the people who care for them. Run it on your o
 - **[Home Assistant](docs/home-assistant.md)** adds a private dashboard device with four care timestamps, three timer indicators, quick logging buttons and an optional bottle preset.
 - **[Notifications](docs/notifications.md)** can alert each phone about other caregivers’ updates and optional feed and diaper reminders. Push is off until enabled on that device.
 
+Choose **Take a tour** beside Quick log for a five-step walkthrough on the live screens. Skip it at any point or replay it in **Family → App tour**. To practice without touching the family journal, open the demo and start the tour from Family.
+
 ## Choose a host
 
 **For Synology, Unraid or Omarchy, start with the [prebuilt Docker kit](docs/hosting.md).** Copy the matching Intel/AMD or ARM64 kit to one always-on machine. Run its installer with your private HTTPS address and a local data path. The kit includes the runtime, works offline and needs no access to a registry or the private source repository.
@@ -68,7 +70,7 @@ npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-Playwright builds the production frontend and starts a fresh loopback server and temporary database per test. Tests cover QR images, a simulated camera feed, manual pairing, live handoffs, photos, stale edits, revocation, reports, Home Assistant setup and notification settings. The browser tests simulate the vendor subscription and stop delivery at the server transport. Full Chromium also injects a local push event into the production worker. Run `sh tests/home-assistant.sh` for a separate check with Home Assistant Core. On an isolated Linux Docker host, run `sh tests/docker-kit.sh ./OpenBabyBuddy-linux-amd64 49184` with the extracted kit and an unused port to exercise restart, backup, restore and recovery.
+Playwright builds the production frontend and starts a fresh loopback server and temporary database per test. Tests cover QR images, a simulated camera feed, manual pairing, live handoffs, photos, stale edits, revocation, reports, the app tour, Home Assistant setup and notification settings. The browser tests simulate the vendor subscription and stop delivery at the server transport. Full Chromium also injects a local push event into the production worker. Run `sh tests/home-assistant.sh` for a separate check with Home Assistant Core. On an isolated Linux Docker host, run `sh tests/docker-kit.sh ./OpenBabyBuddy-linux-amd64 49184` with the extracted kit and an unused port to exercise restart, backup, restore and recovery.
 
 To regenerate the app icons from the original vector, run `node scripts/icons.mjs`. To verify or rebuild the signed shortcut on macOS, see [the shortcut guide](docs/shortcuts.md).
 
