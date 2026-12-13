@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { BarChart3, BookOpen, Check, CloudOff, FileText, House, Moon, Plus, RefreshCw, Ruler, Sun, UsersRound } from 'lucide-react'
 import { kinds, type Baby, type Entry, type Kind, type State } from '../shared/types.ts'
+import { readPairing, type Pairing } from '../shared/pairing.ts'
 import { api, message, RequestError } from './api.ts'
 import { demoState } from './demo.ts'
 import Welcome from './Welcome.tsx'
@@ -16,11 +17,15 @@ const nav = [
 type Page = typeof nav[number][0]
 const isInsight = (p: Page) => p === 'growth' || p === 'report' || p === 'trends'
 
-const params = new URLSearchParams(location.hash.slice(1))
-const accessCode = params.get('join') ?? params.get('setup') ?? ''
-const initialKind = kinds.find(k => k === params.get('log'))
+const log = new URLSearchParams(location.hash.slice(1)).get('log')
+const initialKind = kinds.find(k => k === log)
 const initialDemo = location.hash === '#demo'
-if (location.hash) history.replaceState(null, '', location.pathname)
+function takePairing() {
+  const pairing = readPairing(location.href, location.origin)
+  if (location.hash) history.replaceState(null, '', location.pathname)
+  return pairing
+}
+
 function useTheme() {
   const [dark, setDark] = useState(() => {
     const pref = localStorage.getItem('appearance')
@@ -46,7 +51,7 @@ export default function App() {
   const [edit, setEdit] = useState<Edit>()
   const [picker, setPicker] = useState(false)
   const [toast, setToast] = useState('')
-  const [code, setCode] = useState(accessCode)
+  const [pairing, setPairing] = useState<Pairing>()
   const revision = useRef(-1)
   const generation = useRef(0)
   const photos = useRef(new Map<string,string>())
@@ -62,7 +67,7 @@ export default function App() {
     generation.current++
     revision.current = -1
     photos.current.clear()
-    setState(undefined); setCode(''); setEdit(undefined); setPicker(false); setToast(''); setConnected(false)
+    setState(undefined); setPairing(undefined); setEdit(undefined); setPicker(false); setToast(''); setConnected(false)
     setPage('today'); setPhase('boot')
   }
 
@@ -102,7 +107,7 @@ export default function App() {
       try {
         const next = await api<State>('state')
         if (generation.current !== at) return
-        setSnapshot(next); setPhase('live')
+        setPairing(undefined); setSnapshot(next); setPhase('live')
         if (initialKind) setEdit({kind:initialKind})
       } catch (e) {
         if (e instanceof RequestError && e.status === 401) setPhase('welcome')
@@ -111,7 +116,21 @@ export default function App() {
     } catch (e) { if (generation.current === at) setError(message(e)) }
   }
 
-  useEffect(() => { if (initialDemo) startDemo(); else void boot() }, [])
+  // A phone may open a scanned link in a tab already showing the welcome screen.
+  const openLink = useEffectEvent(() => {
+    const next = takePairing()
+    if (!next || phase === 'live' || phase === 'demo') return
+    setPairing(next)
+    setPhase('boot')
+    void boot()
+  })
+  useEffect(() => {
+    setPairing(takePairing())
+    if (initialDemo) startDemo()
+    else void boot()
+    window.addEventListener('hashchange', openLink)
+    return () => window.removeEventListener('hashchange', openLink)
+  }, [])
   useEffect(() => {
     if (!state) return
     const clock = setInterval(() => setNow(Date.now()), state.entries.some(e => e.running) ? 1000 : 15_000)
@@ -152,8 +171,8 @@ export default function App() {
 
   if (phase === 'boot') return <main className="loading"><img src="/icon.svg" width={72} alt=""/>
     <h1>OpenBabyBuddy</h1>{error ? <><p role="alert">{error}</p><button className="button" onClick={boot}>Retry connection</button></> : <p role="status">Connecting…</p>}</main>
-  if (phase === 'welcome' || !state) return <Welcome setup={setup} code={code} onDemo={startDemo} onConnected={async () => {
-    setCode(''); const next = await api<State>('state'); setSnapshot(next); setPhase('live')
+  if (phase === 'welcome' || !state) return <Welcome setup={setup} initialPairing={pairing} onDemo={startDemo} onConnected={async () => {
+    setPairing(undefined); const next = await api<State>('state'); setSnapshot(next); setPhase('live')
   }}/>
 
   const onEdit = (entry: Entry) => setEdit({kind:entry.kind, entry})

@@ -57,9 +57,9 @@ export function CopyValue({ title, value, secret = false }: { title: string, val
 
 export function InstallHelp() {
   return <details className="help"><summary>Install on your phone</summary>
-    <p>Install before entering a code so the home screen app keeps its own sign-in.</p>
+    <p>Install before pairing so the home screen app keeps its own sign-in.</p>
     <p><strong>iPhone</strong> · In Safari, tap Share (under More on some phones), then View More if needed. Tap Add to Home Screen and leave Open as Web App on.</p>
     <p><strong>Android</strong> · In Chrome, open the menu and tap Add to Home screen, then Install.</p>
-    <p>Open the new icon and enter your code. Already signed in elsewhere? In Family, choose “Link my device” for a fresh code.</p>
+    <p>Open the new icon and scan the QR code from inside the app. Already signed in elsewhere? In Family, choose “Link my device” for a fresh QR code.</p>
   </details>
 }

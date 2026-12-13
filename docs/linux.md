@@ -10,6 +10,8 @@ npm run build
 install -d -m 700 ~/.local/opt/openbabybuddy/release ~/.local/share/openbabybuddy ~/.config/openbabybuddy
 install -d ~/.config/systemd/user
 cp -R dist server shared package.json LICENSE ~/.local/opt/openbabybuddy/release/
+install -d ~/.local/opt/openbabybuddy/release/node_modules
+cp -R node_modules/qr ~/.local/opt/openbabybuddy/release/node_modules/
 install -m 644 deploy/*.service deploy/*.timer ~/.config/systemd/user/
 ```
 
@@ -29,22 +31,23 @@ A host that must run before user login needs lingering enabled for this service 
 
 ## First use and recovery
 
-Read the setup code once on the server and enter it from the first installed app. The file is removed on successful setup.
-
-```sh
-cat ~/.local/share/openbabybuddy/setup-code
-```
-
-For a lost owner sign-in after setup, generate a one-time recovery code in a trusted terminal. Select Connect this device and leave the name empty.
+In a private terminal, show the setup QR using the same address and data directory as the service. In the installed phone app, choose **Set up your family → Scan QR code**. A manual code appears below the QR. The server removes the setup secret after use.
 
 ```sh
 cd ~/.local/opt/openbabybuddy/release
-DATA_DIR="$HOME/.local/share/openbabybuddy" /usr/bin/node server/index.ts recover
+DATA_DIR="$HOME/.local/share/openbabybuddy" /usr/bin/node --env-file="$HOME/.config/openbabybuddy/server.env" server/index.ts pair
+```
+
+For a lost owner sign-in, generate a one-use recovery QR in a trusted terminal. Choose **Connect this device → Scan QR code** within 15 minutes.
+
+```sh
+cd ~/.local/opt/openbabybuddy/release
+DATA_DIR="$HOME/.local/share/openbabybuddy" /usr/bin/node --env-file="$HOME/.config/openbabybuddy/server.env" server/index.ts recover
 ```
 
 ## Operations
 
-The database and photos are in `~/.local/share/openbabybuddy/openbabybuddy.sqlite`. Application code and data are separate. During an upgrade, take a snapshot first, build the new assets, replace the application files under `release`, and restart only `openbabybuddy.service`.
+The database and photos are in `~/.local/share/openbabybuddy/openbabybuddy.sqlite`. Application code and data are separate. During an upgrade, take a snapshot first, run `npm ci` and `npm run build`, replace the application files under `release` including `node_modules/qr`, and restart only `openbabybuddy.service`.
 
 ```sh
 systemctl --user status openbabybuddy.service

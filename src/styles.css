@@ -96,6 +96,10 @@ textarea {resize:vertical}
 .is-form .welcome-content h1 {font-size:2rem}
 .is-form .welcome-content>p {font-size:1rem;margin-top:12px}
 .is-form .back {margin-bottom:14px}
+.scan-video {width:min(100%,340px);aspect-ratio:1;object-fit:cover;justify-self:center;border-radius:16px;background:var(--sky)}
+.is-form .private {margin-top:14px}
+.is-form .help+.help {margin-top:0}
+.welcome-content .error {overflow-wrap:anywhere}
 :root[data-theme=dark] .welcome-art {background:#104e4c}
 
 .app-shell {--rail:244px;min-height:100svh;padding-left:var(--rail)}
@@ -188,6 +192,13 @@ textarea {resize:vertical}
 .menu-row svg:last-child {margin-left:auto;width:17px;color:var(--muted)}
 .family .prose .text-button {margin-top:12px}
 .family .help {margin-top:4px}
+.pairing {gap:12px}
+.pairing figure {margin:0;text-align:center}
+.pairing-qr {width:min(100%,264px,38dvh);height:auto;display:block;margin:0 auto;border-radius:12px;image-rendering:pixelated}
+.pairing figcaption {margin-top:8px;color:var(--muted);font-size:.92rem}
+.pairing .help {border-top:1px solid var(--line);margin:0}
+.pairing .copy-row {flex-wrap:wrap}
+.pairing .copy-row input {flex-basis:210px}
 dialog {background:var(--paper);color:var(--ink);border:0;border-radius:20px;padding:0 26px 24px;width:min(94vw,510px);overflow:auto;max-height:90dvh;max-width:100%;overscroll-behavior:contain}
 dialog::backdrop {background:#0529277d}
 dialog[open] {animation:arrive .24s cubic-bezier(.17,.77,.22,1)}

@@ -1,11 +1,12 @@
 import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { createReadStream } from 'node:fs'
+import { createReadStream, existsSync, readFileSync } from 'node:fs'
 import { realpath, stat } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 import { hash, openStore, sessionSeconds } from './store.ts'
 import { ApiError, check, object } from './validate.ts'
+import { pairingLink } from '../shared/pairing.ts'
 
 const staticTypes: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -58,15 +59,20 @@ function response(res: ServerResponse, data: unknown, status = 200, plain = fals
   res.end(plain ? String(data) : JSON.stringify(data))
 }
 
+function parseOrigin(publicOrigin?: string) {
+  const origin = publicOrigin ? new URL(publicOrigin).origin : undefined
+  if (publicOrigin && (!/^https?:\/\//.test(publicOrigin) || origin !== publicOrigin.replace(/\/$/, ''))) {
+    throw new Error('PUBLIC_ORIGIN must be the exact http(s) origin without a path.')
+  }
+  return origin
+}
+
 type Options = { dataDir: string, publicOrigin?: string }
 export function createApp({ dataDir, publicOrigin }: Options) {
   if (resolve(dataDir) === root || resolve(dataDir).startsWith(root + sep)) {
     throw new Error('Keep DATA_DIR outside the public dist directory.')
   }
-  const origin = publicOrigin ? new URL(publicOrigin).origin : undefined
-  if (publicOrigin && (!/^https?:\/\//.test(publicOrigin) || origin !== publicOrigin.replace(/\/$/, ''))) {
-    throw new Error('PUBLIC_ORIGIN must be the exact http(s) origin without a path.')
-  }
+  const origin = parseOrigin(publicOrigin)
   const secure = origin?.startsWith('https://')
   const sessionPath = '/api/obb/'
   const sessionName = secure ? '__Secure-obb' : 'obb-local'
@@ -106,7 +112,7 @@ export function createApp({ dataDir, publicOrigin }: Options) {
     res.setHeader('X-Frame-Options', 'DENY')
     res.setHeader('Referrer-Policy', 'no-referrer')
     res.setHeader('Cross-Origin-Resource-Policy', 'same-origin')
-    res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()')
+    res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=(self)')
     res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
     let plain = false
     try {
@@ -211,18 +217,43 @@ export function createApp({ dataDir, publicOrigin }: Options) {
   return server
 }
 
+async function showPairing(dataDir: string, recovery: boolean) {
+  const { default: encodeQR } = await import('qr')
+  const origin = parseOrigin(process.env.PUBLIC_ORIGIN) ?? 'http://127.0.0.1:' + (process.env.PORT || 9182)
+  const setup = resolve(dataDir, 'setup-code')
+  check(existsSync(resolve(dataDir, 'openbabybuddy.sqlite')), 'Start the server first and use its DATA_DIR.')
+  let code: string
+  if (recovery) {
+    const store = openStore(dataDir)
+    try { code = store.recover() } finally { store.close() }
+  } else {
+    check(existsSync(setup), 'Already set up. Use Family on a connected device or run recover.')
+    code = readFileSync(setup, 'utf8').trim()
+  }
+  const url = pairingLink(origin, { kind: recovery ? 'device' : 'setup', code })
+  if (process.argv[3] === '--image') {
+    process.stdout.write(encodeQR(url, 'gif', { border: 4, scale: 10 }))
+    return
+  }
+  console.log(recovery ? 'Recover owner access within 15 minutes.' : 'Set up your family.')
+  if (!process.env.PUBLIC_ORIGIN) console.log('Local only. Set PUBLIC_ORIGIN to your private HTTPS address for phone access.')
+  console.log('Scan once at ' + origin + ' and keep this screen private.')
+  // A white quiet zone stays white in both light and dark terminals.
+  for (const line of encodeQR(url, 'ascii', { border: 4 }).trimEnd().split('\n')) {
+    console.log('\x1b[97;40m' + line + '\x1b[0m')
+  }
+  console.log('Backup code: ' + code)
+}
+
 if (import.meta.main) {
   process.umask(0o077)
   const dataDir = resolve(process.env.DATA_DIR || 'data')
-  if (process.argv[2] === 'recover') {
-    const store = openStore(dataDir)
+  if (process.argv[2] === 'recover' || process.argv[2] === 'pair') {
     try {
-      console.log(store.recover())
+      await showPairing(dataDir, process.argv[2] === 'recover')
     } catch (e) {
-      console.error(e instanceof ApiError ? e.message : 'Could not generate a recovery code.')
+      console.error(e instanceof ApiError ? e.message : 'Could not create the QR code. Check PUBLIC_ORIGIN and DATA_DIR.')
       process.exitCode = 1
-    } finally {
-      store.close()
     }
   } else {
     const host = process.env.HOST || '127.0.0.1'

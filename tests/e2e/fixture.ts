@@ -1,5 +1,5 @@
 import { test as base } from '@playwright/test'
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { once } from 'node:events'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createServer } from 'node:net'
@@ -19,7 +19,7 @@ async function freePort() {
   return String(address.port)
 }
 
-export const test = base.extend<{ familyServer: { origin: string, code: string } }>({
+export const test = base.extend<{ familyServer: { origin: string, code: string, qr: (command: 'pair' | 'recover') => Buffer } }>({
   familyServer: async ({}, use) => {
     const port = await freePort()
     const dir = await mkdtemp(join(tmpdir(), 'openbabybuddy-e2e-'))
@@ -31,7 +31,11 @@ export const test = base.extend<{ familyServer: { origin: string, code: string }
       const [line] = await once(server.stdout, 'data', { signal: AbortSignal.timeout(10_000) })
       if (!String(line).includes(`listening on ${host}:${port}`)) throw new Error('Server startup failed')
       const code = (await readFile(join(dir, 'setup-code'), 'utf8')).trim()
-      await use({ origin: `http://${host}:${port}`, code })
+      const origin = `http://${host}:${port}`
+      const qr = (command: 'pair' | 'recover') => execFileSync(process.execPath, ['server/index.ts', command, '--image'], {
+        env: { ...process.env, DATA_DIR: dir, PUBLIC_ORIGIN: origin }
+      })
+      await use({ origin, code, qr })
     } finally {
       if (server.exitCode === null && server.signalCode === null) {
         const exit = once(server, 'exit')
