@@ -36,15 +36,16 @@ function subscription(input: unknown): PushSubscription {
   return {endpoint:url.href, keys:{p256dh,auth}, expirationTime:null}
 }
 
-function preferences(input: unknown): Preferences {
+function preferences(input: unknown, newborn: boolean): Preferences {
   const { updates, feed, diaper } = object(input)
   check(typeof updates === 'boolean' && typeof feed === 'number' && reminderMinutes.includes(feed)
     && typeof diaper === 'number' && reminderMinutes.includes(diaper), 'Choose valid reminder intervals.')
-  check(updates || feed || diaper, 'Choose at least one notification.')
+  check(newborn || updates || feed || diaper, 'Choose at least one notification.')
   return {updates, feed, diaper}
 }
 
-export function createPush(db: DatabaseSync, lastCare: LastCare, subject: string, transport = send) {
+export function createPush(db: DatabaseSync, lastCare: LastCare, newbornSchedule: () => { enabled: boolean, due?: number },
+  subject: string, transport = send) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS push_keys (
       id INTEGER PRIMARY KEY CHECK(id=1), privateKey TEXT NOT NULL, publicKey TEXT NOT NULL
@@ -94,7 +95,7 @@ export function createPush(db: DatabaseSync, lastCare: LastCare, subject: string
     },
     subscribe(session: string, data: Record<string,unknown>) {
       const {endpoint, keys} = subscription(data.subscription)
-      const prefs = preferences(data.preferences)
+      const prefs = preferences(data.preferences, newbornSchedule().enabled)
       const now = Date.now()
       // Re-pairing a browser replaces any association with its previous session.
       db.prepare('INSERT OR REPLACE INTO push_devices VALUES(?,?,?,?,?,?,?,?,?)')
@@ -115,21 +116,26 @@ export function createPush(db: DatabaseSync, lastCare: LastCare, subject: string
     },
     reminders(now = Date.now()) {
       db.prepare('DELETE FROM sessions WHERE expires <= ?').run(now)
-      const devices = db.prepare(active + ' AND (d.feed OR d.diaper)').all(now) as Device[]
+      const devices = db.prepare(active).all(now) as Device[]
       if (!devices.length) return
+      const newborn = newbornSchedule()
+      const deliveries: Promise<boolean>[] = []
       for (const kind of ['feed', 'diaper'] as const) {
-        const entry = lastCare(kind, now)
-        if (!entry || entry.running) continue
+        // One shared deadline replaces per-device feed intervals, including for the author.
+        const shared = kind === 'feed' && newborn.enabled
+        const entry = shared ? null : lastCare(kind, now)
+        if (!shared && (!entry || entry.running)) continue
         const sent = kind === 'feed' ? 'sentFeed' : 'sentDiaper'
         for (const device of devices) {
           const minutes = device[kind]
-          const due = (entry.end ?? entry.start) + minutes * 60_000
-          if (!minutes || due > now || due <= device[sent] || now - due > 15 * 60_000) continue
+          const due = shared ? newborn.due : entry && minutes ? (entry.end ?? entry.start) + minutes * 60_000 : undefined
+          if (due == null || due > now || due <= device[sent] || now - due > 15 * 60_000) continue
           // Claim a reminder first so a second tick or a restart cannot duplicate it.
-          db.prepare('UPDATE push_devices SET ' + sent + '=? WHERE session=?').run(due, device.session)
-          void deliver(device, kind)
+          const claim = db.prepare(`UPDATE push_devices SET ${sent}=? WHERE session=? AND ${sent} < ?`).run(due, device.session, due)
+          if (claim.changes) deliveries.push(deliver(device, kind))
         }
       }
+      return Promise.all(deliveries)
     }
   }
 }

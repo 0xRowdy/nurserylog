@@ -8,7 +8,18 @@ Notifications start off. Each caregiver can choose their own combination on each
 4. Choose **Turn on notifications**, allow the browser request, then **Send a test notification**. A successful test response means the push service accepted the message. Check the alert on your device too. Repeat on the other phone.
 5. Return here to save changes or choose **Turn off on this device**. Signing out, session expiration and caregiver removal also stop new notifications for the affected sessions.
 
-Reminders fire once per interval after the latest logged care. A newer entry of the same type resets the clock. The server checks every 30 seconds and skips times already past when you save settings. It skips reminders over 15 minutes late after downtime. Messages expire at the push service after five minutes. Delivery can be delayed or lost when a device is offline, a provider rejects a message or the server is unavailable. Use a separate alarm for time-sensitive care.
+## Newborn mode
+
+For a temporary feeding schedule, open **Feed**, turn on **Newborn mode** and save the feed. You can also turn it on or off for everyone in **Family → Newborn mode**. It starts off. Choose an interval with your baby’s clinician and turn it off when you no longer need it. Recording a weight does not change the mode.
+
+- **Count from** starts at the beginning of the feed by default. Choose **End** to wait until a caregiver stops the timer. For a bottle or solids, you can enter an end time. A single logged time counts as both start and end.
+- **Next feed after** defaults to two hours. Choose an interval or enter a custom number of minutes. The latest feed sets the defaults for everyone, including feeds logged by a shortcut or Home Assistant.
+- **Today** shows the countdown, local due time and any time overdue. Tap the countdown to correct the latest feed. A newer feed resets it. Backfilling an earlier entry keeps the current deadline. Deleting the latest feed brings back the previous feed’s countdown.
+- On **each phone**, use **Set up feed alerts on this phone** on Today or **Family → Notifications**. Allow notifications and send a test. The shared reminder goes to every subscribed device, including the one that logged the feed. It replaces personal feed reminders while newborn mode is on. Diaper reminders and other caregivers’ updates are independent.
+
+## Delivery timing
+
+Reminders fire once per interval after the latest logged care. A newer entry of the same type resets the clock. The server checks every five seconds and skips times already past when you save notification settings. It skips reminders over 15 minutes late after downtime. Messages expire at the push service after five minutes. Delivery can be delayed or lost when a device is offline, a provider rejects a message or the server is unavailable. Use a separate alarm for time-sensitive care.
 
 ## How privacy works
 

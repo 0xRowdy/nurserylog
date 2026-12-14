@@ -37,6 +37,7 @@ All relative paths below start with `/api/obb/`. The public status and native in
 | GET `state` | Returns `State` with newest entries first and no embedded photos |
 | GET `stream` | Server-sent events. Each message contains the household revision. Refetch state if it changes. A removed caregiver gets a final signal and disconnects |
 | PUT `baby` | Owner only. Replaces the `Baby` profile |
+| PUT `newborn` | Any paired caregiver. Set `{enabled:boolean}` for the family without changing the saved interval or logging a feed |
 | POST `entries` | `EntryInput` with a client-generated UUID. A matching retry returns the existing ID and version. Only one timer per kind can run |
 | PUT `entries/:id` | Full `EntryInput` plus current `version`. Omit `photo` to keep the existing image, use null to remove it, or pass a JPEG data URL of up to 3 MiB decoded |
 | DELETE `entries/:id` | `{version}`. A tombstone prevents delayed retries from recreating the record |
@@ -47,6 +48,12 @@ All relative paths below start with `/api/obb/`. The public status and native in
 | GET, POST `/api/home-assistant` | Separate bearer token. Read care times or log a supported action |
 | GET, PUT, DELETE `push` | Read, save or remove this device’s Web Push subscription. Returns `{publicKey,preferences}` |
 | POST `push/test` | Send a test to this session’s registered device. Limited to five tests a minute |
+
+### Newborn mode
+
+State includes `newborn: {enabled,from,minutes}` and a session-specific `pushEnabled` flag. The mode starts off with `from: "start"` and 120 minutes. A feed write accepts `nextFeed: {from:"start"|"end",minutes:number}` (1–1440 whole minutes) and an optional boolean `newbornEnabled` to change the family mode in the same transaction. Omit the switch to leave it unchanged. Older clients and integrations inherit the saved timing when the mode is enabled.
+
+The latest feed by start time sets the countdown and future defaults. End-based timing waits for a running feed to finish. An untimed feed uses its single logged time. All subscribed devices receive this reminder in place of personal feed intervals, even with updates disabled. During newborn mode a device may subscribe with all three personal options off.
 
 ### Home Assistant
 

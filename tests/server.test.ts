@@ -444,3 +444,94 @@ test('reminders follow finished care, survive restarts and never repeat an inter
   assert.equal(store.push.settings(session).preferences,null)
   assert.equal(sent.length,2)
 })
+
+test('newborn mode is shared, validated, and preserved across older entries, edits and shortcut feeds', async t => {
+  const {request, api, state, pair} = await app(t)
+  const owner = await pair()
+  const other = await pair((await api('invites',owner,'POST',{device:false})).code,'Alex')
+  const defaults = {enabled:false, from:'start', minutes:120}
+  assert.deepEqual((await state(other)).newborn,defaults)
+  assert.equal((await request('newborn','','PUT',{enabled:true})).status,401)
+  assert.equal((await request('newborn',other,'PUT',{enabled:'true'})).status,400)
+  const feed = {id:randomUUID(), kind:'feed', method:'bottle', start, amountMl:60}
+  for (const nextFeed of [{from:'later',minutes:120}, ...[0,-1,1441,1.5,'120',null].map(minutes=>({from:'start',minutes}))]) {
+    assert.equal((await request('entries',owner,'POST',{...feed,newbornEnabled:true,nextFeed})).status,400)
+  }
+  assert.equal((await request('entries',other,'POST',{...feed,kind:'diaper',diaper:'wet',newbornEnabled:true})).status,400)
+  assert.deepEqual((await state(owner)).newborn,defaults)
+  const plan = {from:'end', minutes:137}
+  const first = {...feed,newbornEnabled:true,nextFeed:plan}
+  await api('entries',other,'POST',first)
+  assert.deepEqual((await state(owner)).newborn,{enabled:true,...plan})
+  const earlier = {...feed,id:randomUUID(),start:start-180000,nextFeed:{from:'start',minutes:60}}
+  await api('entries',owner,'POST',earlier)
+  assert.deepEqual((await state(other)).newborn,{enabled:true,...plan})
+  await api('entries/'+feed.id,owner,'PUT',{...feed,version:1,note:'Updated with a previous app version'})
+  assert.deepEqual((await state(other)).entries[0].nextFeed,plan)
+  assert.equal((await request('entries/'+feed.id,other,'PUT',{...first,version:1,newbornEnabled:false})).status,409)
+  assert.equal((await state(owner)).newborn.enabled,true)
+  const {token} = await api('shortcut-token',owner,'POST')
+  assert.equal((await request('shortcut','','POST',{action:'bottle',amountMl:30},{Authorization:'Bearer '+token})).status,200)
+  const latest = (await state(other)).entries[0]
+  assert.deepEqual(latest.nextFeed,plan)
+  await api('entries/'+latest.id,other,'DELETE',{version:latest.version})
+  await api('entries/'+feed.id,owner,'DELETE',{version:2})
+  assert.deepEqual((await state(other)).newborn,{enabled:true,...earlier.nextFeed})
+  await api('newborn',other,'PUT',{enabled:false})
+  assert.deepEqual((await state(owner)).newborn,{enabled:false,...earlier.nextFeed})
+})
+
+test('newborn mode alerts every subscribed caregiver once, including the logging phone, across restart', async t => {
+  const dir = mkdtempSync(join(tmpdir(),'obb-newborn-'))
+  const phones = [pushClient(),pushClient(),pushClient()]
+  const sent: {device:number,event:string}[] = []
+  const open = () => openStore(dir,'https://family.example',async (to,options) => {
+    const device = phones.findIndex(p => p.subscription.endpoint===to)
+    const payload = phones[device].decrypt(options)
+    sent.push({device,...payload})
+    return 201
+  })
+  let store = open()
+  t.after(() => {store.close();rmSync(dir,{recursive:true,force:true})})
+  const session = hash(store.setup({...setupInput,code:readFileSync(join(dir,'setup-code'),'utf8')}))
+  const owner = store.authenticate(session)!
+  const other = hash(store.join({code:store.invite(null).code,name:'Other'}))
+  const tablet = hash(store.join({code:store.invite(owner.id).code}))
+  store.push.subscribe(session,{subscription:phones[0].subscription,preferences})
+  store.push.subscribe(other,{subscription:phones[1].subscription,preferences:{updates:false,feed:30,diaper:60}})
+  store.setNewbornEnabled(true)
+  store.push.subscribe(tablet,{subscription:phones[2].subscription,preferences:{updates:false,feed:0,diaper:0}})
+  const minute = 60_000
+  const now = Date.now()
+  const nursing = {id:randomUUID(),kind:'feed',method:'nursing',side:'left',start:now}
+  store.save(owner,{...nursing,running:true},false)
+  store.save(owner,{id:randomUUID(),kind:'diaper',diaper:'wet',start:now},false)
+  await store.push.reminders(now+30*minute)
+  await store.push.reminders(now+60*minute)
+  assert.equal(sent.length,1)
+  assert.deepEqual(sent.shift(),{device:1,event:'diaper'})
+  await store.push.reminders(now+120*minute-1)
+  assert.equal(sent.length,0)
+  await store.push.reminders(now+120*minute)
+  await store.push.reminders(now+120*minute)
+  assert.equal(sent.length,3)
+  const expected = [0,1,2].map(device=>({device,event:'feed'}))
+  assert.deepEqual(sent.sort((a,b)=>a.device-b.device),expected)
+  store.close()
+  store = open()
+  await store.push.reminders(now+121*minute)
+  const endPlan = {from:'end',minutes:145}
+  store.save(owner,{...nursing,version:1,running:true,nextFeed:endPlan},true)
+  await store.push.reminders(now+145*minute)
+  store.save(owner,{...nursing,version:2,end:now+minute},true)
+  await store.push.reminders(now+146*minute-1)
+  assert.equal(sent.length,3)
+  store.logout(tablet)
+  await store.push.reminders(now+146*minute)
+  assert.equal(sent.length,5)
+  assert.deepEqual(sent.slice(3).sort((a,b)=>a.device-b.device),expected.slice(0,2))
+  store.save(owner,{id:randomUUID(),kind:'feed',method:'bottle',amountMl:60,start:now+2*minute,nextFeed:{from:'start',minutes:180}},false)
+  store.setNewbornEnabled(false)
+  await store.push.reminders(now+182*minute)
+  assert.equal(sent.length,5)
+})

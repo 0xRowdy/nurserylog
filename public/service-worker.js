@@ -11,7 +11,7 @@ self.addEventListener('fetch', event => {
 
 const alerts = {
   update: 'Another caregiver updated the family log.',
-  feed: 'Your feed reminder is here. Check the latest entry.',
+  feed: 'Time for the next feed. Check the family log.',
   diaper: 'Your diaper reminder is here. Check the latest entry.',
   test: 'Test notification received. This device is connected.'
 }

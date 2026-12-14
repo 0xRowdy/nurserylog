@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, ChevronRight, ClipboardList, CloudMoon, Image, Plus, Search, Square, Timer, X } from 'lucide-react'
+import { Bell, CalendarDays, ChevronRight, ClipboardList, CloudMoon, Image, Plus, Search, Square, Timer, X } from 'lucide-react'
 import { kinds, type Entry, type Kind, type State } from '../shared/types.ts'
 import { dailyTotals, localDay, sleepEstimate } from '../shared/analytics.ts'
 import { age, dateKey, duration, elapsed, shortDate, time, volume } from '../shared/format.ts'
 import { CareIcon, labels, summary } from './entries.tsx'
 import { Sheet } from './ui.tsx'
+import { NextFeed } from './Newborn.tsx'
 
 type JournalProps = {
   state: State, now: number, onEdit: (entry: Entry) => void, onAdd: (kind: Kind) => void,
@@ -59,9 +60,10 @@ function since(t: number, now: number) {
   return duration(now - t) + ' ago'
 }
 
-export function Today(props: JournalProps & { journal: () => void, trends: () => void, invite:React.ReactNode, handoffGuide:React.ReactNode, quickGuide:React.ReactNode }) {
+export function Today(props: JournalProps & { setupAlerts?: () => void, journal: () => void, trends: () => void, invite:React.ReactNode, handoffGuide:React.ReactNode, quickGuide:React.ReactNode }) {
   const { state, now, onEdit, onAdd, openPicker, journal, trends } = props
   const { entries, baby } = state
+  const feed = entries.find(e => e.kind === 'feed')
   const minute = Math.floor(now / 60_000)
   const { total, estimate, active, latest, recent, planned } = useMemo(() => {
     const past = entries.filter(e => e.start <= now + 60_000)
@@ -82,6 +84,10 @@ export function Today(props: JournalProps & { journal: () => void, trends: () =>
     </div>
     {props.handoffGuide}
     <section aria-label="Last care" className="handoff">
+      {state.newborn.enabled && <NextFeed mode={state.newborn} feed={feed} now={now}
+        open={() => feed ? onEdit(feed) : onAdd('feed')}/>}
+      {state.newborn.enabled && props.setupAlerts && <button className="text-button feed-alerts" onClick={props.setupAlerts}>
+        <Bell size={17}/>Set up feed alerts on this phone</button>}
       <div className="last-three">{handoff.map((kind, i) => {
         const entry = latest[i]
         const [title, detail] = entry ? summary(entry, baby.units) : ['', '']

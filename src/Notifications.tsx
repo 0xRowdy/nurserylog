@@ -23,7 +23,7 @@ function interval(minutes: number) {
   return [hours ? hours + ' hr' : '', minutes % 60 ? '30 min' : ''].filter(Boolean).join(' ')
 }
 
-export default function Notifications() {
+export default function Notifications({ newborn }: { newborn: boolean }) {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const installed = matchMedia('(display-mode: standalone)').matches || ('standalone' in navigator && navigator.standalone)
   const needsInstall = ios && !installed
@@ -91,7 +91,7 @@ export default function Notifications() {
   }
 
   const denied = supported && Notification.permission === 'denied'
-  const selected = prefs.updates || prefs.feed || prefs.diaper
+  const selected = newborn || prefs.updates || prefs.feed || prefs.diaper
   return <div className="stack prose notifications">
     {needsInstall ? <>
       <p>On iPhone and iPad, open OpenBabyBuddy from your Home Screen to turn on notifications. You’ll need iOS or iPadOS 16.4 or later.</p>
@@ -106,9 +106,10 @@ export default function Notifications() {
           Other caregivers’ updates
         </label>
         <fieldset className="reminders" disabled={busy}>
-          <legend>Optional reminders</legend>
-          <p>Get one alert after the latest feed or diaper change. Each timer resets with the next entry of that kind.</p>
-          <div className="fields">{(['feed','diaper'] as const).map(kind =>
+          <legend>{newborn ? 'Newborn mode' : 'Optional reminders'}</legend>
+          <p>{newborn ? 'Every phone with notifications on gets the shared feed reminder. Your personal feed interval resumes when newborn mode is off.' :
+            'Get one alert after the latest feed or diaper change. Each timer resets with the next entry of that kind.'}</p>
+          <div className="fields">{(['feed','diaper'] as const).map(kind => !(newborn && kind === 'feed') &&
             <label key={kind}>{kind === 'feed' ? 'After a feed' : 'After a diaper'}
               <select value={prefs[kind]} onChange={e => setPrefs({...prefs, [kind]:Number(e.target.value)})}>
                 {reminderMinutes.map(m => <option value={m} key={m}>{interval(m)}</option>)}

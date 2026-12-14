@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import encodeQR from 'qr'
-import { Baby as BabyIcon, Bell, Check, ChevronRight, Compass, Download, HouseWifi, RefreshCw, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, UserPlus, Watch } from 'lucide-react'
+import { AlarmClock, Baby as BabyIcon, Bell, Check, ChevronRight, Compass, Download, HouseWifi, RefreshCw, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, UserPlus, Watch } from 'lucide-react'
 import type { Baby, Member, State } from '../shared/types.ts'
-import { age } from '../shared/format.ts'
+import { age, duration } from '../shared/format.ts'
 import { pairingLink } from '../shared/pairing.ts'
-import Notifications from './Notifications.tsx'
 import { api, message } from './api.ts'
 import { BabyFields, babyFromForm, CopyValue, InstallHelp, Sheet } from './ui.tsx'
 
-type Action = 'home' | 'notifications' | 'caregiver' | 'device' | 'shortcuts' | 'profile' | 'revoke' | 'logout'
+type Action = 'home' | 'newborn' | 'caregiver' | 'device' | 'shortcuts' | 'profile' | 'revoke' | 'logout'
 type Invite = {code: string, expiresAt: number}
 
 function ConnectionToken({home = false}: {home?:boolean}) {
@@ -77,17 +76,18 @@ function ShortcutSettings() {
   </div>
 }
 
-export default function Family({state, now, demo, onProfile, onLogout, onRefresh, report, startTour, guide}: {
+export default function Family({state, now, demo, onProfile, onNewborn, onNotifications, onLogout, onRefresh, report, startTour, guide}: {
   state: State, now: number, demo: boolean, onProfile: (b: Baby) => Promise<void>,
+  onNewborn: (enabled: boolean) => Promise<void>, onNotifications: () => void,
   onLogout: () => Promise<void>, onRefresh: () => Promise<void>, report: () => void, startTour: () => void, guide?: React.ReactNode
 }) {
-  const {baby, me, members} = state
+  const {baby, me, members, newborn} = state
   const [action, setAction] = useState<Action>()
   const [target, setTarget] = useState<Member>()
   const [invite, setInvite] = useState<Invite>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const titles = {home:'Home Assistant', notifications:'Notifications', caregiver: 'Invite a caregiver', device: 'Link my device', shortcuts: 'Siri & Apple Watch', profile:'Edit baby profile', revoke:'Remove caregiver', logout:'Sign out'}
+  const titles = {home:'Home Assistant', newborn:'Newborn mode', caregiver: 'Invite a caregiver', device: 'Link my device', shortcuts: 'Siri & Apple Watch', profile:'Edit baby profile', revoke:'Remove caregiver', logout:'Sign out'}
   function open(a?: Action) { setAction(a);setInvite(undefined);setError('') }
   async function run(fn: () => Promise<void>) {
     setBusy(true); setError('')
@@ -130,7 +130,9 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
     </section>
     <section>
       <h2>Tools</h2>
-      {!demo && <button className="menu-row" onClick={() => open('notifications')}><Bell size={20}/>Notifications<ChevronRight/></button>}
+      <button className="menu-row" onClick={() => open('newborn')}><AlarmClock size={20}/>Newborn mode
+        <small>{newborn.enabled ? 'On' : 'Off'}</small><ChevronRight/></button>
+      {!demo && <button className="menu-row" onClick={onNotifications}><Bell size={20}/>Notifications<ChevronRight/></button>}
       {!demo && me.owner && <button className="menu-row" onClick={() => open('home')}><HouseWifi size={20}/>Home Assistant<ChevronRight/></button>}
       <button className="menu-row" onClick={report}><FileText size={20}/>Pediatrician report<ChevronRight/></button>
       {!demo && <button className="menu-row" onClick={() => open('shortcuts')}><Watch size={20}/>Siri & Apple Watch<ChevronRight/></button>}
@@ -145,7 +147,14 @@ export default function Family({state, now, demo, onProfile, onLogout, onRefresh
     </section>
     {action && <Sheet title={titles[action]} busy={busy} onClose={() => open()}>
       {action === 'shortcuts' && <ShortcutSettings/>}
-      {action === 'notifications' && <Notifications/>}
+      {action === 'newborn' && <div className="stack prose">
+        <p>Everyone shares one countdown on Today. It counts <strong>{duration(newborn.minutes * 60_000)} from the {newborn.from}</strong> of the latest feed. You can change both choices each time you log a feed.</p>
+        <p>If you’re tracking feeds while your baby regains birth weight, ask your clinician about the interval and when to stop. Turn this mode off here when you’re ready. Weight entries won’t turn it off.</p>
+        {!demo && <p>Enable notifications on each phone for alerts. Delivery can be delayed, so use a separate alarm for time-sensitive care.</p>}
+        <button className="button" disabled={busy} onClick={() => run(async () => {await onNewborn(!newborn.enabled);open()})}>
+          Turn {newborn.enabled ? 'off' : 'on'} newborn mode</button>
+        {!demo && <button className="button secondary" disabled={busy} onClick={() => {open();onNotifications()}}>Notification settings</button>}
+      </div>}
       {action === 'home' && <HomeAssistantSettings/>}
       {action === 'profile' && <form className="stack" onSubmit={submit}>
         <BabyFields baby={baby}/><button className="button" disabled={busy}><Check size={18}/>Save profile</button>

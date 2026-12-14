@@ -1,13 +1,16 @@
 import { useState, type FormEvent } from 'react'
 import { Camera, Check, Play, Square, Trash2, X } from 'lucide-react'
-import type { Entry, EntryInput, Kind, State } from '../shared/types.ts'
+import type { Entry, EntryInput, FeedTiming, Kind, State } from '../shared/types.ts'
+import { feedTiming, nextFeedAt } from '../shared/newborn.ts'
 import { elapsed, gramsPerOz, localDateTime, mlPerOz, round } from '../shared/format.ts'
 import { labels } from './entries.tsx'
 import { Choices, Sheet } from './ui.tsx'
 import { message } from './api.ts'
+import { FeedSchedule } from './Newborn.tsx'
 
 export type Edit = { kind: Kind, entry?: Entry }
-export type Save = (input: EntryInput, previous?: Entry, remove?: boolean) => Promise<void>
+type LogInput = EntryInput & { newbornEnabled?: boolean }
+export type Save = (input: LogInput, previous?: Entry, remove?: boolean) => Promise<void>
 
 async function preparePhoto(file: File) {
   if (file.size > 30_000_000) throw new Error('Use a photo smaller than 30 MB.')
@@ -52,6 +55,11 @@ export default function EntryForm({ edit, state, now, save, close, photoUrl }: {
   const [started] = useState(() => prev?.start ?? Date.now())
   const [startText, setStartText] = useState(localDateTime(started))
   const [endText, setEndText] = useState(localDateTime(prev?.end ?? Date.now()))
+  const [enable, setEnable] = useState<boolean>()
+  const [timing, setTiming] = useState<FeedTiming>()
+  const [optionalEnd, setOptionalEnd] = useState(prev?.end && prev.method !== 'nursing' ? localDateTime(prev.end) : '')
+  const newborn = enable ?? state.newborn.enabled
+  const plan = timing ?? prev?.nextFeed ?? feedTiming(state.newborn)
   const [photo, setPhoto] = useState<string | null>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -65,6 +73,9 @@ export default function EntryForm({ edit, state, now, save, close, photoUrl }: {
   const manual = timed && mode === 'manual'
   const timer = timed && mode === 'timer'
   const start = startText === localDateTime(started) ? started : new Date(startText).getTime()
+  const showEnd = kind === 'feed' && !timed && ((newborn && plan.from === 'end') || !!optionalEnd)
+  const endTime = manual ? endText : showEnd ? optionalEnd : ''
+  const end = endTime ? prev?.end && endTime === localDateTime(prev.end) ? prev.end : new Date(endTime).getTime() : undefined
   const titleKey = kind in titles ? kind as keyof typeof titles : null
   const photoSrc = photo === undefined && prev?.hasPhoto ? photoUrl(prev) : photo
   const imperialOz = prev?.weightG == null ? undefined : round(prev.weightG / gramsPerOz, 2)
@@ -88,7 +99,7 @@ export default function EntryForm({ edit, state, now, save, close, photoUrl }: {
     const form = new FormData(event.currentTarget)
     const field = (key: string) => String(form.get(key) ?? '').trim() || undefined
     const num = (key: string) => field(key) ? Number(field(key)) : undefined
-    const input: EntryInput = {id, kind, start, note: field('note'), photo}
+    const input: LogInput = {id, kind, start, note: field('note'), photo}
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
     setBusy(true)
     setError('')
@@ -96,12 +107,13 @@ export default function EntryForm({ edit, state, now, save, close, photoUrl }: {
       if (submitter?.value === 'delete') { await save(input, prev, true); return }
       if (timer && submitter?.value !== 'stop') input.running = true
       if (timer && submitter?.value === 'stop') input.end = Date.now()
-      if (manual) input.end = prev?.end && endText === localDateTime(prev.end) ? prev.end : new Date(endText).getTime()
-      if (!timed && prev?.end && prev.method === method) input.end = prev.end
+      if (end != null) input.end = end
       if (!Number.isFinite(start) || start > Date.now() + 60_000 && kind !== 'visit' && kind !== 'vaccine') throw new Error('Choose a time that has already passed.')
       if (input.end != null && (input.end <= start || input.end > Date.now() + 60_000)) throw new Error('End time must be after the start and no later than now.')
       if (kind === 'feed') {
         input.method = method
+        if (enable !== undefined && enable !== state.newborn.enabled) input.newbornEnabled = enable
+        if (newborn) input.nextFeed = plan
         if (bottle) input.milk = field('milk') as Entry['milk']
         if (method === 'solids') input.food = field('food')
       }
@@ -142,6 +154,9 @@ export default function EntryForm({ edit, state, now, save, close, photoUrl }: {
       {prev?.running && <div className="timer-display">Timer running <b>{elapsed(now - prev.start)}</b></div>}
       {kind === 'feed' && <Choices title="Feeding method" value={method} options={[['nursing','Nursing'],['bottle','Bottle'],['solids','Solids']]}
         onChange={method => { setMethod(method); if (method === 'nursing' && mode === 'amount') setMode('timer') }}/>}
+      {kind === 'feed' && <FeedSchedule enabled={newborn} setEnabled={setEnable} timing={plan} setTiming={setTiming}
+        due={nextFeedAt(plan,{ start, end, running: timer })} now={now}
+        earlier={state.entries.some(e => e.kind === 'feed' && e.id !== id && e.start > start)}/>}
       {(nursing || pump) && <Choices title="Side" options={[['left','Left'],['right','Right'],['both','Both']]} value={side} onChange={setSide}/>}
       {timed && <Choices title="Timing" options={pump ? [['timer', 'Timer'], ['manual','Start & end'], ['amount','Amount only']] : [['timer','Timer'],['manual','Start & end']]} value={mode} onChange={changeMode}/>}
       {bottle && <label>Milk<select name="milk" defaultValue={prev?.milk ?? 'breast'}>
@@ -170,6 +185,9 @@ export default function EntryForm({ edit, state, now, save, close, photoUrl }: {
         <input type="datetime-local" value={startText} onChange={e => setStartText(e.target.value)} required/>
       </label>
       {manual && <label>End<input type="datetime-local" value={endText} onChange={e => setEndText(e.target.value)} required/></label>}
+      {showEnd && <label>End time · Optional<input type="datetime-local" value={optionalEnd} onChange={e => setOptionalEnd(e.target.value)}/>
+        {newborn && plan.from === 'end' && <small>Leave blank to count from the logged time.</small>}
+      </label>}
       <label>Notes<textarea name="note" rows={2} maxLength={4000} defaultValue={prev?.note} placeholder="Anything to remember?"/></label>
       {(kind === 'milestone' || kind === 'note' || prev?.hasPhoto) && <>
         {photoSrc ? <div className="photo-preview">

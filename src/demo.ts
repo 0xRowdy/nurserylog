@@ -1,6 +1,7 @@
 import type { State, Entry, EntryInput } from '../shared/types.ts'
 import { dateKey } from '../shared/format.ts'
 import { localDay } from '../shared/analytics.ts'
+import { defaultNewborn } from '../shared/newborn.ts'
 
 export function demoState(now: number): State {
   const members = [{id: '1', name: 'Sam', owner: true}, {id: '2', name: 'Alex', owner: false}]
@@ -29,5 +30,5 @@ export function demoState(now: number): State {
     add(1590 + week * 7 * 1440, {kind:'growth', weightG: 4490 - 195 * week, lengthCm: 55 - week, headCm: 37 - .65 * week})
   }
   return { baby: {name: 'Riley', birthDate: dateKey(localDay(now, -37)), units: 'us'}, members, me: members[0],
-    entries: entries.sort((a,b) => b.start - a.start), revision: 0 }
+    entries: entries.sort((a,b) => b.start - a.start), newborn: defaultNewborn, pushEnabled: false, revision: 0 }
 }

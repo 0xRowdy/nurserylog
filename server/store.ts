@@ -2,7 +2,8 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import type { Entry, EntryInput, Member, State } from '../shared/types.ts'
+import type { Entry, EntryInput, Member, NewbornMode, State } from '../shared/types.ts'
+import { defaultNewborn, feedTiming, nextFeedAt } from '../shared/newborn.ts'
 import { babyProfile, check, required, validateEntry } from './validate.ts'
 import { createPush, type PushTransport } from './push.ts'
 
@@ -55,6 +56,9 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
     ) STRICT;
     CREATE TABLE IF NOT EXISTS home_assistant (
       id INTEGER PRIMARY KEY CHECK (id = 1), hash TEXT NOT NULL, lastContact INTEGER
+    ) STRICT;
+    CREATE TABLE IF NOT EXISTS newborn_mode (
+      id INTEGER PRIMARY KEY CHECK (id = 1), settings TEXT NOT NULL
     ) STRICT;
     CREATE TABLE IF NOT EXISTS entries (
       id TEXT PRIMARY KEY, body TEXT, author TEXT NOT NULL REFERENCES members,
@@ -130,6 +134,27 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
     return row ? { start: Number(row.start), end: row.end ? Number(row.end) : null, running: !!row.running } : null
   }
 
+  // Use the newest feed by start time, even if an older timer was left running.
+  const latestFeed = db.prepare(`SELECT body FROM entries WHERE json_extract(body,'$.kind') = 'feed'
+    ORDER BY json_extract(body,'$.start') DESC, rowid DESC LIMIT 1`)
+  function newestFeed(): EntryInput | undefined {
+    const row = latestFeed.get()
+    return row && JSON.parse(String(row.body))
+  }
+  function newborn(feed = newestFeed()): NewbornMode {
+    const row = db.prepare('SELECT settings FROM newborn_mode').get()
+    const settings = row ? JSON.parse(String(row.settings)) : defaultNewborn
+    return { ...settings, ...feed?.nextFeed }
+  }
+  function setNewborn(settings: NewbornMode) {
+    db.prepare('INSERT OR REPLACE INTO newborn_mode VALUES(1,?)').run(JSON.stringify(settings))
+  }
+  function newbornSchedule() {
+    const feed = newestFeed()
+    const settings = newborn(feed)
+    return { enabled: settings.enabled, due: nextFeedAt(settings, feed) }
+  }
+
   function save(me: Member, input: Record<string, unknown>, update: boolean) {
     const previous = typeof input.id === 'string'
       ? db.prepare('SELECT initialHash,version,body,photo IS NOT NULL AS hasPhoto FROM entries WHERE id = ?').get(input.id)
@@ -137,8 +162,8 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
     const retainingPhoto = update && input.photo === undefined && !!previous?.hasPhoto
     const { entry, photo } = validateEntry(input, retainingPhoto)
     const { id, kind } = entry
-    const body = JSON.stringify(entry)
-    const initialHash = hash(body + me.id + (photo ? photo.toString('base64') : ''))
+    // Match retries against the submitted fields, independent of later changes to family defaults.
+    const initialHash = hash(JSON.stringify(entry) + (input.newbornEnabled ?? '') + me.id + (photo ? photo.toString('base64') : ''))
     if (update) {
       check(previous?.body, 'This entry was removed.', 404)
       check(previous.version === input.version, 'Someone changed this entry. Reopen it before saving.', 409)
@@ -150,6 +175,15 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
       const current = active(kind)
       check(!current || current.id === id, 'This timer is already running. Refresh to see it.', 409)
     }
+    if (kind === 'feed') {
+      const settings = newborn()
+      if (typeof input.newbornEnabled === 'boolean') settings.enabled = input.newbornEnabled
+      // Older clients, shortcuts and Home Assistant don't send the optional timing fields.
+      if (update && previous?.body) entry.nextFeed ??= JSON.parse(String(previous.body)).nextFeed
+      if (settings.enabled) entry.nextFeed ??= feedTiming(settings)
+      if (input.newbornEnabled !== undefined) setNewborn(settings)
+    }
+    const body = JSON.stringify(entry)
     if (update) {
       db.prepare(`UPDATE entries SET body = ?, updatedBy = ?, version = version + 1,
           photo = CASE WHEN ? THEN photo ELSE ? END WHERE id = ?`)
@@ -157,6 +191,7 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
     } else {
       db.prepare('INSERT INTO entries VALUES(?,?,?,?,1,?,?)').run(id, body, me.id, me.id, photo ?? null, initialHash)
     }
+    if (entry.nextFeed && newestFeed()?.id === id) setNewborn(newborn(entry))
     return { id, version: Number(previous?.version ?? 0) + 1 }
   }
 
@@ -225,7 +260,7 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
     })
   }
 
-  const push = createPush(db, lastCare, subject, transport)
+  const push = createPush(db, lastCare, newbornSchedule, subject, transport)
   return {
     close() { push.close(); db.close() }, isNew, invite, authenticate, shortcut, lastCare, push,
     homeToken(method: string) {
@@ -294,12 +329,18 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
     profile(input: unknown) {
       change(() => db.prepare('UPDATE household SET baby = ?').run(JSON.stringify(babyProfile(input))))
     },
-    state(me: Member): State {
+    setNewbornEnabled(enabled: unknown) {
+      check(typeof enabled === 'boolean', 'Choose whether newborn mode is on.')
+      change(() => setNewborn({ ...newborn(), enabled }))
+    },
+    state(me: Member, session?: string): State {
       const household = db.prepare('SELECT * FROM household').get()!
       const entries = db.prepare(`SELECT ${fields} FROM entries WHERE body IS NOT NULL
         ORDER BY json_extract(body,'$.start') DESC, rowid DESC`).all().map(deserialize)
       const members = db.prepare('SELECT id,name,owner,revoked FROM members ORDER BY rowid').all().map(member)
-      return { me, members, entries, baby: JSON.parse(String(household.baby)), revision: Number(household.revision) }
+      const pushEnabled = !!session && !!db.prepare('SELECT 1 FROM push_devices WHERE session=?').get(session)
+      return { me, members, entries, pushEnabled, newborn: newborn(entries.find(e => e.kind === 'feed')),
+        baby: JSON.parse(String(household.baby)), revision: Number(household.revision) }
     },
     save: (me: Member, input: Record<string, unknown>, update: boolean) => change(() => save(me, input, update)),
     remove(id: string, version: unknown) {

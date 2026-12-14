@@ -7,6 +7,7 @@ A mobile web app for one baby and the people who care for them. Run it on your o
 ## What the family can do
 
 - **Today** shows the last feed, diaper and sleep, running timers, recent entries and daily totals. Quick log supports nursing by side, bottles by milk type and volume, solids, pumping, diaper details, sleep and tummy time.
+- **[Newborn mode](docs/notifications.md#newborn-mode)** gives all caregivers one countdown to the next feed. Turn it on in Feed or Family. The first interval is two hours from the feed start. Change the interval or count from the end on any feed. Each phone needs notifications enabled to get the alert.
 - **Journal** groups events by day. Search notes, filter by activity or date, see upcoming appointments, view milestone photos and correct past entries. Edits identify the caregiver. An edit made against an outdated entry is rejected so it cannot overwrite someone else’s changes.
 - **Trends** charts daily counts, sleep and tummy time, bottle intake and pumped milk over 7, 14 or 30 days. Sleep estimates use recent awake intervals and longer evening sleeps. Wait for a few recorded patterns before expecting a window. Estimates are descriptive and have no clinical status.
 - **Growth** plots weight, length and head circumference from your measurements. US and metric display units can be changed without replacing the original measurements.

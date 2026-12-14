@@ -108,7 +108,7 @@ export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
       else res.end()
     }
   }, 20_000).unref()
-  const reminders = setInterval(() => store.push.reminders(), 30_000).unref()
+  const reminders = setInterval(() => store.push.reminders(), 5_000).unref()
 
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store')
@@ -174,7 +174,7 @@ export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
       const digest = hash(cookie?.slice(sessionName.length + 1) ?? '')
       const me = store.authenticate(digest)
       check(me, 'Pair this device to view your family journal.', 401)
-      if (endpoint === 'state' && method === 'GET') return response(res, store.state(me))
+      if (endpoint === 'state' && method === 'GET') return response(res, store.state(me, digest))
       if (endpoint === 'stream' && method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' })
         res.write(`data: ${revision}\n\n`)
@@ -216,6 +216,8 @@ export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
       } else if (method === 'PUT' && endpoint === 'baby') {
         check(me.owner, 'Only the owner can edit the baby profile.', 403)
         store.profile(input)
+      } else if (method === 'PUT' && endpoint === 'newborn') {
+        store.setNewbornEnabled(input.enabled)
       } else if (method === 'POST' && endpoint === 'entries') {
         result = store.save(me, input, false)
       } else if (method === 'GET' && entry?.[2]) {
