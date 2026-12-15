@@ -7,11 +7,17 @@ port=$2
 work=$(mktemp -d)
 export CONTAINER_NAME="obb-test-${work##*.}"
 origin=https://family.example:9443
+cleaned=0
 cleanup() {
+  [ "$cleaned" = 0 ] || return 0
+  cleaned=1
   docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap cleanup EXIT
+trap 'cleanup; exit 129' HUP
+trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 143' TERM
 run() { docker exec "$CONTAINER_NAME" "$@"; }
 healthy() {
   for _ in $(seq 1 30); do
