@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import encodeQR from 'qr'
-import { AlarmClock, Baby as BabyIcon, Bell, Check, ChevronRight, Compass, Download, HouseWifi, RefreshCw, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, UserPlus, Watch } from 'lucide-react'
-import type { Baby, Member, State } from '../shared/types.ts'
+import { AlarmClock, Baby as BabyIcon, Bell, Check, ChevronRight, Compass, Download, HouseWifi, RefreshCw, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, Upload, UserPlus, Watch } from 'lucide-react'
+import type { Baby, EntryInput, Member, State } from '../shared/types.ts'
 import { age, duration } from '../shared/format.ts'
 import { pairingLink } from '../shared/pairing.ts'
 import { api, message } from './api.ts'
+import ImportSheet from './Import.tsx'
 import { BabyFields, babyFromForm, CopyValue, InstallHelp, Sheet } from './ui.tsx'
 
-type Action = 'home' | 'newborn' | 'caregiver' | 'device' | 'shortcuts' | 'profile' | 'revoke' | 'logout'
+type Action = 'home' | 'newborn' | 'import' | 'caregiver' | 'device' | 'shortcuts' | 'profile' | 'revoke' | 'logout'
 type Invite = {code: string, expiresAt: number}
 
 function ConnectionToken({home = false}: {home?:boolean}) {
@@ -76,9 +77,11 @@ function ShortcutSettings() {
   </div>
 }
 
-export default function Family({state, now, demo, onProfile, onNewborn, onNotifications, onLogout, onRefresh, report, startTour, guide}: {
+export default function Family({state, now, demo, onProfile, onNewborn, onImport, onNotifications, onLogout, onRefresh, report, startTour, guide}: {
   state: State, now: number, demo: boolean, onProfile: (b: Baby) => Promise<void>,
-  onNewborn: (enabled: boolean) => Promise<void>, onNotifications: () => void,
+  onNewborn: (enabled: boolean) => Promise<void>,
+  onImport: (entries: EntryInput[]) => Promise<{ imported: number, skipped: number }>,
+  onNotifications: () => void,
   onLogout: () => Promise<void>, onRefresh: () => Promise<void>, report: () => void, startTour: () => void, guide?: React.ReactNode
 }) {
   const {baby, me, members, newborn} = state
@@ -87,7 +90,7 @@ export default function Family({state, now, demo, onProfile, onNewborn, onNotifi
   const [invite, setInvite] = useState<Invite>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const titles = {home:'Home Assistant', newborn:'Newborn mode', caregiver: 'Invite a caregiver', device: 'Link my device', shortcuts: 'Siri & Apple Watch', profile:'Edit baby profile', revoke:'Remove caregiver', logout:'Sign out'}
+  const titles = {home:'Home Assistant', newborn:'Newborn mode', import:'Import data', caregiver: 'Invite a caregiver', device: 'Link my device', shortcuts: 'Siri & Apple Watch', profile:'Edit baby profile', revoke:'Remove caregiver', logout:'Sign out'}
   function open(a?: Action) { setAction(a);setInvite(undefined);setError('') }
   async function run(fn: () => Promise<void>) {
     setBusy(true); setError('')
@@ -135,6 +138,7 @@ export default function Family({state, now, demo, onProfile, onNewborn, onNotifi
       {!demo && <button className="menu-row" onClick={onNotifications}><Bell size={20}/>Notifications<ChevronRight/></button>}
       {!demo && me.owner && <button className="menu-row" onClick={() => open('home')}><HouseWifi size={20}/>Home Assistant<ChevronRight/></button>}
       <button className="menu-row" onClick={report}><FileText size={20}/>Pediatrician report<ChevronRight/></button>
+      <button className="menu-row" onClick={() => open('import')}><Upload size={20}/>Import from another app<ChevronRight/></button>
       {!demo && <button className="menu-row" onClick={() => open('shortcuts')}><Watch size={20}/>Siri & Apple Watch<ChevronRight/></button>}
       <button className="menu-row" onClick={startTour}><Compass size={20}/>App tour<ChevronRight/></button>
       <InstallHelp/>
@@ -156,6 +160,14 @@ export default function Family({state, now, demo, onProfile, onNewborn, onNotifi
         {!demo && <button className="button secondary" disabled={busy} onClick={() => {open();onNotifications()}}>Notification settings</button>}
       </div>}
       {action === 'home' && <HomeAssistantSettings/>}
+      {action === 'import' && <ImportSheet existing={state.entries} defaultUnits={baby.units} busy={busy} onImport={async entries => {
+        let result = { imported: 0, skipped: 0 }
+        await run(async () => {
+          result = await onImport(entries)
+          open()
+        })
+        return result
+      }}/>}
       {action === 'profile' && <form className="stack" onSubmit={submit}>
         <BabyFields baby={baby}/><button className="button" disabled={busy}><Check size={18}/>Save profile</button>
       </form>}

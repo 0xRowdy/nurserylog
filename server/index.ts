@@ -34,7 +34,7 @@ async function serveAsset(req: IncomingMessage, res: ServerResponse, path: strin
 }
 
 async function readBody(req: IncomingMessage, endpoint: string) {
-  const max = /^entries(?:\/[^/]+)?$/.test(endpoint) ? 4400_000 : 32_768
+  const max = endpoint === 'entries/import' ? 8_000_000 : /^entries(?:\/[^/]+)?$/.test(endpoint) ? 4400_000 : 32_768
   const length = Number(req.headers['content-length'] ?? 0)
   check(length <= max, 'Request too large.', 413)
   if (!length && !req.headers['transfer-encoding']) return {}
@@ -231,6 +231,8 @@ export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
         store.setNewbornEnabled(input.enabled)
       } else if (method === 'POST' && endpoint === 'entries') {
         result = store.save(me, input, false)
+      } else if (method === 'POST' && endpoint === 'entries/import') {
+        result = store.importEntries(me, input)
       } else if (method === 'GET' && entry?.[2]) {
         const image = store.photo(entry[1]!)
         res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': image.byteLength })
@@ -241,7 +243,7 @@ export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
       } else if (method === 'DELETE' && entry && !entry[2]) {
         store.remove(entry[1]!, input.version)
       } else throw new ApiError(404, 'Not found.')
-      broadcast(entry || endpoint === 'entries' ? me.id : undefined)
+      broadcast((entry && endpoint !== 'entries/import') || endpoint === 'entries' ? me.id : undefined)
       return response(res, result)
     } catch (error) {
       if (res.headersSent || res.destroyed) return res.destroy()

@@ -591,3 +591,57 @@ test('invalid Web Push contact settings fail before the server creates any journ
     server.close()
   }
 })
+
+test('bulk import validates atomically, skips duplicates, preserves newborn mode and updates streams without push spam', async t => {
+  let pushes = 0
+  const { api, request, pair, state } = await app(t, 'https://family.example', async () => { pushes++; return 201 })
+  const owner = await pair()
+  const invite = await api('invites', owner, 'POST', { device: false })
+  const caregiver = await pair(invite.code, 'Jae')
+  await api('newborn', owner, 'PUT', { enabled: true })
+  // Set up an active recent feed with custom newborn schedule before subscribing caregiver push
+  const recentFeed = { id: randomUUID(), kind: 'feed', method: 'bottle', amountMl: 90, start: start - 5 * 60_000, nextFeed: { from: 'end', minutes: 150 } }
+  await api('entries', owner, 'POST', recentFeed)
+  const expectedNewborn = (await state(owner)).newborn
+  await api('push', caregiver, 'PUT', { subscription: pushClient().subscription, preferences: { updates: true, feed: 0, diaper: 0 } })
+  pushes = 0
+
+  const stream = await request('stream', caregiver)
+  const reader = stream.body!.pipeThrough(new TextDecoderStream()).getReader()
+  const read = async () => (await reader.read()).value
+  const beforeRev = (await state(owner)).revision
+  assert.equal(await read(), `data: ${beforeRev}\n\n`)
+
+  const historical = [
+    { id: randomUUID(), kind: 'sleep', start: start - 3 * 3600_000, end: start - 2 * 3600_000, note: 'Imported nap' },
+    { id: randomUUID(), kind: 'feed', method: 'bottle', amountMl: 120, milk: 'formula', start: start - 4 * 3600_000 },
+    { id: randomUUID(), kind: 'diaper', diaper: 'both', color: 'Yellow', start: start - 5 * 3600_000 },
+  ]
+  const firstImport = await api('entries/import', owner, 'POST', { entries: historical })
+  assert.deepEqual(firstImport, { imported: 3, skipped: 0 })
+  assert.equal(await read(), `data: ${beforeRev + 1}\n\n`)
+  assert.equal(pushes, 0)
+
+  // Newborn mode must stay intact after historical feed import
+  const after = await state(owner)
+  assert.equal(after.entries.length, 4)
+  assert.deepEqual(after.newborn, expectedNewborn)
+
+  // Re-importing the exact same entries with new UUIDs skips all by fingerprint without bumping revision
+  const duplicateBatch = historical.map(e => ({ ...e, id: randomUUID() }))
+  const secondImport = await api('entries/import', owner, 'POST', { entries: duplicateBatch })
+  assert.deepEqual(secondImport, { imported: 0, skipped: 3 })
+  assert.equal((await state(owner)).revision, beforeRev + 1)
+
+  // Invalid entry in batch rolls back entire transaction atomically
+  const invalidBatch = [
+    { id: randomUUID(), kind: 'diaper', diaper: 'wet', start: start - 6 * 3600_000 },
+    { id: randomUUID(), kind: 'sleep', start: start - 7 * 3600_000, running: true },
+  ]
+  assert.equal((await request('entries/import', owner, 'POST', { entries: invalidBatch })).status, 400)
+  assert.equal((await state(owner)).entries.length, 4)
+
+  // Empty batch and unauthenticated requests are rejected
+  assert.equal((await request('entries/import', owner, 'POST', { entries: [] })).status, 400)
+  assert.equal((await request('entries/import', '', 'POST', { entries: historical })).status, 401)
+})

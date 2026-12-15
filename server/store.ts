@@ -4,7 +4,8 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import type { Entry, EntryInput, Member, NewbornMode, State } from '../shared/types.ts'
 import { defaultNewborn, feedTiming, nextFeedAt } from '../shared/newborn.ts'
-import { babyProfile, check, required, validateEntry } from './validate.ts'
+import { entryFingerprint } from '../shared/import.ts'
+import { babyProfile, check, object, required, validateEntry } from './validate.ts'
 import { createPush, type PushTransport } from './push.ts'
 
 const day = 86400_000
@@ -353,6 +354,39 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
         baby: JSON.parse(String(household.baby)), revision: Number(household.revision) }
     },
     save: (me: Member, input: Record<string, unknown>, update: boolean) => change(() => save(me, input, update)),
+    importEntries(me: Member, input: Record<string, unknown>) {
+      check(Array.isArray(input.entries) && input.entries.length > 0, 'Choose entries to import.')
+      check(input.entries.length <= 5000, 'Import up to 5,000 entries per batch.')
+      const items = input.entries
+      return change(() => {
+        const ids = new Set(db.prepare('SELECT id FROM entries').all().map(r => String(r.id)))
+        const fingerprints = new Set(
+          db.prepare('SELECT body FROM entries WHERE body IS NOT NULL').all()
+            .map(r => entryFingerprint(JSON.parse(String(r.body))))
+        )
+        const insert = db.prepare('INSERT INTO entries VALUES(?,?,?,?,1,NULL,?)')
+        let imported = 0
+        let skipped = 0
+        for (const item of items) {
+          const raw = object(item)
+          check(!raw.running, 'Imported entries cannot be running timers.')
+          check(raw.photo == null, 'Imported entries cannot include photos.')
+          check(raw.newbornEnabled === undefined && raw.nextFeed === undefined, 'Imported entries cannot change newborn mode.')
+          const { entry } = validateEntry(raw, false)
+          const fp = entryFingerprint(entry)
+          if (ids.has(entry.id) || fingerprints.has(fp)) {
+            skipped++
+            continue
+          }
+          const body = JSON.stringify(entry)
+          insert.run(entry.id, body, me.id, me.id, hash(body + me.id))
+          ids.add(entry.id)
+          fingerprints.add(fp)
+          imported++
+        }
+        return { imported, skipped }
+      })
+    },
     remove(id: string, version: unknown) {
       check(typeof version === 'number' && Number.isSafeInteger(version), 'Missing entry version.')
       change(() => {

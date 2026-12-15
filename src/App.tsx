@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { BarChart3, BookOpen, Check, CloudOff, FileText, House, Moon, Plus, RefreshCw, Ruler, Sun, UsersRound } from 'lucide-react'
-import { kinds, type Baby, type Entry, type Kind, type State } from '../shared/types.ts'
+import { kinds, type Baby, type Entry, type EntryInput, type Kind, type State } from '../shared/types.ts'
+import { entryFingerprint } from '../shared/import.ts'
 import { readPairing, type Pairing } from '../shared/pairing.ts'
 import { api, message, RequestError, watchSession } from './api.ts'
 import { demoState } from './demo.ts'
@@ -224,6 +225,36 @@ export default function App() {
     else {await api('newborn', 'PUT', {enabled}); await refresh()}
     setToast(enabled ? 'Newborn mode is on' : 'Newborn mode is off')
   }
+  const onImport = async (incoming: EntryInput[]) => {
+    let imported = 0
+    let skipped = 0
+    if (demo) {
+      const seen = new Set(state.entries.map(entryFingerprint))
+      const added: Entry[] = []
+      for (const item of incoming) {
+        const fp = entryFingerprint(item)
+        if (seen.has(fp)) { skipped++; continue }
+        seen.add(fp)
+        added.push({ ...item, author: state.me.id, updatedBy: state.me.id, version: 1, hasPhoto: false })
+        imported++
+      }
+      const entries = [...state.entries, ...added].sort((a, b) => b.start - a.start)
+      setState({ ...state, entries })
+    } else {
+      for (let i = 0; i < incoming.length; i += 2000) {
+        const batch = incoming.slice(i, i + 2000)
+        const res = await api<{ imported: number, skipped: number }>('entries/import', 'POST', { entries: batch })
+        imported += res.imported
+        skipped += res.skipped
+      }
+      await refresh()
+    }
+    setNow(Date.now())
+    setToast(imported
+      ? `Imported ${imported} ${imported === 1 ? 'entry' : 'entries'}${skipped ? ` · ${skipped} skipped` : ''}`
+      : 'All entries were already in your journal')
+    return { imported, skipped }
+  }
   const onLogout = async () => {
     if (!demo) await api('logout', 'POST')
     clear(); await boot()
@@ -258,7 +289,7 @@ export default function App() {
       {page === 'today' ? <Today {...shared} setupAlerts={needsAlerts ? openNotifications : undefined} invite={invite} handoffGuide={tour === 0 && guide} quickGuide={tour === 1 && guide} journal={() => go('journal')} trends={() => go('trends')}/> :
         page === 'journal' ? <Journal {...shared} guide={guide}/> :
         page === 'family' ? <Family guide={guide} startTour={startTour} state={state} now={now} demo={demo} report={() => go('report')}
-          onProfile={onProfile} onNewborn={onNewborn} onNotifications={openNotifications} onLogout={onLogout} onRefresh={refresh}/> :
+          onProfile={onProfile} onNewborn={onNewborn} onImport={onImport} onNotifications={openNotifications} onLogout={onLogout} onRefresh={refresh}/> :
         <>{guide}<Insights {...shared} view={page}/></>}
     </main>
     <nav aria-label="Mobile navigation" className="mobile-nav">
