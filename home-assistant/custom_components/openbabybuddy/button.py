@@ -1,9 +1,10 @@
 """One press writes one care action. Failed writes are never retried."""
 from homeassistant.components.button import ButtonEntity
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
-from . import CareEntity, request
+from . import DOMAIN, CareEntity, request
 
 ACTIONS = {
     "wet": "Log wet diaper", "dirty": "Log dirty diaper", "both": "Log wet and dirty diaper",
@@ -17,6 +18,10 @@ async def async_setup_entry(hass, entry, async_add_entities):
     buttons = [LogButton(entry, action, name) for action, name in ACTIONS.items()]
     if amount := entry.data.get("bottle_ml"):
         buttons.append(LogButton(entry, "bottle", f"Log {amount} mL bottle"))
+    else:
+        registry = er.async_get(hass)
+        if entity_id := registry.async_get_entity_id("button", DOMAIN, f"{entry.entry_id}_bottle"):
+            registry.async_remove(entity_id)
     async_add_entities(buttons)
 
 

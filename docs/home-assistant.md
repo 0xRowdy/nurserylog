@@ -30,7 +30,7 @@ The dedicated token grants only care times, timer state and these logging action
 
 - **Integration missing** — check the extracted path for an extra ZIP folder, restart Home Assistant and refresh the browser. To upgrade, replace just the `openbabybuddy` directory with the version served by your app, then restart.
 - **Cannot connect** — use the HTTPS origin with its port and no path. Check DNS, the certificate and private routing from the Home Assistant runtime. Requests do not follow redirects. HTTP is allowed only for loopback tests.
-- **Token rejected or lost** — the owner can replace it in Family. This immediately disconnects the old token. Use the reauthentication prompt or the integration’s **Reconfigure** menu and enter the new token. Reconfigure also changes the bottle size.
+- **Token rejected or lost** — the owner can replace it in Family. This immediately disconnects the old token. Use the reauthentication prompt or the integration’s **Reconfigure** menu and enter the new token. To change only the bottle size, leave the token blank in **Reconfigure**. Changing the server address requires a token for the new server.
 - **Disconnect** — choose **Revoke token** in Family and remove the integration from Home Assistant. Previous Home Assistant history follows its retention settings. After a journal restore, generate a fresh token.
 
 ## Verify the integration from source

@@ -63,17 +63,43 @@ async def exercise(hass, client):
         state = await res.json()
     assert any(e.get("amountMl") == 75 for e in state["entries"])
     assert len(state["entries"]) == 8
+    step = await flow.async_init("openbabybuddy", context={"source":"reconfigure", "entry_id":entry.entry_id})
+    volume_only = step["data_schema"]({"url":ORIGIN, "bottle_ml":90})
+    assert "token" not in volume_only
+    error = await flow.async_configure(step["flow_id"], user_input={**volume_only, "url":"https://other.invalid"})
+    assert error["errors"]["token"] == "token_required"
+    result = await flow.async_configure(step["flow_id"], user_input=volume_only)
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done()
+    assert entry.data["token"] == token
+    await press("bottle")
+    async with client.get(ORIGIN + "/api/obb/state") as res:
+        assert (await res.json())["entries"][0]["amountMl"] == 90
+
     async with client.post(ORIGIN + "/api/obb/home-assistant", json={}) as res:
         params["token"] = (await res.json())["token"]
+    # A 401 on the next poll must request a fresh token, even at the same URL.
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    (reauth,) = flow.async_progress_by_handler("openbabybuddy", match_context={"source":"reauth"})
+    assert reauth["step_id"] == "reauth_confirm"
+    error = await flow.async_configure(reauth["flow_id"], user_input={**params, "token":token})
+    assert error["errors"]["base"] == "invalid_auth"
+    result = await flow.async_configure(reauth["flow_id"], user_input=params)
+    assert result["reason"] == "reauth_successful"
+    await hass.async_block_till_done()
+    assert entry.state.value == "loaded"
+    await press("wet")
     params["bottle_ml"] = 0
     step = await flow.async_init("openbabybuddy", context={"source":"reconfigure", "entry_id":entry.entry_id})
     result = await flow.async_configure(step["flow_id"], user_input=params)
     assert result["type"] == "abort" and result["reason"] == "reconfigure_successful"
     await hass.async_block_till_done()
     assert entry.state.value == "loaded"
-    assert not hass.states.get(ids["bottle"]) or value("bottle") == "unavailable"
+    assert not hass.states.get(ids["bottle"])
+    assert not er.async_get(hass).async_get(ids["bottle"])
     await press("wet")
-    print(f"Home Assistant {__version__} passed setup, 18 grouped entities, all buttons, token rotation and reconfiguration", flush=True)
+    print(f"Home Assistant {__version__} passed setup, 18 grouped entities, all buttons, token rotation, 401 reauthentication and reconfiguration", flush=True)
     await hass.config_entries.async_unload(entry.entry_id)
 
 

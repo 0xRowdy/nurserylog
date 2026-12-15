@@ -45,9 +45,14 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input:
             data = dict(user_input)
             data["url"] = data["url"].strip().rstrip("/")
-            data["token"] = data["token"].strip()
+            data["token"] = data.get("token", "").strip()
+            # A saved secret must never follow a change of server.
+            if step == "reconfigure" and data["url"] == entry.data["url"] and not data["token"]:
+                data["token"] = entry.data["token"]
             if not valid_origin(data["url"]):
                 errors["url"] = "invalid_url"
+            elif not data["token"]:
+                errors["token"] = "token_required"
             else:
                 try:
                     await request(self.hass, data)
@@ -61,7 +66,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     return self.async_create_entry(title="OpenBabyBuddy", data=data)
         schema = vol.Schema({
             vol.Required("url", default=entry.data["url"] if entry else ""): str,
-            vol.Required("token"): PASSWORD,
+            (vol.Optional if step == "reconfigure" else vol.Required)("token"): PASSWORD,
             vol.Optional("bottle_ml", default=entry.data.get("bottle_ml", 0) if entry else 0):
                 vol.All(vol.Coerce(int), vol.Range(min=0, max=5000)),
         })
