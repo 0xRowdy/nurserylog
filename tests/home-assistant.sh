@@ -5,13 +5,19 @@ umask 077
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 name="obb-ha-$(printf "%s" "${work##*.}" | tr "[:upper:]" "[:lower:]")"
+cleaned=0
 cleanup() {
+  [ "$cleaned" = 0 ] || return 0
+  cleaned=1
   docker rm -f "$name" >/dev/null 2>&1 || true
   docker network rm "$name" >/dev/null 2>&1 || true
   docker image rm "$name:local" >/dev/null 2>&1 || true
   rm -rf "$work"
 }
 trap cleanup EXIT
+trap 'cleanup; exit 129' HUP
+trap 'cleanup; exit 130' INT
+trap 'cleanup; exit 143' TERM
 docker build -t "$name:local" .
 docker network create --internal "$name"
 docker run -d --name "$name" --network "$name" -e HOST=127.0.0.1 --read-only \

@@ -1,61 +1,134 @@
 #!/bin/sh
 # Shared verification runner for the OpenBabyBuddy verify skill and CI workflow.
 set -eu
+unset CDPATH
 
-ROOT=$(CDPATH= cd -- "$(dirname "$0")/../../../.." && pwd)
+ROOT=$(cd -- "$(dirname "$0")/../../../.." && pwd)
 cd "$ROOT"
 
 usage() {
-  printf 'Usage: sh .agents/skills/verify/scripts/verify.sh <skill|backend|mobile|home-assistant|docker-kit|shortcut|all> [arg]\n' >&2
+  printf 'Usage: sh .agents/skills/verify/scripts/verify.sh <skill|backend|mobile|home-assistant|docker-kit [amd64|arm64]|shortcut|all>\n' >&2
   exit 2
 }
 
+require_node_modules() {
+  if [ ! -d "$ROOT/node_modules" ]; then
+    printf 'Missing node_modules. Run: npm ci --ignore-scripts\n' >&2
+    exit 1
+  fi
+}
+
 check_skill() {
-  sh -n .agents/skills/verify/scripts/verify.sh
+  for script in \
+    .agents/skills/verify/scripts/verify.sh \
+    scripts/docker-kit.sh \
+    tests/docker-kit.sh \
+    tests/home-assistant.sh \
+    deploy/install.sh
+  do
+    sh -n "$script"
+  done
+
   node --input-type=module -e '
     import assert from "node:assert/strict"
-    import { existsSync, readFileSync } from "node:fs"
+    import { readFileSync, statSync } from "node:fs"
 
     const skillPath = ".agents/skills/verify/SKILL.md"
+    const scriptPath = ".agents/skills/verify/scripts/verify.sh"
+    const ciPath = ".github/workflows/ci.yml"
+
     const skill = readFileSync(skillPath, "utf8")
-    const frontmatter = skill.match(/^---\n([\s\S]*?)\n---\n/)
-    assert(frontmatter, "Missing YAML frontmatter in " + skillPath)
-    assert(/^name:\s*verify$/m.test(frontmatter[1]), "Skill frontmatter must declare name: verify")
-    assert(/^description:\s*\S/m.test(frontmatter[1]), "Skill frontmatter must declare a description")
+    const frontmatterMatch = skill.match(/^---\n([\s\S]*?)\n---\n/)
+    assert(frontmatterMatch, "Missing YAML frontmatter in " + skillPath)
 
-    const requiredFiles = [
-      ".agents/skills/verify/scripts/verify.sh",
-      ".github/workflows/ci.yml",
-      "Dockerfile",
-      "package.json",
-      "playwright.config.ts",
-      "scripts/docker-kit.sh",
-      "scripts/shortcuts/build.py",
-      "scripts/shortcuts/verify.py",
-      "tests/docker-kit.sh",
-      "tests/e2e/fixture.ts",
-      "tests/home-assistant.py",
-      "tests/home-assistant.sh",
-    ]
-    for (const file of requiredFiles) {
-      assert(existsSync(file), "Referenced verification file is missing: " + file)
+    // Parse simple YAML frontmatter (single-line and folded/literal multiline scalars).
+    const lines = frontmatterMatch[1].split("\n")
+    const meta = {}
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(/^([a-zA-Z0-9_-]+):(.*)$/)
+      if (!m) continue
+      const key = m[1]
+      const rest = m[2].trim()
+      if (/^[>|][+-]?$/.test(rest)) {
+        const block = []
+        while (i + 1 < lines.length && (/^\s+/.test(lines[i + 1]) || lines[i + 1] === "")) {
+          block.push(lines[++i].trim())
+        }
+        meta[key] = block.join(" ").trim()
+      } else {
+        meta[key] = rest.replace(/^["'\'']|["'\'']$/g, "").trim()
+      }
+    }
+    assert.equal(meta.name, "verify", "Skill frontmatter must declare name: verify")
+    assert(meta.description && meta.description.length > 20, "Skill frontmatter must declare a non-empty description")
+
+    // Verify all verify.sh modes referenced in SKILL.md and ci.yml exist in verify.sh.
+    const scriptText = readFileSync(scriptPath, "utf8")
+    const caseBlock = scriptText.match(/case "\$mode" in([\s\S]*?)esac/)
+    assert(caseBlock, "Missing mode case block in " + scriptPath)
+    const handledModes = new Set(
+      [...caseBlock[1].matchAll(/^\s*([a-z][a-z0-9-]*)\)/gm)].map(m => m[1])
+    )
+    const ciText = readFileSync(ciPath, "utf8")
+    for (const [label, text] of [[skillPath, skill], [ciPath, ciText]]) {
+      for (const match of text.matchAll(/verify\.sh\s+([a-z][a-z0-9-]*)/g)) {
+        const mode = match[1]
+        assert(handledModes.has(mode), `Unhandled verify.sh mode "${mode}" referenced in ${label}`)
+      }
     }
 
+    // Verify every concrete repo path backticked in SKILL.md exists on disk.
+    const topFiles = new Set([
+      "Dockerfile", "DESIGN.md", "PRODUCT.md", "README.md", "LICENSE",
+      "package.json", "package-lock.json", "tsconfig.json", "vite.config.ts",
+      "playwright.config.ts", "compose.yaml", "index.html", ".dockerignore",
+    ])
+    const generatedPrefixes = ["dist/", "test-results/", "playwright-report/", "node_modules/"]
+    const checkedPaths = new Set()
+    for (const match of skill.matchAll(/`([^`\n]+)`/g)) {
+      const token = match[1].trim()
+      if (/[*<>|$\s]/.test(token) && !token.endsWith(".shortcut")) continue
+      if (token.startsWith("http") || token.startsWith("--") || token.startsWith("./")) continue
+      const isCandidate = topFiles.has(token) || (/^(?:\.?[a-zA-Z0-9_-]+\/)/.test(token) && !token.startsWith("/"))
+      if (!isCandidate) continue
+      if (generatedPrefixes.some(prefix => token === prefix || token.startsWith(prefix))) continue
+      checkedPaths.add(token)
+    }
+    assert(checkedPaths.size >= 10, "Expected at least 10 concrete repo paths in " + skillPath)
+    for (const p of checkedPaths) {
+      const info = statSync(p)
+      if (p.endsWith("/")) assert(info.isDirectory(), "Expected directory: " + p)
+      else assert(info.isFile(), "Expected regular file: " + p)
+    }
+
+    // Verify every npm script referenced in SKILL.md exists in package.json.
     const pkg = JSON.parse(readFileSync("package.json", "utf8"))
-    for (const script of ["build", "test", "test:e2e"]) {
-      assert(typeof pkg.scripts?.[script] === "string" && pkg.scripts[script].trim(), "Missing npm script: " + script)
+    const npmScripts = new Set(["test"])
+    for (const match of skill.matchAll(/\bnpm run ([a-zA-Z0-9:_-]+)/g)) npmScripts.add(match[1])
+    for (const name of npmScripts) {
+      assert(typeof pkg.scripts?.[name] === "string" && pkg.scripts[name].trim(), "Missing npm script: " + name)
     }
 
-    console.log("Verified skill metadata, script syntax, and all referenced verification targets.")
+    // Verify Dockerfile runtime packages match the list documented in SKILL.md.
+    const dockerfile = readFileSync("Dockerfile", "utf8")
+    const copiedPkgs = [...dockerfile.matchAll(/COPY --from=build \/app\/node_modules\/([^\s]+)/g)].map(m => m[1])
+    assert(copiedPkgs.length > 0, "Expected copied runtime node_modules in Dockerfile")
+    for (const mod of copiedPkgs) {
+      assert(skill.includes("`" + mod + "`"), `Dockerfile runtime dependency ${mod} is not documented in ${skillPath}`)
+    }
+
+    console.log(`Verified skill metadata, ${checkedPaths.size} referenced paths, ${handledModes.size} runner modes, npm scripts, and Dockerfile runtime packages.`)
   '
 }
 
 check_backend() {
+  require_node_modules
   npm run build
   npm test
 }
 
 check_mobile() {
+  require_node_modules
   npm run test:e2e -- --workers=2 --forbid-only
 }
 
@@ -64,48 +137,74 @@ check_home_assistant() {
 }
 
 check_docker_kit() {
-  arch=${1:-}
-  if [ -z "$arch" ]; then
-    case "$(uname -m)" in
-      x86_64|amd64) arch=amd64 ;;
-      aarch64|arm64) arch=arm64 ;;
-      *) printf 'Unsupported architecture: %s\n' "$(uname -m)" >&2; exit 1 ;;
-    esac
+  if [ "$(uname -s)" != "Linux" ]; then
+    printf 'Docker kit verification requires a Linux Docker host (deploy/install.sh uses --network host and Linux UID/mode checks).\n' >&2
+    exit 1
   fi
+  raw_arch=${1:-$(uname -m)}
+  case "$raw_arch" in
+    x86_64|amd64) arch=amd64 ;;
+    aarch64|arm64) arch=arm64 ;;
+    *) printf 'Unsupported architecture "%s". Use amd64 or arm64.\n' "$raw_arch" >&2; exit 2 ;;
+  esac
   port=${DOCKER_KIT_PORT:-19182}
   name="OpenBabyBuddy-linux-$arch"
   work=$(mktemp -d)
+  builder="obb-kit-$$"
+  had_image=0
+  if docker image inspect "openbabybuddy:kit-$arch" >/dev/null 2>&1; then
+    had_image=1
+  fi
+  cleaned=0
   cleanup() {
-    rm -rf "$work" "$ROOT/$name.tar.gz" "$ROOT/$name.tar.gz.sha256"
-    docker image rm -f "openbabybuddy:kit-$arch" >/dev/null 2>&1 || true
+    [ "$cleaned" = 0 ] || return 0
+    cleaned=1
+    docker buildx rm -f "$builder" >/dev/null 2>&1 || true
+    if [ "$had_image" = 0 ]; then
+      docker image rm -f "openbabybuddy:kit-$arch" >/dev/null 2>&1 || true
+    fi
+    rm -rf "$work"
   }
   trap cleanup EXIT
-  sh scripts/docker-kit.sh "$arch"
-  tar -xzf "$ROOT/$name.tar.gz" -C "$work"
-  sh tests/docker-kit.sh "$work/$name" "$port"
+  trap 'cleanup; exit 129' HUP
+  trap 'cleanup; exit 130' INT
+  trap 'cleanup; exit 143' TERM
+
+  docker buildx create --name "$builder" --driver docker-container --bootstrap >/dev/null
+  OUT_DIR="$work" BUILDX_BUILDER="$builder" sh scripts/docker-kit.sh "$arch"
+  mkdir -p "$work/kit"
+  tar -xzf "$work/$name.tar.gz" -C "$work/kit"
+  sh tests/docker-kit.sh "$work/kit/$name" "$port"
 }
 
 check_shortcut() {
   if [ "$(uname -s)" != "Darwin" ]; then
-    printf 'Skipping Apple Shortcut verification (requires macOS aea/aa tools).\n'
-    return 0
+    printf 'Apple Shortcut verification requires macOS (aea and aa tools).\n' >&2
+    exit 1
   fi
   python3 scripts/shortcuts/verify.py
 }
 
-mode=${1:-}
+[ "$#" -ge 1 ] || usage
+mode=$1
 case "$mode" in
-  skill) check_skill ;;
-  backend) check_backend ;;
-  mobile) check_mobile ;;
-  home-assistant) check_home_assistant ;;
-  docker-kit) check_docker_kit "${2:-}" ;;
-  shortcut) check_shortcut ;;
+  skill) [ "$#" -eq 1 ] || usage; check_skill ;;
+  backend) [ "$#" -eq 1 ] || usage; check_backend ;;
+  mobile) [ "$#" -eq 1 ] || usage; check_mobile ;;
+  home-assistant) [ "$#" -eq 1 ] || usage; check_home_assistant ;;
+  docker-kit) [ "$#" -le 2 ] || usage; check_docker_kit "${2:-}" ;;
+  shortcut) [ "$#" -eq 1 ] || usage; check_shortcut ;;
   all)
+    [ "$#" -eq 1 ] || usage
     check_skill
     check_backend
     check_mobile
-    check_shortcut
+    if [ "$(uname -s)" = "Darwin" ]; then
+      check_shortcut
+    else
+      printf 'SKIPPED: shortcut (requires macOS aea/aa tools).\n'
+    fi
+    printf 'NOTE: Container tiers (home-assistant, docker-kit) are not run by "all"; run them separately when Docker/Linux is available.\n'
     ;;
   *) usage ;;
 esac
