@@ -158,8 +158,8 @@ export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
       if (home) limit(ip + 'home', 90)
       else if (pairing || isShortcut) limit(ip + (isShortcut ? 'shortcut' : 'pairing'), isShortcut ? 90 : 20)
       else if (write) limit(ip + 'write', 180)
-      const input = write ? await readBody(req, endpoint) : {}
       if (method === 'POST' && pairing) {
+        const input = await readBody(req, endpoint)
         const token = endpoint === 'setup' ? store.setup(input) : store.join(input)
         res.setHeader('Set-Cookie', sessionCookie(token))
         broadcast()
@@ -169,6 +169,7 @@ export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
         const token = headers.authorization?.match(/^Bearer ([\w-]+)$/i)?.[1]
         const me = token && (home ? store.homeOwner(hash(token)) : store.authenticate(hash(token), true))
         check(me, home ? 'Check your Home Assistant token.' : 'Check your shortcut token.', 401)
+        const input = write ? await readBody(req, endpoint) : {}
         if (home) {
           if (!write) return response(res, {
             feed: store.lastCare('feed'), diaper: store.lastCare('diaper'),
@@ -185,6 +186,7 @@ export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
       const digest = hash(cookie?.slice(sessionName.length + 1) ?? '')
       const me = store.authenticate(digest)
       check(me, 'Pair this device to view your family journal.', 401)
+      const input = write ? await readBody(req, endpoint) : {}
       if (endpoint === 'state' && method === 'GET') return response(res, store.state(me, digest))
       if (endpoint === 'stream' && method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' })

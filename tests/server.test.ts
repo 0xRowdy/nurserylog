@@ -641,7 +641,35 @@ test('bulk import validates atomically, skips duplicates, preserves newborn mode
   assert.equal((await request('entries/import', owner, 'POST', { entries: invalidBatch })).status, 400)
   assert.equal((await state(owner)).entries.length, 4)
 
-  // Empty batch and unauthenticated requests are rejected
+  // Empty batch and unauthenticated requests (even with oversized/invalid bodies) are rejected before body parsing
   assert.equal((await request('entries/import', owner, 'POST', { entries: [] })).status, 400)
   assert.equal((await request('entries/import', '', 'POST', { entries: historical })).status, 401)
+  const unauthHuge = await request('entries/import', '', 'POST', undefined, { 'Content-Length': '99999999', 'Content-Type': 'text/plain' })
+  assert.equal(unauthHuge.status, 401)
+
+  // Distinct precision values within the same minute and pipe characters do not collide on import
+  const closeBottles = [
+    { id: randomUUID(), kind: 'feed', method: 'bottle', amountMl: 60.1, start: start - 8 * 3600_000 },
+    { id: randomUUID(), kind: 'feed', method: 'bottle', amountMl: 60.4, start: start - 8 * 3600_000 + 15_000 },
+    { id: randomUUID(), kind: 'medicine', title: 'A|B', dose: 'C', start: start - 8 * 3600_000 },
+    { id: randomUUID(), kind: 'medicine', title: 'A', dose: 'B|C', start: start - 8 * 3600_000 },
+  ]
+  assert.deepEqual(await api('entries/import', owner, 'POST', { entries: closeBottles }), { imported: 4, skipped: 0 })
+})
+
+test('importing a newer feed after deleting a customized feed preserves the effective newborn schedule', async t => {
+  const { api, pair, state } = await app(t)
+  const owner = await pair()
+  await api('newborn', owner, 'PUT', { enabled: true })
+  const feed90 = { id: randomUUID(), kind: 'feed', method: 'bottle', amountMl: 60, start: start - 30 * 60_000, nextFeed: { from: 'start', minutes: 90 } }
+  const feed180 = { id: randomUUID(), kind: 'feed', method: 'bottle', amountMl: 60, start: start - 20 * 60_000, nextFeed: { from: 'end', minutes: 180 } }
+  await api('entries', owner, 'POST', feed90)
+  await api('entries', owner, 'POST', feed180)
+  await api('entries/' + feed180.id, owner, 'DELETE', { version: 1 })
+  assert.deepEqual((await state(owner)).newborn, { enabled: true, from: 'start', minutes: 90 })
+
+  // Importing a feed newer than feed90 must keep the active 90m-from-start schedule, not revert to deleted 180m
+  const importedNewer = { id: randomUUID(), kind: 'feed', method: 'bottle', amountMl: 75, start: start - 10 * 60_000 }
+  assert.deepEqual(await api('entries/import', owner, 'POST', { entries: [importedNewer] }), { imported: 1, skipped: 0 })
+  assert.deepEqual((await state(owner)).newborn, { enabled: true, from: 'start', minutes: 90 })
 })

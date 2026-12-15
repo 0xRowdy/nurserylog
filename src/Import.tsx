@@ -1,6 +1,6 @@
-import { useMemo, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { unzipSync } from 'fflate'
-import { AlertCircle, Check, SlidersHorizontal, Upload } from 'lucide-react'
+import { AlertCircle, Check, SlidersHorizontal, Upload, Users } from 'lucide-react'
 import {
   importSources,
   parseImportFiles,
@@ -9,12 +9,13 @@ import {
   type ImportFile,
   type ImportSource,
 } from '../shared/import.ts'
-import { kinds, type Entry, type EntryInput, type Kind, type Units } from '../shared/types.ts'
+import { kinds, type Entry, type EntryInput, type Units } from '../shared/types.ts'
 import { shortDate, time } from '../shared/format.ts'
 import { CareIcon, labels, summary } from './entries.tsx'
 
-const maxZipBytes = 50 * 1024 * 1024
+const maxSelectionFiles = 50
 const maxZipFiles = 200
+const maxTotalBytes = 50 * 1024 * 1024
 const decoder = new TextDecoder('utf-8')
 
 const sourceName = (id: ImportSource) => importSources.find(s => s.id === id)?.name ?? id
@@ -34,60 +35,111 @@ const mappingFields: readonly [Exclude<keyof ColumnMap, 'defaultKind'>, string][
 ]
 
 async function readSelectedFiles(selected: File[]): Promise<{ files: ImportFile[], label: string }> {
+  if (selected.length > maxSelectionFiles) {
+    throw new Error(`Select up to ${maxSelectionFiles} files at a time.`)
+  }
+  let rawBytes = 0
+  for (const file of selected) {
+    rawBytes += file.size
+    if (file.size > maxTotalBytes || rawBytes > maxTotalBytes) {
+      throw new Error('Selected files exceed the 50 MB browser import limit.')
+    }
+  }
+
   const files: ImportFile[] = []
   const names: string[] = []
+  let expandedBytes = 0
+
   for (const file of selected) {
     names.push(file.name)
     if (file.name.toLowerCase().endsWith('.zip')) {
       const bytes = new Uint8Array(await file.arrayBuffer())
+      let matchedFiles = 0
+      let headerBytes = 0
+      let limitError = ''
       let extracted: Record<string, Uint8Array>
       try {
-        extracted = unzipSync(bytes)
+        extracted = unzipSync(bytes, {
+          filter(member) {
+            const base = member.name.split('/').pop() ?? ''
+            if (!base || base.startsWith('.') || member.name.includes('__MACOSX/') || !/\.(csv|json)$/i.test(base)) {
+              return false
+            }
+            matchedFiles++
+            if (matchedFiles > maxZipFiles) {
+              limitError = 'This ZIP contains too many files to import at once.'
+              return false
+            }
+            headerBytes += member.originalSize
+            if (member.originalSize > maxTotalBytes || expandedBytes + headerBytes > maxTotalBytes) {
+              limitError = 'This ZIP archive expands beyond the 50 MB browser import limit.'
+              return false
+            }
+            return true
+          },
+        })
       } catch {
         throw new Error(`Could not unzip ${file.name}. Make sure it is a valid ZIP archive.`)
       }
-      const entries = Object.entries(extracted).filter(([name]) => {
-        const base = name.split('/').pop() ?? ''
-        return base && !base.startsWith('.') && !name.includes('__MACOSX/') && /\.(csv|json)$/i.test(base)
-      })
-      if (entries.length > maxZipFiles) throw new Error('This ZIP contains too many files to import at once.')
-      let totalBytes = 0
-      for (const [name, data] of entries) {
-        totalBytes += data.byteLength
-        if (totalBytes > maxZipBytes) throw new Error('This ZIP archive is too large to process in the browser.')
+      if (limitError) throw new Error(limitError)
+      for (const [name, data] of Object.entries(extracted)) {
+        expandedBytes += data.byteLength
+        if (expandedBytes > maxTotalBytes) {
+          throw new Error('This ZIP archive expands beyond the 50 MB browser import limit.')
+        }
         files.push({ name, text: decoder.decode(data) })
       }
     } else {
-      if (file.size > maxZipBytes) throw new Error(`${file.name} is too large to process in the browser.`)
+      expandedBytes += file.size
+      if (expandedBytes > maxTotalBytes) {
+        throw new Error('Selected files exceed the 50 MB browser import limit.')
+      }
       files.push({ name: file.name, text: await file.text() })
     }
   }
+
   const label = names.length === 1
     ? `${names[0]}${files.length > 1 ? ` (${files.length} files)` : ''}`
     : `${names.length} files selected`
   return { files, label }
 }
 
-export default function ImportSheet({ existing, defaultUnits, busy, onImport }: {
+export default function ImportSheet({ existing, defaultUnits, busy, importError, onImport }: {
   existing: readonly Entry[]
   defaultUnits: Units
   busy: boolean
+  importError?: string
   onImport: (entries: EntryInput[]) => Promise<{ imported: number, skipped: number }>
 }) {
   const [source, setSource] = useState<ImportSource>('auto')
   const [units, setUnits] = useState<Units>(defaultUnits)
   const [files, setFiles] = useState<ImportFile[]>([])
   const [fileLabel, setFileLabel] = useState('')
+  const [fileGen, setFileGen] = useState(0)
   const [mapping, setMapping] = useState<ColumnMap>()
+  const [mappingOpen, setMappingOpen] = useState(false)
+  const [selectedChild, setSelectedChild] = useState('')
   const [readError, setReadError] = useState('')
   const [status, setStatus] = useState('')
+  const readSeq = useRef(0)
 
   const guide = importSources.find(s => s.id === source) ?? importSources[0]!
 
   const preview = useMemo(() => {
     if (!files.length) return undefined
-    return parseImportFiles(files, { source, units, existing, mapping })
-  }, [files, source, units, existing, mapping])
+    return parseImportFiles(files, {
+      source,
+      units,
+      existing,
+      mapping,
+      child: selectedChild || undefined,
+    })
+  }, [files, source, units, existing, mapping, selectedChild])
+
+  // Open Column mapping automatically only when a newly loaded file or changed source needs it.
+  useEffect(() => {
+    if (preview) setMappingOpen(preview.needsMapping)
+  }, [fileGen, source])
 
   const effectiveMapping = useMemo(() => {
     if (mapping) return mapping
@@ -98,23 +150,26 @@ export default function ImportSheet({ existing, defaultUnits, busy, onImport }: 
     const selected = Array.from(event.target.files ?? [])
     event.target.value = ''
     if (!selected.length) return
+    const seq = ++readSeq.current
     setReadError('')
-    setStatus('')
-    setMapping(undefined)
+    setStatus('Reading files…')
     try {
       const result = await readSelectedFiles(selected)
+      if (readSeq.current !== seq) return
       if (!result.files.length) {
-        setFiles([])
-        setFileLabel('')
         setReadError('No CSV or JSON files were found in that selection.')
         return
       }
       setFiles(result.files)
       setFileLabel(result.label)
+      setMapping(undefined)
+      setSelectedChild('')
+      setFileGen(n => n + 1)
     } catch (e) {
-      setFiles([])
-      setFileLabel('')
+      if (readSeq.current !== seq) return
       setReadError(e instanceof Error ? e.message : 'Could not read the selected file.')
+    } finally {
+      if (readSeq.current === seq) setStatus('')
     }
   }
 
@@ -123,7 +178,7 @@ export default function ImportSheet({ existing, defaultUnits, busy, onImport }: 
   }
 
   async function commit() {
-    if (!preview?.entries.length) return
+    if (!preview?.entries.length || preview.needsChildSelection) return
     setReadError('')
     setStatus('Importing entries…')
     try {
@@ -135,6 +190,7 @@ export default function ImportSheet({ existing, defaultUnits, busy, onImport }: 
 
   const sampleEntries = preview?.entries.slice(0, 5) ?? []
   const countList = preview ? kinds.filter(k => (preview.counts[k] ?? 0) > 0) : []
+  const activeError = readError || importError
 
   return <div className="stack prose import-sheet">
     <p>Move your baby’s history from another tracking app into OpenBabyBuddy. Files are read locally in your browser so you can review everything before saving.</p>
@@ -164,12 +220,23 @@ export default function ImportSheet({ existing, defaultUnits, busy, onImport }: 
       <input type="file" multiple disabled={busy} accept=".csv,.zip,.json,text/csv,application/zip,application/json" onChange={onFiles}/>
     </label>
 
-    {fileLabel && <small role="status">Loaded: {fileLabel}</small>}
-    {readError && <div role="alert" className="error">{readError}</div>}
+    {fileLabel && <small className="import-file-status" role="status">Loaded: {fileLabel}</small>}
+    {readError && !preview && <div role="alert" className="error">{readError}</div>}
 
     {preview && <div className="stack import-preview">
+      {preview.children.length > 1 && <div className="import-child-picker">
+        <label><span className="import-child-label"><Users size={16}/> Multiple children found in this export</span>
+          <select value={selectedChild} disabled={busy} onChange={e => setSelectedChild(e.target.value)}>
+            <option value="">Choose which child to import…</option>
+            {preview.children.map(name => <option key={name} value={name}>{name}</option>)}
+            <option value="__all__">All children (combine into one journal)</option>
+          </select>
+        </label>
+        {preview.needsChildSelection && <small>OpenBabyBuddy tracks one baby per family server. Select a child before importing so records aren’t mixed.</small>}
+      </div>}
+
       <div className="import-summary">
-        <div className="import-summary-head">
+        <div className="import-summary-head" role="status" aria-live="polite">
           <strong>{preview.entries.length} {preview.entries.length === 1 ? 'entry' : 'entries'} ready to import</strong>
           {preview.detectedSources.length > 0 && <small>
             Detected: {preview.detectedSources.map(sourceName).join(', ')}
@@ -178,7 +245,7 @@ export default function ImportSheet({ existing, defaultUnits, busy, onImport }: 
         <div className="import-meta">
           {preview.dateRange && <span>{shortDate(preview.dateRange.start)} – {shortDate(preview.dateRange.end)}</span>}
           {preview.duplicates > 0 && <span>{preview.duplicates} already in journal</span>}
-          {preview.issues.length > 0 && <span>{preview.issues.length} skipped</span>}
+          {preview.issues.length > 0 && <span>{preview.issues.length} couldn’t be imported</span>}
         </div>
         {countList.length > 0 && <ul className="import-counts" aria-label="Entries by category">
           {countList.map(kind => <li key={kind} className={kind}>
@@ -204,9 +271,9 @@ export default function ImportSheet({ existing, defaultUnits, busy, onImport }: 
         </div>
       </div>}
 
-      {preview.csvHeaders.length > 0 && <details className="help import-mapping" open={preview.needsMapping}>
+      {preview.csvHeaders.length > 0 && <details className="help import-mapping" open={mappingOpen} onToggle={e => setMappingOpen(e.currentTarget.open)}>
         <summary><SlidersHorizontal size={16}/> Column mapping</summary>
-        <p>Adjust how columns in your CSV map to OpenBabyBuddy fields if your app uses custom header names.</p>
+        <p>Adjust how columns in your CSV map to OpenBabyBuddy fields if your app uses custom header names.{preview.csvFileCount > 1 ? ' Applies to files with matching headers.' : ''}</p>
         <div className="import-map-grid">
           <label>Default activity (if no Type column)
             <select value={effectiveMapping.defaultKind ?? ''} onChange={e => updateMap('defaultKind', e.target.value)}>
@@ -234,11 +301,12 @@ export default function ImportSheet({ existing, defaultUnits, busy, onImport }: 
         </ul>
       </details>}
 
-      {preview.entries.length === 0 && preview.duplicates > 0 && <p role="status">Every valid entry in this export is already in your journal.</p>}
+      {preview.entries.length === 0 && preview.duplicates > 0 && !preview.needsChildSelection && <p role="status">Every valid entry in this export is already in your journal.</p>}
 
       <div className="sheet-actions">
+        {activeError && <div role="alert" className="error">{activeError}</div>}
         {status && <small role="status">{status}</small>}
-        <button type="button" className="button" disabled={busy || preview.entries.length === 0} onClick={commit}>
+        <button type="button" className="button" disabled={busy || preview.entries.length === 0 || preview.needsChildSelection} onClick={commit}>
           <Check size={18}/>Import {preview.entries.length} {preview.entries.length === 1 ? 'entry' : 'entries'}
         </button>
       </div>

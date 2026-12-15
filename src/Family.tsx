@@ -160,7 +160,7 @@ export default function Family({state, now, demo, onProfile, onNewborn, onImport
         {!demo && <button className="button secondary" disabled={busy} onClick={() => {open();onNotifications()}}>Notification settings</button>}
       </div>}
       {action === 'home' && <HomeAssistantSettings/>}
-      {action === 'import' && <ImportSheet existing={state.entries} defaultUnits={baby.units} busy={busy} onImport={async entries => {
+      {action === 'import' && <ImportSheet existing={state.entries} defaultUnits={baby.units} busy={busy} importError={error} onImport={async entries => {
         let result = { imported: 0, skipped: 0 }
         await run(async () => {
           result = await onImport(entries)
@@ -206,7 +206,7 @@ export default function Family({state, now, demo, onProfile, onNewborn, onImport
         <p>To reconnect, scan a QR code from another signed-in device or ask the owner for a new invitation. Owners can also recover access from the server.</p>
         <button disabled={busy} className="button danger" onClick={() => run(onLogout)}>Sign out</button>
       </div>}
-      {error && <div className="error" role="alert">{error}</div>}
+      {error && action !== 'import' && <div className="error" role="alert">{error}</div>}
     </Sheet>}
   </div>
 }

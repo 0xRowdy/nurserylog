@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { detectCsvSource, parseCsv, parseImportFiles } from '../shared/import.ts'
+import { detectCsvSource, entryFingerprint, parseCsv, parseImportFiles } from '../shared/import.ts'
 import { validateEntry } from '../server/validate.ts'
 import type { EntryInput } from '../shared/types.ts'
 
@@ -8,7 +8,8 @@ const now = Date.UTC(2026, 6, 1, 12, 0, 0)
 
 function assertAllValid(entries: EntryInput[]) {
   for (const entry of entries) {
-    assert.doesNotThrow(() => validateEntry(entry as unknown as Record<string, unknown>, false), `Invalid entry: ${JSON.stringify(entry)}`)
+    const validated = validateEntry(entry as unknown as Record<string, unknown>, false).entry
+    assert.equal(entryFingerprint(entry), entryFingerprint(validated), `Fingerprint drift after validateEntry: ${JSON.stringify(entry)}`)
   }
 }
 
@@ -157,7 +158,15 @@ test('Sprout Baby unified and per-category CSVs parse overnight sleep, feeds, di
   const preview = parseImportFiles(files, { units: 'us', now })
   assert.equal(preview.entries.length, 6)
   assert.equal(preview.issues.length, 0)
+  assert.equal(preview.counts.feed, 3)
+  assert.equal(preview.counts.sleep, 1)
+  assert.equal(preview.counts.diaper, 1)
+  assert.equal(preview.counts.pump, 1)
   assertAllValid(preview.entries)
+
+  const nursing = preview.entries.find(e => e.kind === 'feed' && e.method === 'nursing')!
+  assert.equal(nursing.side, 'left')
+  assert.equal((nursing.end! - nursing.start) / 60_000, 14)
 
   const sleep = preview.entries.find(e => e.kind === 'sleep')!
   assert.equal((sleep.end! - sleep.start) / 60_000, 630)
@@ -318,11 +327,117 @@ test('Baby Buddy Django CSV and REST API JSON exports parse cleanly', () => {
   assertAllValid(jsonPreview.entries)
 })
 
-test('CSV parser handles BOM, semicolons, quoted commas and embedded newlines', () => {
-  const csv = '\uFEFFType;Start;End;Notes\r\nSleep;2026-06-14 13:00;2026-06-14 14:00;"Slept well;\nvery calm"\r\n'
+test('CSV parser handles BOM, semicolons, quoted commas, leading spaces and embedded newlines', () => {
+  const csv = '\uFEFFType;Start;End;Notes\r\nSleep;2026-06-14 13:00;2026-06-14 14:00; "Slept well;\nvery calm"\r\n'
   const { headers, rows } = parseCsv(csv)
   assert.deepEqual(headers, ['Type', 'Start', 'End', 'Notes'])
   assert.equal(rows.length, 1)
   assert.equal(rows[0]!.Notes, 'Slept well;\nvery calm')
   assert.equal(detectCsvSource(headers), 'generic')
+})
+
+test('parser edge cases: frozen breast milk, End=Start, metric Huckleberry bottle, DD/MM, thousands, forehead temp, multi-child and fingerprints', () => {
+  // C2: "Frozen breast milk" must not match "oz"
+  const frozenCsv = 'Activity,Start Time,Quantity,Extra data,Caregiver\nBottle,2026-06-21 10:00,120,Frozen breast milk,Sam'
+  const frozen = parseImportFiles([{ name: 'bc.csv', text: frozenCsv }], { units: 'metric', now })
+  assert.equal(frozen.entries.length, 1)
+  assert.equal(frozen.entries[0]!.amountMl, 120)
+  assertAllValid(frozen.entries)
+
+  // C3: Time-only End === Start must drop end rather than rolling over +24h
+  const sameTimeCsv = [
+    'Date,StartTime,EndTime,Type,Amount,Unit',
+    '2026-06-01,10:00,10:00,Bottle,120,ml',
+    '2026-06-01,13:00,13:00,Sleep,,',
+  ].join('\n')
+  const sameTime = parseImportFiles([{ name: 'sprout.csv', text: sameTimeCsv }], { units: 'metric', now })
+  assert.equal(sameTime.entries.length, 1)
+  assert.equal(sameTime.entries[0]!.end, undefined)
+  assert.equal(sameTime.issues.length, 1)
+  assertAllValid(sameTime.entries)
+
+  // H1 + H6 + M2: Huckleberry metric bottle without location, diaper note immunity, positional head-only growth
+  const huckEdge = [
+    'Type,Start,End,Duration,Start Condition,Start Location,End Condition,Notes',
+    'Feed,2026-06-20 11:00,,,Breast Milk,,120ml,',
+    'Diaper,2026-06-20 12:00,,,,,Pee,no poop today and both of us rested',
+    'Growth,2026-06-20 14:00,,,,,38 cm,Head only',
+  ].join('\n')
+  const huckRes = parseImportFiles([{ name: 'huck.csv', text: huckEdge }], { units: 'metric', now })
+  assert.equal(huckRes.entries.length, 3)
+  const hBottle = huckRes.entries.find(e => e.kind === 'feed')!
+  assert.equal(hBottle.method, 'bottle')
+  assert.equal(hBottle.amountMl, 120)
+  const hDiaper = huckRes.entries.find(e => e.kind === 'diaper')!
+  assert.equal(hDiaper.diaper, 'wet')
+  const hGrowth = huckRes.entries.find(e => e.kind === 'growth')!
+  assert.equal(hGrowth.lengthCm, undefined)
+  assert.equal(hGrowth.headCm, 38)
+  assertAllValid(huckRes.entries)
+
+  // H2: File-wide DD/MM detection keeps day <= 12 in the same month
+  const dmyCsv = [
+    'Type,Start,End',
+    'Sleep,05/06/2026 09:00,05/06/2026 10:00',
+    'Sleep,13/06/2026 09:00,13/06/2026 10:00',
+  ].join('\n')
+  const dmy = parseImportFiles([{ name: 'eu.csv', text: dmyCsv }], { units: 'metric', now })
+  assert.equal(dmy.entries.length, 2)
+  assert.equal(new Date(dmy.entries[0]!.start).getMonth(), 5) // June
+  assert.equal(new Date(dmy.entries[1]!.start).getMonth(), 5) // June
+  assertAllValid(dmy.entries)
+
+  // H3 + M3 + H4 + M8: thousands separator, comma lb/oz, Forehead temp, and "37.5 forehead"
+  const measCsv = [
+    'Type,Start,Amount,Unit',
+    'Weight,2026-06-10 08:00,"3,450",g',
+    'Weight,2026-06-11 08:00,"10 lbs, 4 oz",',
+    'Forehead temp,2026-06-12 08:00,37.4,',
+    'Temperature,2026-06-13 08:00,37.5 forehead,',
+  ].join('\n')
+  const meas = parseImportFiles([{ name: 'meas.csv', text: measCsv }], { units: 'metric', now })
+  assert.equal(meas.entries.length, 4)
+  const weights = meas.entries.filter(e => e.kind === 'growth').map(e => e.weightG).sort((a, b) => a! - b!)
+  assert.equal(weights[0], 3450)
+  assert.equal(Math.round(weights[1]!), 4649)
+  const temps = meas.entries.filter(e => e.kind === 'temperature').map(e => e.tempC).sort((a, b) => a! - b!)
+  assert.deepEqual(temps, [37.4, 37.5])
+  assertAllValid(meas.entries)
+
+  // H5 + L4: Nighp solid filename with "Mixed vegetables" stays solids; Ahmed_other_activity doesn't match med
+  const nighpEdge = parseImportFiles([
+    { name: 'Robin_solid.csv', text: 'Baby,Time,Food,Note\nRobin,6/18/2026 12:00 PM,Mixed vegetables,Liked it' },
+    { name: 'Ahmed_other_activity.csv', text: 'Baby,Time,Note\nAhmed,6/18/2026 1:00 PM,Bath time' },
+  ], { units: 'us', now })
+  assert.equal(nighpEdge.children.length, 2)
+  assert.equal(nighpEdge.needsChildSelection, true)
+  const robinOnly = parseImportFiles([
+    { name: 'Robin_solid.csv', text: 'Baby,Time,Food,Note\nRobin,6/18/2026 12:00 PM,Mixed vegetables,Liked it' },
+    { name: 'Ahmed_other_activity.csv', text: 'Baby,Time,Note\nAhmed,6/18/2026 1:00 PM,Bath time' },
+  ], { units: 'us', child: 'Robin', now })
+  assert.equal(robinOnly.needsChildSelection, false)
+  assert.equal(robinOnly.entries.length, 1)
+  assert.equal(robinOnly.entries[0]!.kind, 'feed')
+  assert.equal(robinOnly.entries[0]!.method, 'solids')
+  assertAllValid(robinOnly.entries)
+
+  // M5 + M9: Nara "Bottle (Breast Milk)" & "Breast Pump" + CSV starting with "[Breastfeed]" not sniffed as JSON
+  const naraEdge = '[Breastfeed] Left Duration (Seconds),Type,Start Date/time,[Bottle] Volume,[Bottle] Unit,[Pump] Total Volume,[Pump] Unit\n,Bottle (Breast Milk),2026-06-10 08:00,100,ml,,\n,Breast Pump,2026-06-10 09:00,,,130,ml'
+  const naraRes = parseImportFiles([{ name: 'nara_edge.csv', text: naraEdge }], { units: 'metric', now })
+  assert.equal(naraRes.entries.length, 2)
+  assert.equal(naraRes.entries.find(e => e.kind === 'feed')!.method, 'bottle')
+  assert.equal(naraRes.entries.find(e => e.kind === 'pump')!.amountMl, 130)
+  assertAllValid(naraRes.entries)
+
+  // M4: Multi-activity CSV with Child + Weight columns is not misdetected as Baby Buddy growth-only
+  const multiAct = 'Child,Type,Start,End,Amount,Weight,Notes\nRobin,Sleep,2026-06-10 08:00,2026-06-10 09:00,,,Nap'
+  assert.equal(detectCsvSource(parseCsv(multiAct).headers), 'generic')
+
+  // Codex #6: Structured fingerprint preserves precision and resists delimiter collisions
+  const b1: EntryInput = { id: '1', kind: 'feed', method: 'bottle', amountMl: 60.1, start: 1781078400000 }
+  const b2: EntryInput = { id: '2', kind: 'feed', method: 'bottle', amountMl: 60.4, start: 1781078415000 }
+  assert.notEqual(entryFingerprint(b1), entryFingerprint(b2))
+  const m1: EntryInput = { id: '3', kind: 'medicine', title: 'A|B', dose: 'C', start: 1781078400000 }
+  const m2: EntryInput = { id: '4', kind: 'medicine', title: 'A', dose: 'B|C', start: 1781078400000 }
+  assert.notEqual(entryFingerprint(m1), entryFingerprint(m2))
 })

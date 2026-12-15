@@ -43,6 +43,25 @@ function useTheme() {
   }}>{dark ? <Sun size={20}/> : <Moon size={20}/>}</button>
 }
 
+const utf8 = new TextEncoder()
+function batchEntries(entries: EntryInput[], maxCount = 2000, maxBytes = 6_000_000): EntryInput[][] {
+  const batches: EntryInput[][] = []
+  let current: EntryInput[] = []
+  let bytes = 16
+  for (const entry of entries) {
+    const size = utf8.encode(JSON.stringify(entry)).byteLength + 1
+    if (current.length && (current.length >= maxCount || bytes + size > maxBytes)) {
+      batches.push(current)
+      current = []
+      bytes = 16
+    }
+    current.push(entry)
+    bytes += size
+  }
+  if (current.length) batches.push(current)
+  return batches
+}
+
 type Phase = 'boot' | 'welcome' | 'live' | 'demo'
 export default function App() {
   const [state, setState] = useState<State>()
@@ -173,15 +192,15 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(''), 2700)
+    const timer = setTimeout(() => setToast(''), toast.length > 50 ? 6000 : 2700)
     return () => clearTimeout(timer)
   }, [toast])
 
   if (phase === 'boot') return <main className="loading"><img src="/icon.svg" width={72} alt=""/>
     <h1>OpenBabyBuddy</h1>{error ? <><p role="alert">{error}</p><button className="button" onClick={boot}>Retry connection</button></> : <p role="status">Connecting…</p>}</main>
-  if (phase === 'welcome' || !state) return <Welcome setup={setup} initialPairing={pairing} onDemo={startDemo} onConnected={async () => {
+  if (phase === 'welcome' || !state) return <><Welcome setup={setup} initialPairing={pairing} onDemo={startDemo} onConnected={async () => {
     setPairing(undefined); const next = await api<State>('state'); setSnapshot(next); setPhase('live')
-  }}/>
+  }}/>{toast && <div role="status" className="toast"><Check size={17}/>{toast}</div>}</>
 
   function startTour() {
     if (!demo) rememberTour(state!.me.id)
@@ -241,17 +260,31 @@ export default function App() {
       const entries = [...state.entries, ...added].sort((a, b) => b.start - a.start)
       setState({ ...state, entries })
     } else {
-      for (let i = 0; i < incoming.length; i += 2000) {
-        const batch = incoming.slice(i, i + 2000)
-        const res = await api<{ imported: number, skipped: number }>('entries/import', 'POST', { entries: batch })
-        imported += res.imported
-        skipped += res.skipped
+      const batches = batchEntries(incoming)
+      try {
+        for (const batch of batches) {
+          const res = await api<{ imported: number, skipped: number }>('entries/import', 'POST', { entries: batch })
+          imported += res.imported
+          skipped += res.skipped
+        }
+      } catch (e) {
+        if (e instanceof RequestError && e.status === 401) {
+          if (imported > 0) {
+            setToast(`Session expired after saving ${imported} of ${incoming.length} entries. Sign in again to import the rest.`)
+          }
+          throw e
+        }
+        if (imported > 0) {
+          await refresh()
+          throw new Error(`Saved ${imported} of ${incoming.length} entries before an error occurred (${message(e)}). Retry to import the rest — saved entries will be skipped automatically.`)
+        }
+        throw e
       }
       await refresh()
     }
     setNow(Date.now())
     setToast(imported
-      ? `Imported ${imported} ${imported === 1 ? 'entry' : 'entries'}${skipped ? ` · ${skipped} skipped` : ''}`
+      ? `Imported ${imported} ${imported === 1 ? 'entry' : 'entries'}${skipped ? ` · ${skipped} duplicate${skipped === 1 ? '' : 's'} skipped` : ''}`
       : 'All entries were already in your journal')
     return { imported, skipped }
   }

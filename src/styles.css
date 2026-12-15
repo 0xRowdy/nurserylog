@@ -399,6 +399,10 @@ dialog[open] {animation:arrive .24s cubic-bezier(.17,.77,.22,1)}
 .import-guide {display:grid;gap:6px;padding:13px 15px;border-radius:12px;background:var(--soft)}
 .import-guide strong {font-size:.96rem;color:var(--ink)}
 .import-guide p {font-size:.92rem}
+.import-file-status,.import-sheet small,.import-issues li {overflow-wrap:anywhere}
+.import-child-picker {display:grid;gap:7px;padding:13px 15px;border-radius:12px;background:var(--diaper-bg);color:var(--diaper)}
+.import-child-picker label {color:var(--diaper)}
+.import-child-label {display:inline-flex;align-items:center;gap:7px}
 .import-summary {display:grid;gap:10px;padding:14px 15px;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
 .import-summary-head {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
 .import-meta {display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.88rem;color:var(--muted);font-weight:600}

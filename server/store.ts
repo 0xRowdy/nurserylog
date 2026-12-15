@@ -357,32 +357,52 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
     importEntries(me: Member, input: Record<string, unknown>) {
       check(Array.isArray(input.entries) && input.entries.length > 0, 'Choose entries to import.')
       check(input.entries.length <= 5000, 'Import up to 5,000 entries per batch.')
-      const items = input.entries
+      // Validate the entire incoming batch before acquiring the SQLite write lock.
+      const validated: { entry: EntryInput, fp: string }[] = []
+      let minStart = Infinity
+      let maxStart = -Infinity
+      for (const item of input.entries) {
+        const raw = object(item)
+        check(!raw.running, 'Imported entries cannot be running timers.')
+        check(raw.photo == null, 'Imported entries cannot include photos.')
+        check(raw.newbornEnabled === undefined && raw.nextFeed === undefined, 'Imported entries cannot change newborn mode.')
+        const { entry } = validateEntry(raw, false)
+        if (entry.start < minStart) minStart = entry.start
+        if (entry.start > maxStart) maxStart = entry.start
+        validated.push({ entry, fp: entryFingerprint(entry) })
+      }
       return change(() => {
-        const ids = new Set(db.prepare('SELECT id FROM entries').all().map(r => String(r.id)))
+        const priorFeed = newestFeed()
+        const effectiveNewborn = newborn(priorFeed)
+        const hasId = db.prepare('SELECT 1 FROM entries WHERE id = ?')
         const fingerprints = new Set(
-          db.prepare('SELECT body FROM entries WHERE body IS NOT NULL').all()
+          db.prepare(`SELECT body FROM entries WHERE body IS NOT NULL
+            AND json_extract(body,'$.start') BETWEEN ? AND ?`).all(minStart, maxStart)
             .map(r => entryFingerprint(JSON.parse(String(r.body))))
         )
+        const batchIds = new Set<string>()
         const insert = db.prepare('INSERT INTO entries VALUES(?,?,?,?,1,NULL,?)')
         let imported = 0
         let skipped = 0
-        for (const item of items) {
-          const raw = object(item)
-          check(!raw.running, 'Imported entries cannot be running timers.')
-          check(raw.photo == null, 'Imported entries cannot include photos.')
-          check(raw.newbornEnabled === undefined && raw.nextFeed === undefined, 'Imported entries cannot change newborn mode.')
-          const { entry } = validateEntry(raw, false)
-          const fp = entryFingerprint(entry)
-          if (ids.has(entry.id) || fingerprints.has(fp)) {
+        for (const { entry, fp } of validated) {
+          if (batchIds.has(entry.id) || hasId.get(entry.id) || fingerprints.has(fp)) {
             skipped++
             continue
           }
           const body = JSON.stringify(entry)
           insert.run(entry.id, body, me.id, me.id, hash(body + me.id))
-          ids.add(entry.id)
+          batchIds.add(entry.id)
           fingerprints.add(fp)
           imported++
+        }
+        // Preserve the pre-import newborn feeding schedule if an imported feed becomes the latest feed.
+        if (imported > 0) {
+          const afterFeed = newestFeed()
+          if (afterFeed && afterFeed.id !== priorFeed?.id && !afterFeed.nextFeed && (effectiveNewborn.enabled || priorFeed?.nextFeed)) {
+            afterFeed.nextFeed = feedTiming(effectiveNewborn)
+            db.prepare('UPDATE entries SET body = ? WHERE id = ?').run(JSON.stringify(afterFeed), afterFeed.id)
+            setNewborn(effectiveNewborn)
+          }
         }
         return { imported, skipped }
       })
