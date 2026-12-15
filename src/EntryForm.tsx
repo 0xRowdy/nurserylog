@@ -73,7 +73,7 @@ export default function EntryForm({ edit, state, now, save, close, photoUrl }: {
   const manual = timed && mode === 'manual'
   const timer = timed && mode === 'timer'
   const start = startText === localDateTime(started) ? started : new Date(startText).getTime()
-  const showEnd = kind === 'feed' && !timed && ((newborn && plan.from === 'end') || !!optionalEnd)
+  const showEnd = kind === 'feed' && !timed && ((newborn && plan.from === 'end') || !!prev?.end || !!optionalEnd)
   const endTime = manual ? endText : showEnd ? optionalEnd : ''
   const end = endTime ? prev?.end && endTime === localDateTime(prev.end) ? prev.end : new Date(endTime).getTime() : undefined
   const titleKey = kind in titles ? kind as keyof typeof titles : null
@@ -112,7 +112,8 @@ export default function EntryForm({ edit, state, now, save, close, photoUrl }: {
       if (input.end != null && (input.end <= start || input.end > Date.now() + 60_000)) throw new Error('End time must be after the start and no later than now.')
       if (kind === 'feed') {
         input.method = method
-        if (enable !== undefined && enable !== state.newborn.enabled) input.newbornEnabled = enable
+        // A retry must include the same explicit choice even after live sync.
+        if (enable !== undefined) input.newbornEnabled = enable
         if (newborn) input.nextFeed = plan
         if (bottle) input.milk = field('milk') as Entry['milk']
         if (method === 'solids') input.food = field('food')

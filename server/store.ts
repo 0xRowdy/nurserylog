@@ -27,6 +27,7 @@ function member(row: Record<string, unknown>): Member {
   return { id: String(row.id), name: String(row.name), owner: !!row.owner, revoked: !!row.revoked }
 }
 
+const recentFirst = "json_extract(body,'$.start') DESC, rowid DESC"
 const fields = 'body,author,updatedBy,version,photo IS NOT NULL AS hasPhoto'
 function deserialize(row: Record<string, unknown>): Entry {
   const { body, hasPhoto, ...metadata } = row
@@ -128,7 +129,7 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
 
   const latest = db.prepare(`SELECT json_extract(body,'$.start') AS start, json_extract(body,'$.end') AS end,
       json_extract(body,'$.running') AS running FROM entries WHERE json_extract(body,'$.kind') = ?
-      AND json_extract(body,'$.start') <= ? ORDER BY json_extract(body,'$.start') DESC LIMIT 1`)
+      AND json_extract(body,'$.start') <= ? ORDER BY ${recentFirst} LIMIT 1`)
   function lastCare(kind: string, now = Date.now()) {
     const row = active(kind) ?? latest.get(kind, now + 60_000)
     return row ? { start: Number(row.start), end: row.end ? Number(row.end) : null, running: !!row.running } : null
@@ -136,7 +137,7 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
 
   // Use the newest feed by start time, even if an older timer was left running.
   const latestFeed = db.prepare(`SELECT body FROM entries WHERE json_extract(body,'$.kind') = 'feed'
-    ORDER BY json_extract(body,'$.start') DESC, rowid DESC LIMIT 1`)
+    ORDER BY ${recentFirst} LIMIT 1`)
   function newestFeed(): EntryInput | undefined {
     const row = latestFeed.get()
     return row && JSON.parse(String(row.body))
@@ -175,8 +176,9 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
       const current = active(kind)
       check(!current || current.id === id, 'This timer is already running. Refresh to see it.', 409)
     }
+    const priorFeed = kind === 'feed' ? newestFeed() : undefined
     if (kind === 'feed') {
-      const settings = newborn()
+      const settings = newborn(priorFeed)
       if (typeof input.newbornEnabled === 'boolean') settings.enabled = input.newbornEnabled
       // Older clients, shortcuts and Home Assistant don't send the optional timing fields.
       if (update && previous?.body) entry.nextFeed ??= JSON.parse(String(previous.body)).nextFeed
@@ -191,7 +193,15 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
     } else {
       db.prepare('INSERT INTO entries VALUES(?,?,?,?,1,?,?)').run(id, body, me.id, me.id, photo ?? null, initialHash)
     }
-    if (entry.nextFeed && newestFeed()?.id === id) setNewborn(newborn(entry))
+    if (entry.nextFeed && newestFeed()?.id === id) {
+      // A feed logged before newborn mode used the family default. Keep that
+      // deadline available if this new feed is later deleted or moved back.
+      if (priorFeed && priorFeed.id !== id && !priorFeed.nextFeed) {
+        priorFeed.nextFeed = feedTiming(newborn(priorFeed))
+        db.prepare('UPDATE entries SET body=? WHERE id=?').run(JSON.stringify(priorFeed),priorFeed.id)
+      }
+      setNewborn(newborn(entry))
+    }
     return { id, version: Number(previous?.version ?? 0) + 1 }
   }
 
@@ -199,7 +209,7 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
     const { action } = input
     if (action === 'status') {
       const last = db.prepare(`SELECT ${fields} FROM entries WHERE json_extract(body,'$.kind') = ?
-        ORDER BY json_extract(body,'$.start') DESC LIMIT 1`)
+        ORDER BY ${recentFirst} LIMIT 1`)
       return ['feed', 'diaper', 'sleep'].map(kind => {
         const row = last.get(kind)
         if (!row) return `No ${kind} recorded.`
@@ -336,7 +346,7 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
     state(me: Member, session?: string): State {
       const household = db.prepare('SELECT * FROM household').get()!
       const entries = db.prepare(`SELECT ${fields} FROM entries WHERE body IS NOT NULL
-        ORDER BY json_extract(body,'$.start') DESC, rowid DESC`).all().map(deserialize)
+        ORDER BY ${recentFirst}`).all().map(deserialize)
       const members = db.prepare('SELECT id,name,owner,revoked FROM members ORDER BY rowid').all().map(member)
       const pushEnabled = !!session && !!db.prepare('SELECT 1 FROM push_devices WHERE session=?').get(session)
       return { me, members, entries, pushEnabled, newborn: newborn(entries.find(e => e.kind === 'feed')),

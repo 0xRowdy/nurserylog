@@ -28,6 +28,7 @@ test('a skippable, replayable tour uses the real screens without adding records'
   await button(page,'Take a tour').click()
   await expect(tour).toContainText('1 of 5')
   await expect(tour.getByRole('heading')).toBeFocused()
+  expect((await button(page,'Next').boundingBox())!.height).toBeGreaterThanOrEqual(46)
   await checkLayout(page,'handoff')
   await button(page,'Next').click()
   await button(page,'Feed').click()
@@ -133,7 +134,10 @@ test('a device opts into updates and optional reminders, tests delivery and turn
     Object.defineProperty(ServiceWorkerRegistration.prototype,'pushManager',{get:() => pushManager})
   },subscription)
   await setup(page,familyServer)
-  await page.evaluate(async () => { await navigator.serviceWorker.ready })
+  // An installing worker may have no active registration on first lookup.
+  await page.evaluate(() => {
+    navigator.serviceWorker.getRegistration = async () => undefined
+  })
   await button(page,'Family').click()
   await button(page,'Notifications').click()
   const dialog = page.getByRole('dialog')
@@ -179,6 +183,11 @@ test('a device opts into updates and optional reminders, tests delivery and turn
   expect(await prefs()).toEqual({updates:false,feed:0,diaper:0})
   await button(page,'Close').click()
   await expect(enable).toHaveCount(0)
+  await button(page,'Family').click()
+  await page.getByRole('button',{name:/Newborn mode/}).click()
+  await button(page,'Turn off newborn mode').click()
+  await button(page,'Notifications').click()
+  await expect(dialog).toContainText('This device won’t get alerts')
 })
 
 test('installed worker handles offline navigation and Chromium push events', async ({page, familyServer, browserName, playwright}) => {
@@ -244,6 +253,7 @@ test('newborn countdown follows a shared nursing timer and keeps both choices fo
     await checkLayout(page,'newborn-default')
     await button(page,'Start timer').click()
     await expect(next(other)).toContainText('2h from feed start')
+    await expect(next(other).getByRole('timer')).toHaveCSS('font-variant-numeric','tabular-nums')
     await expect(next(other).getByRole('timer')).toHaveText(/^(02:00:00|01:59:\d\d)$/)
     await other.getByRole('button',{name:/Nursing.*Finish/}).click()
     await button(other,'End').click()
@@ -315,4 +325,62 @@ test('newborn mode handles no feeds, an overdue countdown and a manual end time'
   await button(page,'Delete entry').click()
   await button(page,'Delete entry').click()
   await expect(page.getByRole('button',{name:/Log a feed to start the countdown/})).toBeVisible()
+})
+
+for (const tool of ['Notifications','Home Assistant']) {
+  test(tool + ' clears the journal on session expiry', async ({page,familyServer}) => {
+    await setup(page,familyServer)
+    await button(page,'Family').click()
+    await page.context().clearCookies()
+    await button(page,tool).click()
+    await expect(button(page,'Connect this device')).toBeVisible()
+    await expect(page.getByText('Robin')).toHaveCount(0)
+    await expect(button(page,'Today')).toHaveCount(0)
+  })
+}
+
+test('a lost response can be retried after the newborn switch syncs', async ({page,familyServer}) => {
+  await setup(page,familyServer)
+  await button(page,'Feed').click()
+  await page.getByRole('switch',{name:'Newborn mode'}).click()
+  await button(page,'Bottle').click()
+  await page.getByLabel('Amount (ml)').fill('52')
+  // Let the server commit and publish the revision, but lose the first response.
+  await page.evaluate(() => {
+    const send = window.fetch
+    let first = true
+    window.fetch = async (...args) => {
+      const result = await send(...args)
+      if (first && result.url.endsWith('/api/obb/entries') && result.ok) {
+        first = false
+        throw Error('Network lost after save')
+      }
+      return result
+    }
+  })
+  await button(page,'Save feed').click()
+  await expect(page.getByRole('alert')).toContainText('Can’t reach')
+  await expect(page.locator('.next-feed')).toBeAttached()
+  await button(page,'Save feed').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  const state = await (await page.request.get('/api/obb/state')).json()
+  expect(state.entries).toHaveLength(1)
+  expect(state.newborn.enabled).toBe(true)
+})
+
+test('clearing an existing bottle end time leaves it editable with newborn mode off', async ({page,familyServer}) => {
+  await setup(page,familyServer)
+  const now = Date.now()
+  const entry = {id:crypto.randomUUID(),kind:'feed',method:'bottle',amountMl:53,start:now-20*60_000,end:now-10*60_000}
+  const response = await page.request.post('/api/obb/entries',{headers:{Origin:familyServer.origin},data:entry})
+  expect(response.ok()).toBe(true)
+  await page.getByRole('button',{name:/^Last feed.*53 ml/}).click()
+  const end = page.getByLabel('End time · Optional')
+  const original = await end.inputValue()
+  await end.clear()
+  await expect(end).toBeVisible()
+  await end.fill(original)
+  await button(page,'Save changes').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  expect((await (await page.request.get('/api/obb/state')).json()).entries[0].end).toBe(entry.end)
 })

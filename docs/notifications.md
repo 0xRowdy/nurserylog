@@ -25,7 +25,7 @@ Reminders fire once per interval after the latest logged care. A newer entry of 
 
 The app generates Web Push signing keys on the server and stores them with subscriptions in the private database. It sends only an encrypted category for an update, feed reminder, diaper reminder or test. The installed app supplies the wording. Anyone who can see the lock screen may see the app name and reminder type. Adjust preview settings on shared devices.
 
-Push requires outbound HTTPS to the device’s browser provider. The provider sees the sender’s network address, endpoint, delivery times and a contact URI. The default contact is the configured server origin. To use a different contact, set `VAPID_SUBJECT` to a valid `mailto:` URI or an HTTPS contact URL before starting the server. The service needs no inbound public port, Apple developer certificate or separate messaging account. The phone still needs the private network to open the journal.
+Push requires outbound HTTPS to the device’s browser provider. The provider sees the sender’s network address, endpoint, delivery times and a contact URI. The default contact is the configured server origin. To use a different contact, set `VAPID_SUBJECT` to a valid `mailto:` URI or an HTTPS contact URL before starting the server. An invalid contact setting stops startup with a message naming `VAPID_SUBJECT`. Clear the setting to restore the default. The service needs no inbound public port, Apple developer certificate or separate messaging account. The phone still needs the private network to open the journal.
 
 - **Docker kit** — set `VAPID_SUBJECT` in the environment for the install command and again on upgrades.
 - **Compose** — put the variable in `.env` and recreate the app container.

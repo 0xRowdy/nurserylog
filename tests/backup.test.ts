@@ -1,6 +1,6 @@
 import test from 'node:test'
 import { strict as assert } from 'node:assert'
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { createReadStream, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { randomUUID } from 'node:crypto'
@@ -8,6 +8,44 @@ import { Readable } from 'node:stream'
 import { DatabaseSync } from 'node:sqlite'
 import { restore, snapshot } from '../server/backup.ts'
 import { hash, openStore } from '../server/store.ts'
+
+test('upgrading a pre-newborn journal keeps sign-ins and restoring it keeps the feed schedule', async t => {
+  const dir = mkdtempSync(join(tmpdir(),'obb-upgrade-'))
+  t.after(() => rmSync(dir,{recursive:true,force:true}))
+  const old = openStore(dir)
+  const owner = hash(old.setup({code:readFileSync(join(dir,'setup-code'),'utf8'), name:'Jae',
+    baby:{name:'Robin', units:'metric', birthDate:'2025-01-01'}}))
+  const other = hash(old.join({code:old.invite(null).code,name:'Alex'}))
+  const feed = {id:randomUUID(),kind:'feed',method:'bottle',amountMl:60,start:Date.now()}
+  old.save(old.authenticate(owner)!,feed,false)
+  old.close()
+  // Recreate the schema before Home Assistant, Web Push and newborn mode.
+  const db = new DatabaseSync(join(dir,'openbabybuddy.sqlite'))
+  try {
+    db.exec(`DROP TABLE home_assistant; DROP TABLE push_devices; DROP TABLE push_keys;
+      DROP TABLE newborn_mode; DROP INDEX recent_activity;`)
+  } finally { db.close() }
+
+  const upgraded = openStore(dir)
+  const target = join(dir,'restored')
+  const nextFeed = {from:'end',minutes:135}
+  try {
+    const state = upgraded.state(upgraded.authenticate(other)!)
+    assert.deepEqual(state.newborn,{enabled:false,from:'start',minutes:120})
+    assert.equal(state.entries[0].id,feed.id)
+    upgraded.save(upgraded.authenticate(owner)!,{...feed,version:1,newbornEnabled:true,nextFeed},true)
+    await restore(target,createReadStream(snapshot(dir)!))
+  } finally { upgraded.close() }
+
+  const restored = openStore(target)
+  try {
+    for (const session of [owner,other]) assert.equal(restored.authenticate(session),undefined)
+    const session = restored.join({code:restored.recover()})
+    const state = restored.state(restored.authenticate(hash(session))!)
+    assert.deepEqual(state.newborn,{enabled:true,...nextFeed})
+    assert.equal(state.entries[0].id,feed.id)
+  } finally { restored.close() }
+})
 
 test('snapshots preserve the live journal, strip credentials and rotate after seven days', () => {
   const dir = mkdtempSync(join(tmpdir(),'obb-backup-'))

@@ -129,7 +129,7 @@ textarea {resize:vertical}
 .next-feed.is-due {background:var(--diaper-bg);color:var(--diaper)}
 .next-feed>span {display:grid;gap:3px;margin-right:auto}
 .next-feed>span span {font-size:.88rem}
-.next-feed b {font:820 1.42rem/1.15 var(--display);letter-spacing:-.025em;text-align:right}
+.next-feed b {font:820 1.42rem/1.15 var(--display);font-variant-numeric:tabular-nums;letter-spacing:-.025em;text-align:right}
 .next-feed.is-due b {font-size:1.05rem}
 .next-feed:focus-visible {outline-offset:-4px}
 .feed-alerts {width:100%;min-height:44px;border-bottom:1px solid var(--line);font-size:.9rem}
@@ -390,7 +390,7 @@ dialog[open] {animation:arrive .24s cubic-bezier(.17,.77,.22,1)}
 .tour p {margin-top:7px;line-height:1.5}
 .tour-controls {gap:18px;margin-top:14px}
 .tour-controls span {color:var(--muted);font-weight:650;margin-right:auto;font-size:.9rem;white-space:nowrap}
-.tour-controls .button {min-height:44px;padding:10px 16px}
+.tour-controls .button {padding:10px 16px}
 .tour-controls .text-button {min-height:44px}
 .tour+.handoff,.tour+.quick-section,.tour+.filters,.family .tour+section,.tour+.insights .ins-panel {outline:2px solid var(--accent);outline-offset:5px;border-radius:12px}
 .family .tour+section {border-bottom:none;padding-block:10px 14px}

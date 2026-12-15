@@ -68,6 +68,17 @@ function parseOrigin(publicOrigin?: string) {
   return origin
 }
 
+function pushSubject(origin?: string) {
+  const subject = process.env.VAPID_SUBJECT
+  if (!subject) return origin
+  const url = URL.parse(subject)
+  if (url && !/\s/.test(subject) && !url.username && !url.password) {
+    if (/^https:\/\/[^/]/i.test(subject) && url.hostname) return subject
+    if (url.protocol === 'mailto:' && /^[^@/]+@[^@/]+$/.test(url.pathname)) return subject
+  }
+  throw new Error('VAPID_SUBJECT must be a mailto: address or an HTTPS contact URL.')
+}
+
 type Options = { dataDir: string, publicOrigin?: string, pushTransport?: PushTransport }
 export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
   if (resolve(dataDir) === root || resolve(dataDir).startsWith(root + sep)) {
@@ -79,7 +90,7 @@ export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
   const sessionName = secure ? '__Secure-obb' : 'obb-local'
   const sessionCookie = (value: string) =>
     `${sessionName}=${value}; Path=${sessionPath}; HttpOnly; SameSite=Strict; Max-Age=${value ? sessionSeconds : 0}${secure ? '; Secure' : ''}`
-  const store = openStore(dataDir, process.env.VAPID_SUBJECT || origin, pushTransport)
+  const store = openStore(dataDir, pushSubject(origin), pushTransport)
   const streams = new Map<ServerResponse, string>()
   let revision = store.revision()
 

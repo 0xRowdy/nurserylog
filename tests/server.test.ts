@@ -535,3 +535,59 @@ test('newborn mode alerts every subscribed caregiver once, including the logging
   await store.push.reminders(now+182*minute)
   assert.equal(sent.length,5)
 })
+
+test('deleting a feed restores the countdown of a feed logged before newborn mode', async t => {
+  const {api, state, pair} = await app(t)
+  const owner = await pair()
+  const first = {id:randomUUID(), kind:'feed', method:'bottle', amountMl:60, start:start-15*60_000}
+  await api('entries',owner,'POST',first)
+  await api('newborn',owner,'PUT',{enabled:true})
+  const original = (await state(owner)).newborn
+  const latest = {...first,id:randomUUID(),start,nextFeed:{from:'end',minutes:30}}
+  await api('entries',owner,'POST',latest)
+  assert.deepEqual((await state(owner)).newborn,{enabled:true,...latest.nextFeed})
+  await api('entries/'+latest.id,owner,'DELETE',{version:1})
+  assert.deepEqual((await state(owner)).newborn,original)
+  await api('entries',owner,'POST',first)
+  assert.equal((await state(owner)).entries.length,1)
+})
+
+test('matching start times use the same latest feed for the journal, Home Assistant and reminders', async t => {
+  const dir = mkdtempSync(join(tmpdir(),'obb-ties-'))
+  let sent = 0
+  const store = openStore(dir,'https://family.example',async () => {sent++; return 201})
+  t.after(() => {store.close();rmSync(dir,{recursive:true,force:true})})
+  const session = hash(store.setup({...setupInput,code:readFileSync(join(dir,'setup-code'),'utf8')}))
+  const owner = store.authenticate(session)!
+  store.push.subscribe(session,{subscription:pushClient().subscription,preferences:{...preferences,feed:30}})
+  const now = Date.now()
+  const minute = 60_000
+  const feed = {kind:'feed',method:'bottle',amountMl:60,start:now-10*minute}
+  for (const ago of [6,2]) store.save(owner,{...feed,id:randomUUID(),end:now-ago*minute},false)
+  assert.equal(store.state(owner).entries[0].end,now-2*minute)
+  assert.equal(store.lastCare('feed')?.end,now-2*minute)
+  await store.push.reminders(now+24*minute)
+  assert.equal(sent,0)
+  await store.push.reminders(now+28*minute)
+  assert.equal(sent,1)
+})
+
+test('invalid Web Push contact settings fail before the server creates any journal files', t => {
+  const dataDir = mkdtempSync(join(tmpdir(),'obb-vapid-'))
+  const original = process.env.VAPID_SUBJECT
+  t.after(() => {
+    if (original === undefined) delete process.env.VAPID_SUBJECT
+    else process.env.VAPID_SUBJECT = original
+    rmSync(dataDir,{recursive:true,force:true})
+  })
+  for (const bad of ['parent@example.com','mailto:','mailto:parent','http://example.com','https://user:pass@example.com']) {
+    process.env.VAPID_SUBJECT = bad
+    assert.throws(() => createApp({dataDir}),/VAPID_SUBJECT/)
+    assert.equal(existsSync(join(dataDir,'openbabybuddy.sqlite')),false)
+  }
+  for (const valid of ['mailto:parent+alerts@example.com','https://example.com/contact','']) {
+    process.env.VAPID_SUBJECT = valid
+    const server = createApp({dataDir,publicOrigin:'https://family.example'})
+    server.close()
+  }
+})

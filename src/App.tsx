@@ -2,7 +2,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { BarChart3, BookOpen, Check, CloudOff, FileText, House, Moon, Plus, RefreshCw, Ruler, Sun, UsersRound } from 'lucide-react'
 import { kinds, type Baby, type Entry, type Kind, type State } from '../shared/types.ts'
 import { readPairing, type Pairing } from '../shared/pairing.ts'
-import { api, message, RequestError } from './api.ts'
+import { api, message, RequestError, watchSession } from './api.ts'
 import { demoState } from './demo.ts'
 import { rememberTour, Tour, TourInvite } from './Tour.tsx'
 import Welcome from './Welcome.tsx'
@@ -91,9 +91,7 @@ export default function App() {
     } catch (e) {
       if (generation.current !== at) return
       setConnected(false)
-      if (e instanceof RequestError && e.status === 401) {
-        clear(); setSetup(false); setPhase('welcome')
-      } else setError(message(e))
+      setError(message(e))
     }
   }, [])
 
@@ -145,6 +143,9 @@ export default function App() {
 
   useEffect(() => {
     if (phase !== 'live') return
+    const stopWatching = watchSession(() => {
+      clear(); setSetup(false); setPhase('welcome')
+    })
     const stream = new EventSource('/api/obb/stream')
     stream.onmessage = e => {
       if (Number(e.data) !== revision.current) void refresh()
@@ -163,7 +164,7 @@ export default function App() {
       if (stream.readyState !== EventSource.OPEN || !navigator.onLine) resume()
     }, 20_000)
     return () => {
-      stream.close(); clearInterval(fallback)
+      stopWatching(); stream.close(); clearInterval(fallback)
       window.removeEventListener('offline', offline); window.removeEventListener('online', resume)
       window.removeEventListener('pageshow', resume); document.removeEventListener('visibilitychange', resume)
     }

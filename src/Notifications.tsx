@@ -44,7 +44,11 @@ export default function Notifications({ newborn }: { newborn: boolean }) {
       setSettings(data)
       setPrefs(data.preferences ?? defaults)
       if (!supported || needsInstall) return
-      const registration = await navigator.serviceWorker.getRegistration()
+      // First launch can race worker activation. A failed install never resolves ready.
+      const registration = await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise<undefined>(resolve => setTimeout(resolve, 5000))
+      ])
       if (!registration?.active || !registration.pushManager) {
         setError('The app is still getting ready. Reload the page and try again.')
         return
@@ -117,7 +121,9 @@ export default function Notifications({ newborn }: { newborn: boolean }) {
             </label>)}</div>
           <small>Delivery can be delayed. Use a separate alarm for time-sensitive care.</small>
         </fieldset>
-        {!selected && <p>Choose at least one alert to {connected ? 'save changes' : 'turn on notifications'}.</p>}
+        {!selected && <p>{connected && settings.preferences && !settings.preferences.updates && !settings.preferences.feed && !settings.preferences.diaper
+          ? 'Newborn mode is off. This device won’t get alerts until you choose one or newborn mode is on again.'
+          : 'Choose at least one alert to ' + (connected ? 'save changes.' : 'turn on notifications.')}</p>}
         <button className="button" disabled={busy || !selected} onClick={() => change('save')}>
           {connected ? <Check size={19}/> : <Bell size={19}/>}
           {pending === 'save' ? 'Saving…' : connected ? 'Save changes' : settings.preferences ? 'Reconnect notifications' : 'Turn on notifications'}
