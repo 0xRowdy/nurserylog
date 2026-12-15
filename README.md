@@ -63,6 +63,8 @@ See the [server reference](server/API.md) for the data directory, endpoint contr
 
 ## Develop and verify
 
+GitHub Actions runs the production build, backend tests, mobile Chromium and WebKit tests, and a Home Assistant integration test on pull requests to `main` and pushes to `main`. The checks use disposable test journals and require no family credentials.
+
 Run `npm start` for the backend and `npm run dev` in a separate terminal for the development frontend. Use a temporary `DATA_DIR` for development. Keep `PUBLIC_ORIGIN` unset for local HTTP development.
 
 ```sh
