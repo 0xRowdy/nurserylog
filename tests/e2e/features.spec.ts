@@ -1,6 +1,6 @@
 import { createECDH, randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { unzipSync } from 'fflate'
+import { unzipSync, zipSync } from 'fflate'
 import type { Page } from '@playwright/test'
 import { test, expect } from './fixture.ts'
 
@@ -383,4 +383,147 @@ test('clearing an existing bottle end time leaves it editable with newborn mode 
   await button(page,'Save changes').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   expect((await (await page.request.get('/api/obb/state')).json()).entries[0].end).toBe(entry.end)
+})
+
+test('Family imports CSV and ZIP exports with preview, duplicate skipping and responsive layout', async ({page,familyServer}) => {
+  await setup(page,familyServer)
+  await button(page,'Dismiss tour invitation').click()
+  await button(page,'Family').click()
+  await button(page,'Import from another app').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('heading',{name:'Import data'})).toBeVisible()
+
+  // Upload a Huckleberry CSV export
+  const huckleberry = [
+    'Type,Start,End,Duration,Start Condition,Start Location,End Condition,Notes',
+    'Sleep,2025-06-22 09:00,2025-06-22 10:15,01:15,,Crib,,Morning nap',
+    'Feed,2025-06-22 08:00,2025-06-22 08:00,,Formula,Bottle,120ml,Hungry',
+    'Diaper,2025-06-22 10:30,,Yellow,,,Both,Heavy',
+  ].join('\n')
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: 'huckleberry.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(huckleberry, 'utf8'),
+  })
+  await expect(dialog).toContainText('3 entries ready to import')
+  await expect(dialog).toContainText('Detected: Huckleberry')
+  await checkLayout(page, 'import-preview')
+  await button(page, 'Import 3 entries').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.getByRole('status')).toContainText('Imported 3 entries')
+
+  // Verify entries appear in Journal
+  await button(page, 'Journal').click()
+  await expect(page.getByText('Morning nap')).toBeVisible()
+  await expect(page.getByText('120 ml')).toBeVisible()
+
+  // Re-upload the same file -> all 3 detected as already in journal
+  await button(page, 'Family').click()
+  await button(page, 'Import from another app').click()
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: 'huckleberry.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(huckleberry, 'utf8'),
+  })
+  await expect(dialog).toContainText('0 entries ready to import')
+  await expect(dialog).toContainText('3 already in journal')
+  await expect(button(page, 'Import 0 entries')).toBeDisabled()
+
+  // Upload a Baby Tracker (Nighp) ZIP export containing separate category CSVs
+  const zip = zipSync({
+    'Robin_sleep.csv': new TextEncoder().encode('Baby,Time,Duration(minutes),Note\nRobin,6/23/2025 1:00 PM,45,Stroller nap'),
+    'Robin_diaper.csv': new TextEncoder().encode('Baby,Time,Status,Note\nRobin,6/23/2025 2:00 PM,Wet,Quick change'),
+  })
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: 'baby_tracker_export.zip',
+    mimeType: 'application/zip',
+    buffer: Buffer.from(zip),
+  })
+  await expect(dialog).toContainText('2 entries ready to import')
+  await expect(dialog).toContainText('Detected: Baby Tracker (Nighp)')
+  await page.setViewportSize({ width: 320, height: 650 })
+  await checkLayout(page, 'import-mobile')
+  await button(page, 'Import 2 entries').click()
+  await expect(dialog).toHaveCount(0)
+
+  const state = await (await page.request.get('/api/obb/state')).json()
+  expect(state.entries).toHaveLength(5)
+})
+
+test('Import handles column mapping without closing, multi-child selection, bad ZIPs and server errors', async ({page,familyServer}) => {
+  await setup(page,familyServer)
+  await button(page,'Dismiss tour invitation').click()
+  await button(page,'Family').click()
+  await button(page,'Import from another app').click()
+  const dialog = page.getByRole('dialog')
+
+  // Bad ZIP shows a clear error alert
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: 'corrupt_export_with_very_long_filename_0123456789abcdef0123456789abcdef.zip',
+    mimeType: 'application/zip',
+    buffer: Buffer.from('not a zip', 'utf8'),
+  })
+  await expect(dialog.getByRole('alert')).toContainText('Could not unzip')
+
+  // Custom CSV headers open Column mapping automatically and keep it open while editing dropdowns
+  const customCsv = [
+    'EventKind,WhenStarted,MinutesSpent,Memo',
+    'Sleep,2025-06-24 09:00,45,Mapped nap',
+  ].join('\n')
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: 'cubtale_custom_export_with_very_long_filename_0123456789abcdef.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(customCsv, 'utf8'),
+  })
+  const mappingDetails = dialog.locator('details.import-mapping')
+  await expect(mappingDetails).toHaveAttribute('open', '')
+  await mappingDetails.getByLabel('Activity / type').selectOption('EventKind')
+  await mappingDetails.getByLabel('Start time').selectOption('WhenStarted')
+  await mappingDetails.getByLabel('Duration').selectOption('MinutesSpent')
+  await mappingDetails.getByLabel('Notes').selectOption('Memo')
+  // Panel must remain open after mapping produces valid rows!
+  await expect(mappingDetails).toHaveAttribute('open', '')
+  await expect(dialog).toContainText('1 entry ready to import')
+  await page.setViewportSize({ width: 320, height: 650 })
+  await checkLayout(page, 'import-mapping-mobile')
+
+  // Simulate a server error on import and verify the alert is rendered inside the action bar and retry succeeds
+  await page.evaluate(() => {
+    const send = window.fetch
+    let failOnce = true
+    window.fetch = async (...args) => {
+      if (failOnce && String(args[0]).endsWith('/api/obb/entries/import')) {
+        failOnce = false
+        return new Response(JSON.stringify({ error: 'Temporary server error.' }), { status: 500, headers: { 'Content-Type': 'application/json' } })
+      }
+      return send(...args)
+    }
+  })
+  await button(page, 'Import 1 entry').click()
+  await expect(dialog.locator('.sheet-actions [role="alert"]')).toContainText('Temporary server error.')
+  await button(page, 'Import 1 entry').click()
+  await expect(dialog).toHaveCount(0)
+
+  // Multi-child export requires selecting a child before importing
+  await button(page, 'Import from another app').click()
+  const multiChild = [
+    'child,time,wet,solid,color,amount,notes',
+    'Robin,2025-06-25T09:00:00Z,True,False,,,Robin diaper',
+    'Alex,2025-06-25T10:00:00Z,False,True,,,Alex diaper',
+  ].join('\n')
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: 'changes.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(multiChild, 'utf8'),
+  })
+  await expect(dialog).toContainText('Multiple children found')
+  await expect(button(page, 'Import 2 entries')).toBeDisabled()
+  await dialog.getByLabel(/Multiple children found/).selectOption('Robin')
+  await expect(dialog).toContainText('1 entry ready to import')
+  await button(page, 'Import 1 entry').click()
+  await expect(dialog).toHaveCount(0)
+
+  const state = await (await page.request.get('/api/obb/state')).json()
+  expect(state.entries).toHaveLength(2)
+  expect(state.entries.some((e: { note?: string }) => e.note === 'Alex diaper')).toBe(false)
 })

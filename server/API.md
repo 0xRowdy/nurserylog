@@ -39,6 +39,7 @@ All relative paths below start with `/api/obb/`. The public status and native in
 | PUT `baby` | Owner only. Replaces the `Baby` profile |
 | PUT `newborn` | Any paired caregiver. Set `{enabled:boolean}` for the family without changing the saved interval or logging a feed |
 | POST `entries` | `EntryInput` with a client-generated UUID. A matching retry returns the existing ID and version. Only one timer per kind can run |
+| POST `entries/import` | `{entries: EntryInput[]}` (up to 5,000 historical entries and 8 MB UTF-8 JSON per batch, no running timers or photos). Validates atomically, skips duplicates by ID or structured content fingerprint, preserves newborn mode, and returns `{imported, skipped}` |
 | PUT `entries/:id` | Full `EntryInput` plus current `version`. Omit `photo` to keep the existing image, use null to remove it, or pass a JPEG data URL of up to 3 MiB decoded |
 | DELETE `entries/:id` | `{version}`. A tombstone prevents delayed retries from recreating the record |
 | GET `entries/:id/photo` | Returns the authenticated JPEG with no-store caching |

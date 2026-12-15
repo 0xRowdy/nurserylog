@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { BarChart3, BookOpen, Check, CloudOff, FileText, House, Moon, Plus, RefreshCw, Ruler, Sun, UsersRound } from 'lucide-react'
-import { kinds, type Baby, type Entry, type Kind, type State } from '../shared/types.ts'
+import { kinds, type Baby, type Entry, type EntryInput, type Kind, type State } from '../shared/types.ts'
+import { entryFingerprint } from '../shared/import.ts'
 import { readPairing, type Pairing } from '../shared/pairing.ts'
 import { api, message, RequestError, watchSession } from './api.ts'
 import { demoState } from './demo.ts'
@@ -40,6 +41,25 @@ function useTheme() {
   return <button className="icon-btn theme-btn" aria-label={dark ? 'Use light mode' : 'Use night mode'} onClick={() => {
     localStorage.setItem('appearance', dark ? 'light' : 'dark'); setDark(!dark)
   }}>{dark ? <Sun size={20}/> : <Moon size={20}/>}</button>
+}
+
+const utf8 = new TextEncoder()
+function batchEntries(entries: EntryInput[], maxCount = 2000, maxBytes = 6_000_000): EntryInput[][] {
+  const batches: EntryInput[][] = []
+  let current: EntryInput[] = []
+  let bytes = 16
+  for (const entry of entries) {
+    const size = utf8.encode(JSON.stringify(entry)).byteLength + 1
+    if (current.length && (current.length >= maxCount || bytes + size > maxBytes)) {
+      batches.push(current)
+      current = []
+      bytes = 16
+    }
+    current.push(entry)
+    bytes += size
+  }
+  if (current.length) batches.push(current)
+  return batches
 }
 
 type Phase = 'boot' | 'welcome' | 'live' | 'demo'
@@ -172,15 +192,15 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(''), 2700)
+    const timer = setTimeout(() => setToast(''), toast.length > 50 ? 6000 : 2700)
     return () => clearTimeout(timer)
   }, [toast])
 
   if (phase === 'boot') return <main className="loading"><img src="/icon.svg" width={72} alt=""/>
     <h1>OpenBabyBuddy</h1>{error ? <><p role="alert">{error}</p><button className="button" onClick={boot}>Retry connection</button></> : <p role="status">Connecting…</p>}</main>
-  if (phase === 'welcome' || !state) return <Welcome setup={setup} initialPairing={pairing} onDemo={startDemo} onConnected={async () => {
+  if (phase === 'welcome' || !state) return <><Welcome setup={setup} initialPairing={pairing} onDemo={startDemo} onConnected={async () => {
     setPairing(undefined); const next = await api<State>('state'); setSnapshot(next); setPhase('live')
-  }}/>
+  }}/>{toast && <div role="status" className="toast"><Check size={17}/>{toast}</div>}</>
 
   function startTour() {
     if (!demo) rememberTour(state!.me.id)
@@ -224,6 +244,50 @@ export default function App() {
     else {await api('newborn', 'PUT', {enabled}); await refresh()}
     setToast(enabled ? 'Newborn mode is on' : 'Newborn mode is off')
   }
+  const onImport = async (incoming: EntryInput[]) => {
+    let imported = 0
+    let skipped = 0
+    if (demo) {
+      const seen = new Set(state.entries.map(entryFingerprint))
+      const added: Entry[] = []
+      for (const item of incoming) {
+        const fp = entryFingerprint(item)
+        if (seen.has(fp)) { skipped++; continue }
+        seen.add(fp)
+        added.push({ ...item, author: state.me.id, updatedBy: state.me.id, version: 1, hasPhoto: false })
+        imported++
+      }
+      const entries = [...state.entries, ...added].sort((a, b) => b.start - a.start)
+      setState({ ...state, entries })
+    } else {
+      const batches = batchEntries(incoming)
+      try {
+        for (const batch of batches) {
+          const res = await api<{ imported: number, skipped: number }>('entries/import', 'POST', { entries: batch })
+          imported += res.imported
+          skipped += res.skipped
+        }
+      } catch (e) {
+        if (e instanceof RequestError && e.status === 401) {
+          if (imported > 0) {
+            setToast(`Session expired after saving ${imported} of ${incoming.length} entries. Sign in again to import the rest.`)
+          }
+          throw e
+        }
+        if (imported > 0) {
+          await refresh()
+          throw new Error(`Saved ${imported} of ${incoming.length} entries before an error occurred (${message(e)}). Retry to import the rest — saved entries will be skipped automatically.`)
+        }
+        throw e
+      }
+      await refresh()
+    }
+    setNow(Date.now())
+    setToast(imported
+      ? `Imported ${imported} ${imported === 1 ? 'entry' : 'entries'}${skipped ? ` · ${skipped} duplicate${skipped === 1 ? '' : 's'} skipped` : ''}`
+      : 'All entries were already in your journal')
+    return { imported, skipped }
+  }
   const onLogout = async () => {
     if (!demo) await api('logout', 'POST')
     clear(); await boot()
@@ -258,7 +322,7 @@ export default function App() {
       {page === 'today' ? <Today {...shared} setupAlerts={needsAlerts ? openNotifications : undefined} invite={invite} handoffGuide={tour === 0 && guide} quickGuide={tour === 1 && guide} journal={() => go('journal')} trends={() => go('trends')}/> :
         page === 'journal' ? <Journal {...shared} guide={guide}/> :
         page === 'family' ? <Family guide={guide} startTour={startTour} state={state} now={now} demo={demo} report={() => go('report')}
-          onProfile={onProfile} onNewborn={onNewborn} onNotifications={openNotifications} onLogout={onLogout} onRefresh={refresh}/> :
+          onProfile={onProfile} onNewborn={onNewborn} onImport={onImport} onNotifications={openNotifications} onLogout={onLogout} onRefresh={refresh}/> :
         <>{guide}<Insights {...shared} view={page}/></>}
     </main>
     <nav aria-label="Mobile navigation" className="mobile-nav">
