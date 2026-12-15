@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { randomUUID } from 'node:crypto'
+import { createDecipheriv, createECDH, hkdfSync, randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
 import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -8,16 +8,17 @@ import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import type { State } from '../shared/types.ts'
+import type { PushTransport } from '../server/push.ts'
 import { createApp } from '../server/index.ts'
-import { openStore } from '../server/store.ts'
+import { hash, openStore } from '../server/store.ts'
 
 const baby = { name: 'Sam', birthDate: '2025-06-20', units: 'metric' }
 const start = Date.now() - 60_000
 const setupInput = { name: 'Lee', baby }
 
-async function app(t: TestContext, publicOrigin?: string) {
+async function app(t: TestContext, publicOrigin?: string, pushTransport?: PushTransport) {
   const dataDir = mkdtempSync(join(tmpdir(), 'obb-tests-'))
-  const server = createApp({ dataDir, publicOrigin })
+  const server = createApp({ dataDir, publicOrigin, pushTransport })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(async () => {
@@ -283,4 +284,310 @@ test('bad pairing attempts are rate limited without exposing journal data', asyn
   for (let i = 0; i < 20; ++i) assert.equal((await request('join', '', 'POST', { code: 'x' })).status, 403)
   assert.equal((await request('join', '', 'POST', { code: 'x' })).status, 429)
   assert.deepEqual(await api('status'), { setup: true })
+})
+
+test('Home Assistant uses a separate owner token limited to care timestamps, timers and quick logging', async t => {
+  const {url, pair, api, request, state} = await app(t)
+  const owner = await pair()
+  const other = await pair((await api('invites', owner, 'POST', {device:false})).code, 'Casey')
+  for (const method of ['GET','POST','DELETE']) {
+    assert.equal((await request('home-assistant', other, method)).status, 403)
+  }
+  const {token} = await api('home-assistant', owner, 'POST')
+  const home = (key: string, action?: string) => fetch(url + '/api/home-assistant', {
+    method:action ? 'POST' : 'GET',
+    headers:{Authorization:'Bearer ' + key, 'Content-Type':'application/json'},
+    body: action ? JSON.stringify({action}) : undefined
+  })
+  assert.deepEqual(await api('home-assistant', owner), {active:true, lastContact:null})
+  assert.equal((await home((await api('shortcut-token', owner, 'POST')).token)).status, 401)
+  assert.equal((await request('shortcut','','POST',{action:'status'},{Authorization:'Bearer ' + token})).status, 401)
+  assert.deepEqual(await (await home(token)).json(), {feed:null, diaper:null, sleep:null, pump:null})
+  assert.ok((await api('home-assistant', owner)).lastContact)
+  for (const action of ['note','weight','visit','status']) assert.equal((await home(token,action)).status, 400)
+  await api('entries', other, 'POST', {id:randomUUID(),start,kind:'diaper',diaper:'wet',note:'Private'})
+  assert.equal((await home(token,'sleep')).status, 200)
+  assert.equal((await home(token,'sleep')).status, 409)
+  const {entries, me} = await state(owner)
+  assert.equal(entries[0].author, me.id)
+  assert.deepEqual(await (await home(token)).json(), {
+    feed:null, diaper:{start,end:null,running:false}, sleep:{start:entries[0].start,end:null,running:true}, pump:null
+  })
+  assert.equal((await home(token,'wake')).status, 200)
+  assert.ok((await (await home(token)).json()).sleep.end)
+  const replacement = await api('home-assistant', owner, 'POST')
+  assert.equal((await home(token)).status, 401)
+  await api('home-assistant', owner, 'DELETE')
+  assert.equal((await home(replacement.token)).status, 401)
+})
+
+function pushClient() {
+  const client = createECDH('prime256v1')
+  const key = client.generateKeys()
+  const auth = randomBytes(16)
+  const subscription = {endpoint:'https://fcm.googleapis.com/fcm/send/' + randomUUID(),
+    keys:{p256dh:key.toString('base64url'), auth:auth.toString('base64url')}}
+  // Decrypt like a receiving browser (RFC 8291), independently of the sender.
+  function decrypt(options: RequestInit) {
+    const body = Buffer.from(options.body as Uint8Array)
+    const sender = body.subarray(21, 86)
+    const secret = client.computeSecret(sender)
+    const info = Buffer.concat([Buffer.from('WebPush: info\0'),key,sender])
+    const material = hkdfSync('sha256', secret, auth, info, 32)
+    const derive = (name: string, size: number) => Buffer.from(hkdfSync('sha256', Buffer.from(material), body.subarray(0,16), 'Content-Encoding: ' + name + '\0', size))
+    const decipher = createDecipheriv('aes-128-gcm', derive('aes128gcm',16), derive('nonce',12))
+    decipher.setAuthTag(body.subarray(-16))
+    const plain = Buffer.concat([decipher.update(body.subarray(86,-16)), decipher.final()])
+    return JSON.parse(plain.toString().replace(/\x02\x00*$/, ''))
+  }
+  return {subscription, decrypt}
+}
+
+const preferences = {updates:true, feed:0, diaper:0}
+
+test('Web Push encrypts minimal updates, excludes the author’s devices and removes stale endpoints', async t => {
+  const sent: {to:string, options:RequestInit}[] = []
+  let status = 201
+  const {pair, api, request, state, dataDir} = await app(t,'https://family.example', async (to, options) => {
+    sent.push({to, options})
+    return status
+  })
+  const owner = await pair()
+  const second = await pair((await api('invites', owner, 'POST', {device:true})).code)
+  const other = await pair((await api('invites', owner, 'POST', {device:false})).code, 'Alex')
+  const client = pushClient()
+  const subscribe = (cookie: string, device = pushClient()) => api('push',cookie,'PUT',{preferences, subscription:device.subscription})
+  assert.equal((await request('push')).status, 401)
+  assert.equal((await api('push', other)).preferences, null)
+  const settings = await subscribe(other,client)
+  assert.deepEqual(settings.preferences, preferences)
+  assert.equal((await subscribe(owner)).publicKey, settings.publicKey)
+  await subscribe(second)
+  await api('push/test', other, 'POST')
+  assert.deepEqual(client.decrypt(sent[0].options), {event:'test'})
+  const record = {kind:'note',id:randomUUID(),start,note:'Private details'}
+  await api('entries',owner,'POST',record)
+  await api('entries',owner,'POST',record)
+  await api('entries/' + record.id,owner,'PUT',{...record,version:1,note:'Edited'})
+  await api('entries/' + record.id,second,'DELETE',{version:2})
+  await t.waitFor(() => assert.ok(sent.length >= 4))
+  for (const {to, options} of sent.slice(1)) {
+    assert.equal(to, client.subscription.endpoint)
+    assert.equal(options.redirect, 'error')
+    const headers = new Headers(options.headers)
+    assert.equal(headers.get('topic'), null)
+    assert.equal(headers.get('content-encoding'), 'aes128gcm')
+    assert.ok(headers.get('authorization')?.endsWith('k=' + settings.publicKey))
+    assert.deepEqual(client.decrypt(options), {event:'update'})
+  }
+  await api('push', other, 'DELETE')
+  assert.equal((await request('push/test',other,'POST')).status, 404)
+  await subscribe(other,client)
+  status = 410
+  assert.equal((await request('push/test',other,'POST')).status, 502)
+  assert.equal((await api('push',other)).preferences, null)
+  assert.equal(sent.length,5)
+  await subscribe(other,client)
+  await api('members/' + (await state(other)).me.id,owner,'DELETE')
+  await api('logout',second,'POST')
+  const db = new DatabaseSync(join(dataDir,'openbabybuddy.sqlite'))
+  try { assert.equal(db.prepare('SELECT COUNT(*) AS n FROM push_devices').get()?.n,1) }
+  finally { db.close() }
+})
+
+test('push rejects untrusted endpoints, invalid keys and invalid reminder settings', async t => {
+  const {request, pair} = await app(t)
+  const owner = await pair()
+  const {subscription} = pushClient()
+  for (const endpoint of ['https://127.0.0.1/admin','http://fcm.googleapis.com/send','https://fcm.googleapis.com.example/send',
+    'https://user@web.push.apple.com/send','https://updates.push.services.mozilla.com:8080/send','data:text/plain,hello']) {
+    assert.equal((await request('push',owner,'PUT',{subscription:{...subscription,endpoint},preferences})).status,400)
+  }
+  for (const changes of [{updates:false}, {feed:-1}, {diaper:50}, {updates:'yes'}]) {
+    assert.equal((await request('push',owner,'PUT',{subscription,preferences:{...preferences,...changes}})).status,400)
+  }
+  assert.equal((await request('push',owner,'PUT',{subscription:{...subscription,keys:{...subscription.keys,p256dh:'A'.repeat(87)}},preferences})).status,400)
+})
+
+test('reminders follow finished care, survive restarts and never repeat an interval', async t => {
+  const dir = mkdtempSync(join(tmpdir(),'obb-reminders-'))
+  const sent: RequestInit[] = []
+  const client = pushClient()
+  const open = () => openStore(dir,'https://family.example', async (_, options) => { sent.push(options); return 201 })
+  let store = open()
+  t.after(() => {store.close();rmSync(dir,{recursive:true,force:true})})
+  const session = hash(store.setup({...setupInput, code:readFileSync(join(dir,'setup-code'),'utf8')}))
+  const owner = store.authenticate(session)!
+  const key = store.push.settings(session).publicKey
+  store.push.subscribe(session,{subscription:client.subscription, preferences:{updates:false,feed:30,diaper:60}})
+  const minute = 60_000
+  const now = Date.now()
+  const nursing = {id:randomUUID(),kind:'feed',method:'nursing',side:'left',start:now-35*minute}
+  store.save(owner,{...nursing,running:true},false)
+  store.save(owner,{id:randomUUID(),kind:'diaper',diaper:'wet',start:now},false)
+  store.push.reminders(now)
+  store.save(owner,{...nursing,version:1,end:now},true)
+  store.push.reminders(now+29*minute)
+  store.push.reminders(now+30*minute)
+  store.push.reminders(now+30*minute)
+  await t.waitFor(() => assert.ok(sent.length >= 1))
+  assert.deepEqual(client.decrypt(sent[0]), {event:'feed'})
+  store.close()
+  store = open()
+  assert.equal(store.push.settings(session).publicKey,key)
+  store.push.reminders(now+31*minute)
+  store.push.reminders(now+60*minute)
+  await t.waitFor(() => assert.ok(sent.length >= 2))
+  assert.deepEqual(client.decrypt(sent[1]), {event:'diaper'})
+  store.push.reminders(now+61*minute)
+  store.push.reminders(now+366*86400_000)
+  assert.equal(store.push.settings(session).preferences,null)
+  assert.equal(sent.length,2)
+})
+
+test('newborn mode is shared, validated, and preserved across older entries, edits and shortcut feeds', async t => {
+  const {request, api, state, pair} = await app(t)
+  const owner = await pair()
+  const other = await pair((await api('invites',owner,'POST',{device:false})).code,'Alex')
+  const defaults = {enabled:false, from:'start', minutes:120}
+  assert.deepEqual((await state(other)).newborn,defaults)
+  assert.equal((await request('newborn','','PUT',{enabled:true})).status,401)
+  assert.equal((await request('newborn',other,'PUT',{enabled:'true'})).status,400)
+  const feed = {id:randomUUID(), kind:'feed', method:'bottle', start, amountMl:60}
+  for (const nextFeed of [{from:'later',minutes:120}, ...[0,-1,1441,1.5,'120',null].map(minutes=>({from:'start',minutes}))]) {
+    assert.equal((await request('entries',owner,'POST',{...feed,newbornEnabled:true,nextFeed})).status,400)
+  }
+  assert.equal((await request('entries',other,'POST',{...feed,kind:'diaper',diaper:'wet',newbornEnabled:true})).status,400)
+  assert.deepEqual((await state(owner)).newborn,defaults)
+  const plan = {from:'end', minutes:137}
+  const first = {...feed,newbornEnabled:true,nextFeed:plan}
+  await api('entries',other,'POST',first)
+  assert.deepEqual((await state(owner)).newborn,{enabled:true,...plan})
+  const earlier = {...feed,id:randomUUID(),start:start-180000,nextFeed:{from:'start',minutes:60}}
+  await api('entries',owner,'POST',earlier)
+  assert.deepEqual((await state(other)).newborn,{enabled:true,...plan})
+  await api('entries/'+feed.id,owner,'PUT',{...feed,version:1,note:'Updated with a previous app version'})
+  assert.deepEqual((await state(other)).entries[0].nextFeed,plan)
+  assert.equal((await request('entries/'+feed.id,other,'PUT',{...first,version:1,newbornEnabled:false})).status,409)
+  assert.equal((await state(owner)).newborn.enabled,true)
+  const {token} = await api('shortcut-token',owner,'POST')
+  assert.equal((await request('shortcut','','POST',{action:'bottle',amountMl:30},{Authorization:'Bearer '+token})).status,200)
+  const latest = (await state(other)).entries[0]
+  assert.deepEqual(latest.nextFeed,plan)
+  await api('entries/'+latest.id,other,'DELETE',{version:latest.version})
+  await api('entries/'+feed.id,owner,'DELETE',{version:2})
+  assert.deepEqual((await state(other)).newborn,{enabled:true,...earlier.nextFeed})
+  await api('newborn',other,'PUT',{enabled:false})
+  assert.deepEqual((await state(owner)).newborn,{enabled:false,...earlier.nextFeed})
+})
+
+test('newborn mode alerts every subscribed caregiver once, including the logging phone, across restart', async t => {
+  const dir = mkdtempSync(join(tmpdir(),'obb-newborn-'))
+  const phones = [pushClient(),pushClient(),pushClient()]
+  const sent: {device:number,event:string}[] = []
+  const open = () => openStore(dir,'https://family.example',async (to,options) => {
+    const device = phones.findIndex(p => p.subscription.endpoint===to)
+    const payload = phones[device].decrypt(options)
+    sent.push({device,...payload})
+    return 201
+  })
+  let store = open()
+  t.after(() => {store.close();rmSync(dir,{recursive:true,force:true})})
+  const session = hash(store.setup({...setupInput,code:readFileSync(join(dir,'setup-code'),'utf8')}))
+  const owner = store.authenticate(session)!
+  const other = hash(store.join({code:store.invite(null).code,name:'Other'}))
+  const tablet = hash(store.join({code:store.invite(owner.id).code}))
+  store.push.subscribe(session,{subscription:phones[0].subscription,preferences})
+  store.push.subscribe(other,{subscription:phones[1].subscription,preferences:{updates:false,feed:30,diaper:60}})
+  store.setNewbornEnabled(true)
+  store.push.subscribe(tablet,{subscription:phones[2].subscription,preferences:{updates:false,feed:0,diaper:0}})
+  const minute = 60_000
+  const now = Date.now()
+  const nursing = {id:randomUUID(),kind:'feed',method:'nursing',side:'left',start:now}
+  store.save(owner,{...nursing,running:true},false)
+  store.save(owner,{id:randomUUID(),kind:'diaper',diaper:'wet',start:now},false)
+  await store.push.reminders(now+30*minute)
+  await store.push.reminders(now+60*minute)
+  assert.equal(sent.length,1)
+  assert.deepEqual(sent.shift(),{device:1,event:'diaper'})
+  await store.push.reminders(now+120*minute-1)
+  assert.equal(sent.length,0)
+  await store.push.reminders(now+120*minute)
+  await store.push.reminders(now+120*minute)
+  assert.equal(sent.length,3)
+  const expected = [0,1,2].map(device=>({device,event:'feed'}))
+  assert.deepEqual(sent.sort((a,b)=>a.device-b.device),expected)
+  store.close()
+  store = open()
+  await store.push.reminders(now+121*minute)
+  const endPlan = {from:'end',minutes:145}
+  store.save(owner,{...nursing,version:1,running:true,nextFeed:endPlan},true)
+  await store.push.reminders(now+145*minute)
+  store.save(owner,{...nursing,version:2,end:now+minute},true)
+  await store.push.reminders(now+146*minute-1)
+  assert.equal(sent.length,3)
+  store.logout(tablet)
+  await store.push.reminders(now+146*minute)
+  assert.equal(sent.length,5)
+  assert.deepEqual(sent.slice(3).sort((a,b)=>a.device-b.device),expected.slice(0,2))
+  store.save(owner,{id:randomUUID(),kind:'feed',method:'bottle',amountMl:60,start:now+2*minute,nextFeed:{from:'start',minutes:180}},false)
+  store.setNewbornEnabled(false)
+  await store.push.reminders(now+182*minute)
+  assert.equal(sent.length,5)
+})
+
+test('deleting a feed restores the countdown of a feed logged before newborn mode', async t => {
+  const {api, state, pair} = await app(t)
+  const owner = await pair()
+  const first = {id:randomUUID(), kind:'feed', method:'bottle', amountMl:60, start:start-15*60_000}
+  await api('entries',owner,'POST',first)
+  await api('newborn',owner,'PUT',{enabled:true})
+  const original = (await state(owner)).newborn
+  const latest = {...first,id:randomUUID(),start,nextFeed:{from:'end',minutes:30}}
+  await api('entries',owner,'POST',latest)
+  assert.deepEqual((await state(owner)).newborn,{enabled:true,...latest.nextFeed})
+  await api('entries/'+latest.id,owner,'DELETE',{version:1})
+  assert.deepEqual((await state(owner)).newborn,original)
+  await api('entries',owner,'POST',first)
+  assert.equal((await state(owner)).entries.length,1)
+})
+
+test('matching start times use the same latest feed for the journal, Home Assistant and reminders', async t => {
+  const dir = mkdtempSync(join(tmpdir(),'obb-ties-'))
+  let sent = 0
+  const store = openStore(dir,'https://family.example',async () => {sent++; return 201})
+  t.after(() => {store.close();rmSync(dir,{recursive:true,force:true})})
+  const session = hash(store.setup({...setupInput,code:readFileSync(join(dir,'setup-code'),'utf8')}))
+  const owner = store.authenticate(session)!
+  store.push.subscribe(session,{subscription:pushClient().subscription,preferences:{...preferences,feed:30}})
+  const now = Date.now()
+  const minute = 60_000
+  const feed = {kind:'feed',method:'bottle',amountMl:60,start:now-10*minute}
+  for (const ago of [6,2]) store.save(owner,{...feed,id:randomUUID(),end:now-ago*minute},false)
+  assert.equal(store.state(owner).entries[0].end,now-2*minute)
+  assert.equal(store.lastCare('feed')?.end,now-2*minute)
+  await store.push.reminders(now+24*minute)
+  assert.equal(sent,0)
+  await store.push.reminders(now+28*minute)
+  assert.equal(sent,1)
+})
+
+test('invalid Web Push contact settings fail before the server creates any journal files', t => {
+  const dataDir = mkdtempSync(join(tmpdir(),'obb-vapid-'))
+  const original = process.env.VAPID_SUBJECT
+  t.after(() => {
+    if (original === undefined) delete process.env.VAPID_SUBJECT
+    else process.env.VAPID_SUBJECT = original
+    rmSync(dataDir,{recursive:true,force:true})
+  })
+  for (const bad of ['parent@example.com','mailto:','mailto:parent','http://example.com','https://user:pass@example.com']) {
+    process.env.VAPID_SUBJECT = bad
+    assert.throws(() => createApp({dataDir}),/VAPID_SUBJECT/)
+    assert.equal(existsSync(join(dataDir,'openbabybuddy.sqlite')),false)
+  }
+  for (const valid of ['mailto:parent+alerts@example.com','https://example.com/contact','']) {
+    process.env.VAPID_SUBJECT = valid
+    const server = createApp({dataDir,publicOrigin:'https://family.example'})
+    server.close()
+  }
 })

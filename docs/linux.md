@@ -11,7 +11,7 @@ install -d -m 700 ~/.local/opt/openbabybuddy/release ~/.local/share/openbabybudd
 install -d ~/.config/systemd/user
 cp -R dist server shared package.json LICENSE ~/.local/opt/openbabybuddy/release/
 install -d ~/.local/opt/openbabybuddy/release/node_modules
-cp -R node_modules/qr ~/.local/opt/openbabybuddy/release/node_modules/
+cp -R node_modules/qr node_modules/@block65 node_modules/uint8array-extras ~/.local/opt/openbabybuddy/release/node_modules/
 install -m 644 deploy/*.service deploy/*.timer ~/.config/systemd/user/
 ```
 
@@ -47,7 +47,7 @@ DATA_DIR="$HOME/.local/share/openbabybuddy" /usr/bin/node --env-file="$HOME/.con
 
 ## Operations
 
-The database and photos are in `~/.local/share/openbabybuddy/openbabybuddy.sqlite`. Application code and data are separate. During an upgrade, take a snapshot first, run `npm ci` and `npm run build`, replace the application files under `release` including `node_modules/qr`, and restart only `openbabybuddy.service`.
+The database and photos are in `~/.local/share/openbabybuddy/openbabybuddy.sqlite`. Application code and data are separate. During an upgrade, take a snapshot first, run `npm ci` and `npm run build`, replace the application files under `release` including all three runtime package directories listed above, and restart only `openbabybuddy.service`.
 
 ```sh
 systemctl --user status openbabybuddy.service
@@ -56,7 +56,7 @@ systemctl --user list-timers openbabybuddy-backup.timer
 journalctl --user -u openbabybuddy.service -n 30
 ```
 
-The backup timer runs daily at 03:10 server time. A successful run after setup keeps the latest seven UTC dates under `~/.local/share/openbabybuddy/backups/`. Each snapshot includes entries, photos and caregiver names, including records deleted after that snapshot. It clears sessions, invitations and shortcut credentials. An integrity check runs before each snapshot replaces an older copy. The snapshots share the server disk. Use separately protected storage if you need disk-failure recovery.
+The backup timer runs daily at 03:10 server time. A successful run after setup keeps the latest seven UTC dates under `~/.local/share/openbabybuddy/backups/`. Each snapshot includes entries, photos and caregiver names, including records deleted after that snapshot. It clears sessions, invitations, shortcut and Home Assistant credentials, push subscriptions and signing keys. An integrity check runs before each snapshot replaces an older copy. The snapshots share the server disk. Use separately protected storage if you need disk-failure recovery.
 
 ## Restore a snapshot
 
@@ -80,4 +80,4 @@ Pause logging. Choose a verified snapshot date and replace the example filename.
 )
 ```
 
-Recover the owner session, then issue fresh invites and any necessary shortcut tokens. Keep the old directory private and remove it once you are satisfied with the restoration.
+Recover the owner session, then issue fresh invites and any necessary shortcut and Home Assistant tokens. Enable notifications again on each phone. Keep the old directory private and remove it once you are satisfied with the restoration.

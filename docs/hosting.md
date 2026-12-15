@@ -79,9 +79,11 @@ An existing private HTTPS proxy also works. Forward the root of the site to `htt
 
 If the terminal wraps the QR, widen it or export a private image with `(umask 077; docker exec openbabybuddy node server/index.ts pair --image > setup-qr.gif)`. Delete it after use. If the owner loses access, run `docker exec openbabybuddy node server/index.ts recover` and scan within 15 minutes. Recovery leaves other signed-in devices connected.
 
+After pairing, choose **Take a tour** by Quick log or open **Family → App tour**. See [Home Assistant](home-assistant.md) to connect a dashboard and [Notifications](notifications.md) to choose caregiver alerts and reminders. Both are optional. Web Push uses the configured server address as the sender contact by default. To change it, set `VAPID_SUBJECT` to a valid `mailto:` or HTTPS contact URI for the install command and future updates.
+
 ## Backups, migration and updates
 
-**Back up.** After setup, run `docker exec openbabybuddy node server/backup.ts`. It prints the verified snapshot path inside the container. On the host the file is under `backups/` in your journal directory. Each run keeps up to seven UTC dates and strips active sessions, invitations and shortcut tokens from the copy. Schedule that command daily using DSM Task Scheduler, Unraid User Scripts if installed, or a Linux timer. Store a separate encrypted copy off the server. Keep enough free space for a full snapshot.
+**Back up.** After setup, run `docker exec openbabybuddy node server/backup.ts`. It prints the verified snapshot path inside the container. On the host the file is under `backups/` in your journal directory. Each run keeps up to seven UTC dates and strips sessions, invitations, shortcut and Home Assistant tokens, push subscriptions and signing keys from the copy. Schedule that command daily using DSM Task Scheduler, Unraid User Scripts if installed, or a Linux timer. Store a separate encrypted copy off the server. Keep enough free space for a full snapshot.
 
 **Move or restore.** Pause logging, take a final snapshot and stop the old app. Copy the verified snapshot privately to the target. From the extracted kit on that host, choose a new, empty directory. Supply your own paths and address.
 
@@ -90,7 +92,7 @@ RESTORE_FROM=/private/backup/2026-01-08.sqlite sh install.sh https://baby.exampl
 docker exec openbabybuddy node server/index.ts recover
 ```
 
-When using sudo, put `sudo` before `RESTORE_FROM=...`. On the same host, rename the stopped container first as described below. Restore checks database integrity, clears credentials and refuses to replace an existing journal. Pair the owner, check records and photos, then invite caregivers and reconnect shortcuts. Keep the old service stopped.
+When using sudo, put `sudo` before `RESTORE_FROM=...`. On the same host, rename the stopped container first as described below. Restore checks database integrity, clears credentials and refuses to replace an existing journal. Pair the owner, check records and photos, then invite caregivers, reconnect shortcuts and Home Assistant, and enable notifications again on each phone. Keep the old service stopped.
 
 **Update.** Back up first. Save the original address, journal path, user IDs and loopback port. Stop and keep the old container for rollback with `docker stop openbabybuddy` followed by `docker rename openbabybuddy openbabybuddy-previous`. Extract the new kit elsewhere and rerun the original install command with the same settings. Do not set `RESTORE_FROM` for an ordinary update. Verify the journal on both phones before removing the previous container. To roll back, stop and rename the replacement, rename the previous container back and start it. Never run two containers against one journal.
 

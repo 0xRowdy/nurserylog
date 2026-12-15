@@ -2,10 +2,13 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { BarChart3, BookOpen, Check, CloudOff, FileText, House, Moon, Plus, RefreshCw, Ruler, Sun, UsersRound } from 'lucide-react'
 import { kinds, type Baby, type Entry, type Kind, type State } from '../shared/types.ts'
 import { readPairing, type Pairing } from '../shared/pairing.ts'
-import { api, message, RequestError } from './api.ts'
+import { api, message, RequestError, watchSession } from './api.ts'
 import { demoState } from './demo.ts'
+import { rememberTour, Tour, TourInvite } from './Tour.tsx'
 import Welcome from './Welcome.tsx'
 import Family from './Family.tsx'
+import Notifications from './Notifications.tsx'
+import { Sheet } from './ui.tsx'
 import Insights from './Insights.tsx'
 import EntryForm, { type Edit, type Save } from './EntryForm.tsx'
 import { Journal, Picker, Today } from './Journal.tsx'
@@ -47,9 +50,11 @@ export default function App() {
   const [error, setError] = useState('')
   const [connected, setConnected] = useState(false)
   const [now, setNow] = useState(Date.now)
+  const [tour, setTour] = useState<number>()
   const [page, setPage] = useState<Page>('today')
   const [edit, setEdit] = useState<Edit>()
   const [picker, setPicker] = useState(false)
+  const [notifications, setNotifications] = useState(false)
   const [toast, setToast] = useState('')
   const [pairing, setPairing] = useState<Pairing>()
   const revision = useRef(-1)
@@ -58,9 +63,10 @@ export default function App() {
   const theme = useTheme()
   const demo = phase === 'demo'
 
-  function go(p: Page) {
+  function go(p: Page, step?: number) {
+    setTour(step)
     setPage(p)
-    window.scrollTo(0, 0)
+    if (step === undefined) window.scrollTo(0, 0)
   }
 
   function clear() {
@@ -68,7 +74,7 @@ export default function App() {
     revision.current = -1
     photos.current.clear()
     setState(undefined); setPairing(undefined); setEdit(undefined); setPicker(false); setToast(''); setConnected(false)
-    setPage('today'); setPhase('boot')
+    setPage('today'); setTour(undefined); setNotifications(false); setPhase('boot')
   }
 
   function setSnapshot(next: State) {
@@ -85,9 +91,7 @@ export default function App() {
     } catch (e) {
       if (generation.current !== at) return
       setConnected(false)
-      if (e instanceof RequestError && e.status === 401) {
-        clear(); setSetup(false); setPhase('welcome')
-      } else setError(message(e))
+      setError(message(e))
     }
   }, [])
 
@@ -133,12 +137,15 @@ export default function App() {
   }, [])
   useEffect(() => {
     if (!state) return
-    const clock = setInterval(() => setNow(Date.now()), state.entries.some(e => e.running) ? 1000 : 15_000)
+    const clock = setInterval(() => setNow(Date.now()), state.newborn.enabled || state.entries.some(e => e.running) ? 1000 : 15_000)
     return () => clearInterval(clock)
   }, [state])
 
   useEffect(() => {
     if (phase !== 'live') return
+    const stopWatching = watchSession(() => {
+      clear(); setSetup(false); setPhase('welcome')
+    })
     const stream = new EventSource('/api/obb/stream')
     stream.onmessage = e => {
       if (Number(e.data) !== revision.current) void refresh()
@@ -157,7 +164,7 @@ export default function App() {
       if (stream.readyState !== EventSource.OPEN || !navigator.onLine) resume()
     }, 20_000)
     return () => {
-      stream.close(); clearInterval(fallback)
+      stopWatching(); stream.close(); clearInterval(fallback)
       window.removeEventListener('offline', offline); window.removeEventListener('online', resume)
       window.removeEventListener('pageshow', resume); document.removeEventListener('visibilitychange', resume)
     }
@@ -175,6 +182,12 @@ export default function App() {
     setPairing(undefined); const next = await api<State>('state'); setSnapshot(next); setPhase('live')
   }}/>
 
+  function startTour() {
+    if (!demo) rememberTour(state!.me.id)
+    go('today', 0)
+  }
+  const guide = tour !== undefined && <Tour index={tour} owner={state.me.owner} demo={demo} move={go} stop={() => setTour(undefined)}/>
+  const invite = !demo && tour === undefined && <TourInvite member={state.me.id} start={startTour}/>
   const onEdit = (entry: Entry) => setEdit({kind:entry.kind, entry})
   function onAdd(kind: Kind) {
     setPicker(false)
@@ -182,13 +195,16 @@ export default function App() {
   }
   const save: Save = async (input, previous, remove) => {
     if (demo) {
-      const {photo, ...data} = input
+      const {photo, newbornEnabled, ...data} = input
       if (photo) photos.current.set(input.id, photo)
       if (photo === null || remove) photos.current.delete(input.id)
       const entries = state.entries.filter(e => e.id !== input.id)
       if (!remove) entries.push({...data, author: previous?.author ?? state.me.id, updatedBy: state.me.id,
         version: (previous?.version ?? 0) + 1, hasPhoto: photos.current.has(input.id)})
-      setState({...state, entries: entries.sort((a,b) => b.start-a.start)})
+      entries.sort((a,b) => b.start-a.start)
+      const newborn = { ...state.newborn, ...entries.find(e => e.kind === 'feed')?.nextFeed,
+        enabled: newbornEnabled ?? state.newborn.enabled }
+      setState({...state, entries, newborn})
     } else {
       if (remove) await api('entries/' + input.id, 'DELETE', {version: previous?.version})
       else if (previous) await api('entries/' + input.id, 'PUT', {...input, version: previous.version})
@@ -203,12 +219,19 @@ export default function App() {
     else {await api('baby', 'PUT', baby); await refresh()}
     setToast('Profile saved')
   }
+  const onNewborn = async (enabled: boolean) => {
+    if (demo) setState({...state,newborn:{...state.newborn,enabled}})
+    else {await api('newborn', 'PUT', {enabled}); await refresh()}
+    setToast(enabled ? 'Newborn mode is on' : 'Newborn mode is off')
+  }
   const onLogout = async () => {
     if (!demo) await api('logout', 'POST')
     clear(); await boot()
   }
   const photoUrl = (e: Entry) => demo ? photos.current.get(e.id) || '' : '/api/obb/entries/' + e.id + '/photo?v=' + e.version
   const shared = {state, now, onEdit, onAdd, photoUrl, openPicker: () => setPicker(true)}
+  const openNotifications = () => setNotifications(true)
+  const needsAlerts = !demo && (!state.pushEnabled || !('Notification' in window) || Notification.permission !== 'granted')
   const status = demo ? 'Demo' : connected ? 'Synced' : 'Reconnecting'
   const brand = <div className="wordmark"><img src="/icon.svg" alt=""/>OpenBabyBuddy</div>
   return <div className="app-shell">
@@ -232,11 +255,11 @@ export default function App() {
         {nav.filter(([key]) => isInsight(key)).map(([key,label]) =>
           <button key={key} aria-current={page === key ? 'page' : undefined} onClick={() => go(key)}>{label}</button>)}
       </nav>}
-      {page === 'today' ? <Today {...shared} journal={() => go('journal')} trends={() => go('trends')}/> :
-        page === 'journal' ? <Journal {...shared}/> :
-        page === 'family' ? <Family state={state} now={now} demo={demo} report={() => go('report')}
-          onProfile={onProfile} onLogout={onLogout} onRefresh={refresh}/> :
-        <Insights {...shared} view={page}/>}
+      {page === 'today' ? <Today {...shared} setupAlerts={needsAlerts ? openNotifications : undefined} invite={invite} handoffGuide={tour === 0 && guide} quickGuide={tour === 1 && guide} journal={() => go('journal')} trends={() => go('trends')}/> :
+        page === 'journal' ? <Journal {...shared} guide={guide}/> :
+        page === 'family' ? <Family guide={guide} startTour={startTour} state={state} now={now} demo={demo} report={() => go('report')}
+          onProfile={onProfile} onNewborn={onNewborn} onNotifications={openNotifications} onLogout={onLogout} onRefresh={refresh}/> :
+        <>{guide}<Insights {...shared} view={page}/></>}
     </main>
     <nav aria-label="Mobile navigation" className="mobile-nav">
       {nav.filter(([key]) => key !== 'growth' && key !== 'report').map(([key,label,Icon]) =>
@@ -245,6 +268,9 @@ export default function App() {
       <button className="log-btn" aria-label="Log activity" onClick={shared.openPicker}><Plus size={26}/></button>
     </nav>
     {picker && <Picker onAdd={onAdd} close={() => setPicker(false)}/>}
+    {notifications && <Sheet title="Notifications" onClose={() => {setNotifications(false); void refresh()}}>
+      <Notifications newborn={state.newborn.enabled}/>
+    </Sheet>}
     {edit && <EntryForm edit={edit} state={state} now={now} save={save} close={() => setEdit(undefined)} photoUrl={photoUrl}/>}
     {toast && <div role="status" className="toast"><Check size={17}/>{toast}</div>}
   </div>

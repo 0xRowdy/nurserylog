@@ -7,12 +7,13 @@ import { pipeline } from 'node:stream/promises'
 import { hash, openStore, sessionSeconds } from './store.ts'
 import { ApiError, check, object } from './validate.ts'
 import { pairingLink } from '../shared/pairing.ts'
+import type { PushTransport } from './push.ts'
 
 const staticTypes: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpeg': 'image/jpeg', '.jpg': 'image/jpeg', '.webp': 'image/webp',
   '.woff2': 'font/woff2', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
-  '.json': 'application/json', '.shortcut': 'application/octet-stream'
+  '.json': 'application/json', '.shortcut': 'application/octet-stream', '.zip': 'application/zip'
 }
 const root = resolve(import.meta.dirname, '../dist')
 async function serveAsset(req: IncomingMessage, res: ServerResponse, path: string) {
@@ -67,8 +68,19 @@ function parseOrigin(publicOrigin?: string) {
   return origin
 }
 
-type Options = { dataDir: string, publicOrigin?: string }
-export function createApp({ dataDir, publicOrigin }: Options) {
+function pushSubject(origin?: string) {
+  const subject = process.env.VAPID_SUBJECT
+  if (!subject) return origin
+  const url = URL.parse(subject)
+  if (url && !/\s/.test(subject) && !url.username && !url.password) {
+    if (/^https:\/\/[^/]/i.test(subject) && url.hostname) return subject
+    if (url.protocol === 'mailto:' && /^[^@/]+@[^@/]+$/.test(url.pathname)) return subject
+  }
+  throw new Error('VAPID_SUBJECT must be a mailto: address or an HTTPS contact URL.')
+}
+
+type Options = { dataDir: string, publicOrigin?: string, pushTransport?: PushTransport }
+export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
   if (resolve(dataDir) === root || resolve(dataDir).startsWith(root + sep)) {
     throw new Error('Keep DATA_DIR outside the public dist directory.')
   }
@@ -78,12 +90,14 @@ export function createApp({ dataDir, publicOrigin }: Options) {
   const sessionName = secure ? '__Secure-obb' : 'obb-local'
   const sessionCookie = (value: string) =>
     `${sessionName}=${value}; Path=${sessionPath}; HttpOnly; SameSite=Strict; Max-Age=${value ? sessionSeconds : 0}${secure ? '; Secure' : ''}`
-  const store = openStore(dataDir)
+  const store = openStore(dataDir, pushSubject(origin), pushTransport)
   const streams = new Map<ServerResponse, string>()
   let revision = store.revision()
 
-  function broadcast() {
+  function broadcast(actor?: string) {
+    const previous = revision
     revision = store.revision()
+    if (actor && previous !== revision) store.push.updates(actor)
     for (const [res, digest] of streams) {
       res.write(`data: ${revision}\n\n`)
       if (!store.authenticate(digest)) res.end()
@@ -105,6 +119,7 @@ export function createApp({ dataDir, publicOrigin }: Options) {
       else res.end()
     }
   }, 20_000).unref()
+  const reminders = setInterval(() => store.push.reminders(), 5_000).unref()
 
   const server = createServer(async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store')
@@ -128,18 +143,20 @@ export function createApp({ dataDir, publicOrigin }: Options) {
       check(path.startsWith('/') && !path.includes('..') && !path.includes('\\'), 'Invalid request path.')
       if (!path.startsWith('/api/')) return await serveAsset(req, res, path)
       const isShortcut = path === '/api/shortcut' && method === 'POST'
+      const home = path === '/api/home-assistant' && (method === 'GET' || method === 'POST')
       plain = isShortcut && !!headers.accept?.includes('text/plain')
       const expected = origin ?? `http://${host}`
       const write = method !== 'GET' && method !== 'HEAD'
-      if (headers.origin !== undefined || (write && !isShortcut)) {
+      if (headers.origin !== undefined || (write && !isShortcut && !home)) {
         check(headers.origin === expected, 'Request origin does not match this server.', 403)
       }
       if (method === 'GET' && path === '/api/status') return response(res, { setup: store.isNew() })
-      check(path.startsWith(sessionPath) || isShortcut, 'Not found.', 404)
+      check(path.startsWith(sessionPath) || isShortcut || home, 'Not found.', 404)
       const endpoint = path.slice(sessionPath.length)
       const ip = req.socket.remoteAddress ?? ''
       const pairing = endpoint === 'setup' || endpoint === 'join'
-      if (pairing || isShortcut) limit(ip + (isShortcut ? 'shortcut' : 'pairing'), isShortcut ? 90 : 20)
+      if (home) limit(ip + 'home', 90)
+      else if (pairing || isShortcut) limit(ip + (isShortcut ? 'shortcut' : 'pairing'), isShortcut ? 90 : 20)
       else if (write) limit(ip + 'write', 180)
       const input = write ? await readBody(req, endpoint) : {}
       if (method === 'POST' && pairing) {
@@ -148,19 +165,27 @@ export function createApp({ dataDir, publicOrigin }: Options) {
         broadcast()
         return response(res, { ok: true })
       }
-      if (isShortcut) {
+      if (isShortcut || home) {
         const token = headers.authorization?.match(/^Bearer ([\w-]+)$/i)?.[1]
-        const me = token && store.authenticate(hash(token), true)
-        check(me, 'Check your shortcut token.', 401)
+        const me = token && (home ? store.homeOwner(hash(token)) : store.authenticate(hash(token), true))
+        check(me, home ? 'Check your Home Assistant token.' : 'Check your shortcut token.', 401)
+        if (home) {
+          if (!write) return response(res, {
+            feed: store.lastCare('feed'), diaper: store.lastCare('diaper'),
+            sleep: store.lastCare('sleep'), pump: store.lastCare('pump')
+          })
+          const actions = ['wet','dirty','both','sleep','wake','nurse-left','nurse-right','finish-feed','pump','finish-pump','bottle']
+          check(typeof input.action === 'string' && actions.includes(input.action), 'Unsupported Home Assistant action.')
+        }
         const message = store.shortcut(me, input)
-        if (input.action !== 'status') broadcast()
+        if (input.action !== 'status') broadcast(me.id)
         return response(res, plain ? message : { message }, 200, plain)
       }
       const cookie = headers.cookie?.split(/;\s*/).find(item => item.startsWith(sessionName + '='))
       const digest = hash(cookie?.slice(sessionName.length + 1) ?? '')
       const me = store.authenticate(digest)
       check(me, 'Pair this device to view your family journal.', 401)
-      if (endpoint === 'state' && method === 'GET') return response(res, store.state(me))
+      if (endpoint === 'state' && method === 'GET') return response(res, store.state(me, digest))
       if (endpoint === 'stream' && method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' })
         res.write(`data: ${revision}\n\n`)
@@ -176,6 +201,20 @@ export function createApp({ dataDir, publicOrigin }: Options) {
       if (endpoint === 'shortcut-token' && (method === 'GET' || method === 'POST' || method === 'DELETE')) {
         return response(res, store.token(me.id, method))
       }
+      if (endpoint === 'home-assistant' && (method === 'GET' || method === 'POST' || method === 'DELETE')) {
+        check(me.owner, 'Only the owner can connect Home Assistant.', 403)
+        return response(res, store.homeToken(method))
+      }
+      if (endpoint === 'push' && (method === 'GET' || method === 'PUT' || method === 'DELETE')) {
+        if (method === 'PUT') store.push.subscribe(digest, input)
+        if (method === 'DELETE') store.push.remove(digest)
+        return response(res, store.push.settings(digest))
+      }
+      if (endpoint === 'push/test' && method === 'POST') {
+        limit(digest + 'push', 5)
+        await store.push.test(digest)
+        return response(res, { ok: true })
+      }
       const member = endpoint.match(/^members\/([^/]+)$/)
       const entry = endpoint.match(/^entries\/([^/]+)(\/photo)?$/)
       let result: unknown = { ok: true }
@@ -188,6 +227,8 @@ export function createApp({ dataDir, publicOrigin }: Options) {
       } else if (method === 'PUT' && endpoint === 'baby') {
         check(me.owner, 'Only the owner can edit the baby profile.', 403)
         store.profile(input)
+      } else if (method === 'PUT' && endpoint === 'newborn') {
+        store.setNewbornEnabled(input.enabled)
       } else if (method === 'POST' && endpoint === 'entries') {
         result = store.save(me, input, false)
       } else if (method === 'GET' && entry?.[2]) {
@@ -200,7 +241,7 @@ export function createApp({ dataDir, publicOrigin }: Options) {
       } else if (method === 'DELETE' && entry && !entry[2]) {
         store.remove(entry[1]!, input.version)
       } else throw new ApiError(404, 'Not found.')
-      broadcast()
+      broadcast(entry || endpoint === 'entries' ? me.id : undefined)
       return response(res, result)
     } catch (error) {
       if (res.headersSent || res.destroyed) return res.destroy()
@@ -212,6 +253,7 @@ export function createApp({ dataDir, publicOrigin }: Options) {
   })
   server.once('close', () => {
     clearInterval(heartbeat)
+    clearInterval(reminders)
     store.close()
   })
   return server

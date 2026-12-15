@@ -11,6 +11,8 @@ PUBLIC_ORIGIN=https://baby.example.net:9443
 BABY_PORT=9182
 ```
 
+For optional Web Push contact settings, see [notifications](notifications.md).
+
 ```sh
 docker compose up --build --detach --wait
 docker compose exec app node server/index.ts pair
@@ -39,7 +41,7 @@ Schedule regular backups on the host. Keep a separate encrypted copy off the ser
 
 ## Restore or migrate
 
-Pause logging and take a final snapshot. Use a verified snapshot and an unused project name. Replace the example path. The restore command refuses a nonempty volume, checks the database and clears device sessions, invitations and shortcut tokens. The old volume stays intact.
+Pause logging and take a final snapshot. Use a verified snapshot and an unused project name. Replace the example path. The restore command refuses a nonempty volume, checks the database and clears sessions, invitations, shortcut and Home Assistant tokens, push subscriptions and signing keys. The old volume stays intact.
 
 ```sh
 snapshot="$HOME/private-backups/2026-01-08.sqlite"
@@ -52,4 +54,4 @@ docker compose -p "$restored" up --detach --wait &&
 docker compose -p "$restored" exec app node server/index.ts recover
 ```
 
-On a new host, omit the line stopping the old app and stop it on the original host. Scan the owner QR, verify the journal, invite caregivers and reconnect shortcuts. Save the new `COMPOSE_PROJECT_NAME` in `.env` for subsequent commands. For rollback, stop the restored project and return to the original project name before starting the original service.
+On a new host, omit the line stopping the old app and stop it on the original host. Scan the owner QR, verify the journal, invite caregivers, reconnect shortcuts and Home Assistant, and enable notifications again on each phone. Save the new `COMPOSE_PROJECT_NAME` in `.env` for subsequent commands. For rollback, stop the restored project and return to the original project name before starting the original service.

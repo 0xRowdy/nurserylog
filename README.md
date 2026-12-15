@@ -7,11 +7,16 @@ A mobile web app for one baby and the people who care for them. Run it on your o
 ## What the family can do
 
 - **Today** shows the last feed, diaper and sleep, running timers, recent entries and daily totals. Quick log supports nursing by side, bottles by milk type and volume, solids, pumping, diaper details, sleep and tummy time.
+- **[Newborn mode](docs/notifications.md#newborn-mode)** gives all caregivers one countdown to the next feed. Turn it on in Feed or Family. The first interval is two hours from the feed start. Change the interval or count from the end on any feed. Each phone needs notifications enabled to get the alert.
 - **Journal** groups events by day. Search notes, filter by activity or date, see upcoming appointments, view milestone photos and correct past entries. Edits identify the caregiver. An edit made against an outdated entry is rejected so it cannot overwrite someone else’s changes.
 - **Trends** charts daily counts, sleep and tummy time, bottle intake and pumped milk over 7, 14 or 30 days. Sleep estimates use recent awake intervals and longer evening sleeps. Wait for a few recorded patterns before expecting a window. Estimates are descriptive and have no clinical status.
 - **Growth** plots weight, length and head circumference from your measurements. US and metric display units can be changed without replacing the original measurements.
 - **Report** summarizes feeds, diapers, sleep, pumping, growth, visits, vaccines, medicines and temperatures over a date range. Other notes and milestones are optional. Use Print or save PDF to make a copy for a clinician. No automatic sharing.
 - **Family** manages invitations, device pairing, profile, units and optional [Siri and Apple Watch shortcuts](docs/shortcuts.md). The watch needs a network path to your private server. Siri and iCloud have their own privacy settings.
+- **[Home Assistant](docs/home-assistant.md)** adds a private dashboard device with four care timestamps, three timer indicators, quick logging buttons and an optional bottle preset.
+- **[Notifications](docs/notifications.md)** can alert each phone about other caregivers’ updates and optional feed and diaper reminders. Push is off until enabled on that device.
+
+Choose **Take a tour** beside Quick log for a five-step walkthrough on the live screens. Skip it at any point or replay it in **Family → App tour**. To practice without touching the family journal, open the demo and start the tour from Family.
 
 ## Choose a host
 
@@ -58,6 +63,8 @@ See the [server reference](server/API.md) for the data directory, endpoint contr
 
 ## Develop and verify
 
+GitHub Actions runs the production build, backend tests, mobile Chromium and WebKit tests, and a Home Assistant integration test on pull requests to `main` and pushes to `main`. The checks use disposable test journals and require no family credentials.
+
 Run `npm start` for the backend and `npm run dev` in a separate terminal for the development frontend. Use a temporary `DATA_DIR` for development. Keep `PUBLIC_ORIGIN` unset for local HTTP development.
 
 ```sh
@@ -66,7 +73,7 @@ npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-Playwright builds the production frontend and starts a fresh loopback server and temporary database per test. Tests cover QR images, a simulated camera feed, manual pairing, live handoffs, photos, stale edits, revocation, reports and phone layouts. On an isolated Linux Docker host, run `sh tests/docker-kit.sh ./OpenBabyBuddy-linux-amd64 49184` with the extracted kit and an unused port to exercise restart, backup, restore and recovery.
+Playwright builds the production frontend and starts a fresh loopback server and temporary database per test. Tests cover QR images, a simulated camera feed, manual pairing, live handoffs, photos, stale edits, revocation, reports, the app tour, Home Assistant setup and notification settings. The browser tests simulate the vendor subscription and stop delivery at the server transport. Full Chromium also injects a local push event into the production worker. Run `sh tests/home-assistant.sh` for a separate check with Home Assistant Core. On an isolated Linux Docker host, run `sh tests/docker-kit.sh ./OpenBabyBuddy-linux-amd64 49184` with the extracted kit and an unused port to exercise restart, backup, restore and recovery.
 
 To regenerate the app icons from the original vector, run `node scripts/icons.mjs`. To verify or rebuild the signed shortcut on macOS, see [the shortcut guide](docs/shortcuts.md).
 

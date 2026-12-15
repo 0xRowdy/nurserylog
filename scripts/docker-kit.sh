@@ -10,7 +10,7 @@ mkdir "$work/$name"
 docker buildx build --platform "linux/$arch" --provenance=false \
   --tag "openbabybuddy:kit-$arch" --output "type=docker,dest=$work/$name/image.tar" .
 printf '%s\n' "$arch" > "$work/$name/architecture"
-cp deploy/install.sh LICENSE "$work/$name/"
+cp deploy/install.sh LICENSE docs/home-assistant.md docs/notifications.md "$work/$name/"
 cp docs/hosting.md "$work/$name/README.md"
 COPYFILE_DISABLE=1 tar -czf "$work/$name.tar.gz" -C "$work" "$name"
 mv "$work/$name.tar.gz" .

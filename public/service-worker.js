@@ -8,3 +8,28 @@ self.addEventListener('fetch', event => {
     { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
   )))
 })
+
+const alerts = {
+  update: 'Another caregiver updated the family log.',
+  feed: 'Time for the next feed. Check the family log.',
+  diaper: 'Your diaper reminder is here. Check the latest entry.',
+  test: 'Test notification received. This device is connected.'
+}
+self.addEventListener('push', event => {
+  let kind
+  try { kind = event.data.json().event } catch {}
+  if (!Object.hasOwn(alerts, kind)) return
+  event.waitUntil(self.registration.showNotification('OpenBabyBuddy', {
+    body: alerts[kind], icon: '/icon-192.png', tag: 'obb-' + kind
+  }))
+})
+
+self.addEventListener('notificationclick', event => {
+  event.notification.close()
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type:'window', includeUncontrolled:true })
+    const app = windows.find(client => new URL(client.url).pathname === '/')
+    if (app) return app.focus()
+    return self.clients.openWindow('/')
+  })())
+})

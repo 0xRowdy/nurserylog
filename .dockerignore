@@ -11,6 +11,8 @@
 !server/
 !tests/
 !public/
+!home-assistant/custom_components/
+**/__pycache__/
 **/.env*
 **/setup-code
 **/setup-qr.*

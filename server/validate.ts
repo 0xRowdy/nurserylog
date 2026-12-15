@@ -63,6 +63,17 @@ export function validateEntry(input: Record<string, unknown>, retainingPhoto: bo
     return number(v, 'the date and time', latest, Date.UTC(1900, 0))
   }
   const entry: EntryInput = { id, kind, start: timestamp(start) }
+  if (input.newbornEnabled !== undefined) {
+    check(kind === 'feed' && typeof input.newbornEnabled === 'boolean', 'Invalid newborn mode setting.')
+  }
+  if (input.nextFeed !== undefined) {
+    const { from, minutes } = object(input.nextFeed)
+    check(kind === 'feed' && Number.isSafeInteger(minutes), 'Choose a whole number of minutes for the next feed.')
+    entry.nextFeed = {
+      from: option(from, ['start', 'end'], 'when to start counting'),
+      minutes: number(minutes, 'the time until the next feed (1–1440 minutes)', 1440)
+    }
+  }
   check(running === undefined || typeof running === 'boolean', 'Invalid timer state.')
   if (running || end !== undefined) {
     check(['sleep', 'tummy', 'pump', 'feed'].includes(kind), 'This activity has no timer.')

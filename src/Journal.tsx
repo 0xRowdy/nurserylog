@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { CalendarDays, ChevronRight, ClipboardList, CloudMoon, Image, Plus, Search, Square, Timer, X } from 'lucide-react'
+import { Bell, CalendarDays, ChevronRight, ClipboardList, CloudMoon, Image, Plus, Search, Square, Timer, X } from 'lucide-react'
 import { kinds, type Entry, type Kind, type State } from '../shared/types.ts'
 import { dailyTotals, localDay, sleepEstimate } from '../shared/analytics.ts'
 import { age, dateKey, duration, elapsed, shortDate, time, volume } from '../shared/format.ts'
 import { CareIcon, labels, summary } from './entries.tsx'
 import { Sheet } from './ui.tsx'
+import { NextFeed } from './Newborn.tsx'
 
 type JournalProps = {
   state: State, now: number, onEdit: (entry: Entry) => void, onAdd: (kind: Kind) => void,
@@ -59,9 +60,10 @@ function since(t: number, now: number) {
   return duration(now - t) + ' ago'
 }
 
-export function Today(props: JournalProps & { journal: () => void, trends: () => void }) {
+export function Today(props: JournalProps & { setupAlerts?: () => void, journal: () => void, trends: () => void, invite:React.ReactNode, handoffGuide:React.ReactNode, quickGuide:React.ReactNode }) {
   const { state, now, onEdit, onAdd, openPicker, journal, trends } = props
   const { entries, baby } = state
+  const feed = entries.find(e => e.kind === 'feed')
   const minute = Math.floor(now / 60_000)
   const { total, estimate, active, latest, recent, planned } = useMemo(() => {
     const past = entries.filter(e => e.start <= now + 60_000)
@@ -80,7 +82,12 @@ export function Today(props: JournalProps & { journal: () => void, trends: () =>
       <p>{today} <span>·</span> {age(baby.birthDate, now)}</p></div>
       <button className="button desktop-add" onClick={openPicker}><Plus size={20}/>Log activity</button>
     </div>
+    {props.handoffGuide}
     <section aria-label="Last care" className="handoff">
+      {state.newborn.enabled && <NextFeed mode={state.newborn} feed={feed} now={now}
+        open={() => feed ? onEdit(feed) : onAdd('feed')}/>}
+      {state.newborn.enabled && props.setupAlerts && <button className="text-button feed-alerts" onClick={props.setupAlerts}>
+        <Bell size={17}/>Set up feed alerts on this phone</button>}
       <div className="last-three">{handoff.map((kind, i) => {
         const entry = latest[i]
         const [title, detail] = entry ? summary(entry, baby.units) : ['', '']
@@ -100,7 +107,8 @@ export function Today(props: JournalProps & { journal: () => void, trends: () =>
     {active.length > 0 && <section className="active-timers" aria-label="Running timers">{active.map(e => <button key={e.id} onClick={() => onEdit(e)}>
       <Timer size={20}/><strong>{summary(e, baby.units)[0]} · {elapsed(now-e.start)}</strong><span><Square size={13}/> Finish</span>
     </button>)}</section>}
-    <section className="quick-section"><h2>Quick log</h2>
+    {props.quickGuide}
+    <section className="quick-section"><div className="quick-heading"><h2>Quick log</h2>{props.invite}</div>
       <div className="quick">
         {quick.map(k => <button className={'quick-item ' + k} key={k} onClick={() => onAdd(k)}>
           <CareIcon kind={k} size={25}/>{labels[k]}</button>)}
@@ -130,7 +138,7 @@ export function Today(props: JournalProps & { journal: () => void, trends: () =>
   </>
 }
 
-export function Journal(props: JournalProps) {
+export function Journal(props: JournalProps & {guide: React.ReactNode}) {
   const {state, now, openPicker} = props
   const [kind, setKind] = useState('all')
   const [query, setQuery] = useState('')
@@ -145,6 +153,7 @@ export function Journal(props: JournalProps) {
   }, [state, kind, day, photos, query, Math.floor(now/60_000)])
   return <>
     <div className="section-heading"><h1>Journal</h1><button className="button desktop-add" onClick={openPicker}><Plus size={18}/>Log activity</button></div>
+    {props.guide}
     <div className="filters">
       <label className="search"><Search size={19}/><input type="search" placeholder="Search notes and activities" aria-label="Search journal" value={query} onChange={e => {setQuery(e.target.value); setLimit(40)}}/></label>
       <select aria-label="Activity" value={kind} onChange={e => {setKind(e.target.value); setLimit(40)}}>
