@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Bell, Check } from 'lucide-react'
 import { reminderMinutes, type Preferences, type PushSettings } from '../shared/notifications.ts'
-import { api, message, RequestError } from './api.ts'
+import { reminderInterval } from '../shared/format.ts'
+import { message, RequestError, type ApiRequest } from './api.ts'
 import { InstallHelp } from './ui.tsx'
 
 const defaults: Preferences = { updates:true, feed:0, diaper:0 }
@@ -17,13 +18,7 @@ function sameKey(subscription: PushSubscription, key: string) {
   return keyBytes(key).every((byte, index) => bytes[index] === byte)
 }
 
-function interval(minutes: number) {
-  if (!minutes) return 'Off'
-  const hours = Math.floor(minutes / 60)
-  return [hours ? hours + ' hr' : '', minutes % 60 ? '30 min' : ''].filter(Boolean).join(' ')
-}
-
-export default function Notifications({ newborn }: { newborn: boolean }) {
+export default function Notifications({ newborn, request }: { newborn: boolean, request: ApiRequest }) {
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
   const installed = matchMedia('(display-mode: standalone)').matches || ('standalone' in navigator && navigator.standalone)
   const needsInstall = ios && !installed
@@ -40,7 +35,7 @@ export default function Notifications({ newborn }: { newborn: boolean }) {
   async function load() {
     setError('')
     try {
-      const data = await api<PushSettings>('push')
+      const data = await request<PushSettings>('push')
       setSettings(data)
       setPrefs(data.preferences ?? defaults)
       if (!supported || needsInstall) return
@@ -65,13 +60,13 @@ export default function Notifications({ newborn }: { newborn: boolean }) {
     setPending(action); setError(''); setStatus('')
     try {
       if (action === 'off') {
-        setSettings(await api<PushSettings>('push','DELETE'))
+        setSettings(await request<PushSettings>('push','DELETE'))
         setConnected(false)
         setStatus('Notifications are off on this device.')
         // The server no longer has the endpoint, even if the browser is offline.
         await manager?.getSubscription().then(sub => sub?.unsubscribe()).catch(() => {})
       } else if (action === 'test') {
-        await api('push/test','POST')
+        await request('push/test','POST')
         setStatus('Test sent. Check notifications on this device.')
       } else if (manager) {
         if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') {
@@ -84,7 +79,7 @@ export default function Notifications({ newborn }: { newborn: boolean }) {
           subscription = null
         }
         subscription ??= await manager.subscribe({userVisibleOnly:true, applicationServerKey:keyBytes(settings.publicKey)})
-        const next = await api<PushSettings>('push','PUT',{subscription, preferences:prefs})
+        const next = await request<PushSettings>('push','PUT',{subscription, preferences:prefs})
         setSettings(next); setConnected(true)
         setStatus(connected ? 'Notification settings saved.' : 'Notifications are on for this device.')
       }
@@ -116,7 +111,7 @@ export default function Notifications({ newborn }: { newborn: boolean }) {
           <div className="fields">{(['feed','diaper'] as const).map(kind => !(newborn && kind === 'feed') &&
             <label key={kind}>{kind === 'feed' ? 'After a feed' : 'After a diaper'}
               <select value={prefs[kind]} onChange={e => setPrefs({...prefs, [kind]:Number(e.target.value)})}>
-                {reminderMinutes.map(m => <option value={m} key={m}>{interval(m)}</option>)}
+                {reminderMinutes.map(m => <option value={m} key={m}>{reminderInterval(m)}</option>)}
               </select>
             </label>)}</div>
           <small>Delivery can be delayed. Use a separate alarm for time-sensitive care.</small>

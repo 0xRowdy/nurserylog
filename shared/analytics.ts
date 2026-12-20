@@ -1,7 +1,10 @@
-import type { Entry } from './types.ts'
+import type { Baby, Entry, GrowthEntry } from './types.ts'
+import { dateKey } from './format.ts'
 
 const minute = 60_000
 const hour = 60 * minute
+
+export const medicalKinds = ['visit', 'vaccine', 'medicine', 'temperature'] as const
 
 export function localDay(time: number, offset = 0) {
   const date = new Date(time)
@@ -13,7 +16,7 @@ export function localDay(time: number, offset = 0) {
 type Span = { start: number, end: number }
 
 // A sleep logged twice by different caregivers is still one span of time.
-function sleepSpans(entries: Entry[], from: number, until: number, joinGap = 0) {
+function sleepSpans(entries: readonly Entry[], from: number, until: number, joinGap = 0) {
   const merged: Span[] = []
   for (const entry of entries.filter(e => e.kind === 'sleep').sort((a, b) => a.start - b.start)) {
     const start = Math.max(from, entry.start)
@@ -34,13 +37,14 @@ function totals() {
 }
 
 export type Totals = ReturnType<typeof totals>
+export type DayTotals = Totals & { date: number }
 
 // Counts belong to the start date. Elapsed time belongs to the days it spans.
-export function dailyTotals(entries: Entry[], from: number, through: number, now: number) {
+export function dailyTotals(entries: readonly Entry[], from: number, through: number, now: number) {
   const days = new Map<number, Totals>()
   const first = localDay(from)
   const until = Math.min(localDay(through, 1), now + 1)
-  if (!(first < until)) return { days: [], total: totals() }
+  if (!(first < until)) return { days: [] as DayTotals[], total: totals() }
   for (let start = first; start < until; start = localDay(start, 1)) days.set(start, totals())
 
   function addDuration(key: 'sleepMs' | 'nursingMs' | 'tummyMs', start: number, end: number) {
@@ -54,18 +58,18 @@ export function dailyTotals(entries: Entry[], from: number, through: number, now
   }
 
   for (const entry of entries) {
-    const { kind, start, method, diaper } = entry
+    const { kind, start } = entry
     if (start >= until) continue
-    if ((kind === 'feed' && method === 'nursing') || kind === 'tummy') {
+    if ((kind === 'feed' && entry.method === 'nursing') || kind === 'tummy') {
       addDuration(kind === 'tummy' ? 'tummyMs' : 'nursingMs', start, entry.running ? now : entry.end ?? start)
     }
     if (start < first) continue
     const day = days.get(localDay(start))!
     if (kind === 'feed') {
       day.feeds++
-      if (method === 'nursing') day.nursing++
-      if (method === 'solids') day.solids++
-      if (method === 'bottle') {
+      if (entry.method === 'nursing') day.nursing++
+      if (entry.method === 'solids') day.solids++
+      if (entry.method === 'bottle') {
         day.bottles++
         day.bottleMl += entry.amountMl ?? 0
       }
@@ -74,9 +78,9 @@ export function dailyTotals(entries: Entry[], from: number, through: number, now
       day.pumpedMl += entry.amountMl ?? 0
     } else if (kind === 'diaper') {
       day.diapers++
-      if (diaper === 'both' || diaper === 'wet') day.wet++
-      if (diaper === 'both' || diaper === 'dirty') day.dirty++
-      if (diaper === 'dry') day.dry++
+      if (entry.diaper === 'both' || entry.diaper === 'wet') day.wet++
+      if (entry.diaper === 'both' || entry.diaper === 'dirty') day.dirty++
+      if (entry.diaper === 'dry') day.dry++
     }
   }
   for (const span of sleepSpans(entries, first, until)) addDuration('sleepMs', span.start, span.end)
@@ -100,7 +104,7 @@ function clockMinutes(time: number) {
 
 export type SleepEstimate = { label: string, detail: string, time?: number, end?: number }
 
-export function sleepEstimate(entries: Entry[], now: number): SleepEstimate {
+export function sleepEstimate(entries: readonly Entry[], now: number): SleepEstimate {
   if (entries.some(e => e.kind === 'sleep' && e.start <= now && e.running)) {
     return { label: 'Sleeping now', detail: 'End the sleep timer to update the next estimate.' }
   }
@@ -161,4 +165,68 @@ export function sleepEstimate(entries: Entry[], now: number): SleepEstimate {
     time: Math.max(last.end, expected - radius), end: expected + radius,
     detail: `Based on ${gaps.length} recent stretches of awake time.`,
   }
+}
+
+export type Axis = {
+  ticks: number[]
+  percent: (value: number) => number
+}
+
+export function computeAxis(values: readonly number[], options: { zero?: boolean, integer?: boolean } = {}): Axis {
+  const { zero = false, integer = false } = options
+  const min = zero ? 0 : Math.min(...values)
+  const max = Math.max(...values)
+  const pad = zero ? 0 : Math.max((max - min) * 0.05, max * 0.005)
+  const step = Math.max(integer ? 1 : 0.001, (max - min + 2 * pad) / 4)
+  const scale = 10 ** Math.floor(Math.log10(step))
+  const tick = ([1, 2, 5, 10].find(m => m * scale >= step) ?? 10) * scale
+  const lo = Math.max(0, Math.floor((min - pad) / tick))
+  const hi = Math.max(lo + 1, Math.ceil((max + pad) / tick))
+  return {
+    ticks: Array.from({ length: hi - lo + 1 }, (_, i) => (lo + i) * tick),
+    percent: n => 100 * (n / tick - lo) / (hi - lo),
+  }
+}
+
+const startOfDate = (date: string) => new Date(`${date}T00:00`).getTime()
+
+export function reportBounds(entries: readonly Entry[], baby: Pick<Baby, 'birthDate'>, now: number) {
+  const first = entries.reduce((earliest, e) => Math.min(earliest, e.start), startOfDate(baby.birthDate))
+  return {
+    first,
+    earliest: dateKey(Math.min(first, now)),
+    today: dateKey(now),
+    defaultFrom: dateKey(Math.max(first, localDay(now, -6))),
+  }
+}
+
+export type ReportData = {
+  valid: boolean
+  first: number
+  earliest: string
+  today: string
+  start: number
+  end: number
+  days: DayTotals[]
+  total: Totals
+  growth: GrowthEntry[]
+  medical: Entry[]
+  notes: Entry[]
+  active: boolean
+}
+
+export function buildReport(entries: readonly Entry[], baby: Pick<Baby, 'birthDate'>, from: string, through: string, now: number): ReportData {
+  const { first, earliest, today } = reportBounds(entries, baby, now)
+  const start = startOfDate(from)
+  const end = startOfDate(through)
+  const valid = from.length === 10 && through.length === 10 && from >= earliest && through <= today && start <= end
+  const until = Math.min(localDay(end, 1), now + 1)
+  const records = valid ? entries.filter(e => e.start >= start && e.start < until).sort((a, b) => a.start - b.start) : []
+  const { days, total } = dailyTotals(entries, valid ? start : Number.NaN, end, now)
+  const isMedical = (kind: Entry['kind']) => (medicalKinds as readonly string[]).includes(kind)
+  const growth = records.filter((e): e is GrowthEntry => e.kind === 'growth')
+  const medical = records.filter(e => isMedical(e.kind))
+  const notes = records.filter(e => !isMedical(e.kind) && e.kind !== 'growth' && (e.note || e.kind === 'note' || e.kind === 'milestone'))
+  const active = entries.some(e => 'running' in e && e.running && e.start < until) && through === today
+  return { valid, first, earliest, today, start, end, days, total, growth, medical, notes, active }
 }

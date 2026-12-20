@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AlarmClock, ChevronRight } from 'lucide-react'
 import { dateKey, duration, elapsed, shortDate, time } from '../shared/format.ts'
 import { nextFeedAt } from '../shared/newborn.ts'
-import type { Entry, FeedTiming, NewbornMode } from '../shared/types.ts'
+import type { FeedEntry, FeedTiming, NewbornMode } from '../shared/types.ts'
 import { Choices } from './ui.tsx'
 
 const intervals = Array.from({length: 23}, (_, i) => 30 + 15 * i)
@@ -48,7 +48,7 @@ export function FeedSchedule({enabled, setEnabled, timing, setTiming, due, now, 
 }
 
 export function NextFeed({mode, feed, now, open}: {
-  mode: NewbornMode, feed?: Entry, now: number, open: () => void
+  mode: NewbornMode, feed?: FeedEntry, now: number, open: () => void
 }) {
   const due = nextFeedAt(mode, feed)
   const overdue = due != null && now >= due

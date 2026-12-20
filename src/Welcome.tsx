@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { ArrowRight, ChevronLeft, LockKeyhole, ScanQrCode, UsersRound } from 'lucide-react'
 import type { Pairing } from '../shared/pairing.ts'
-import { api, message } from './api.ts'
+import { message, type ApiRequest } from './api.ts'
 import { BabyFields, babyFromForm, InstallHelp } from './ui.tsx'
 import Scan from './Scan.tsx'
 
-export default function Welcome({ setup, initialPairing, onConnected, onDemo }: {
-  setup: boolean, initialPairing?: Pairing, onConnected: () => Promise<void>, onDemo: () => void
+export default function Welcome({ setup, initialPairing, request, onConnected, onDemo }: {
+  setup: boolean, initialPairing?: Pairing, request: ApiRequest, onConnected: () => Promise<void>, onDemo: () => void
 }) {
   const mismatch = initialPairing && setup !== (initialPairing.kind === 'setup')
   const [pairing, setPairing] = useState(mismatch ? undefined : initialPairing)
@@ -26,7 +26,7 @@ export default function Welcome({ setup, initialPairing, onConnected, onDemo }: 
     setBusy(true)
     setError('')
     try {
-      await api(setup ? 'setup' : 'join', 'POST', {
+      await request(setup ? 'setup' : 'join', 'POST', {
         code: pairing?.code ?? String(data.get('code')).trim(), name: String(data.get('name') ?? '').trim(),
         ...(setup ? { baby: babyFromForm(data) } : {}),
       })
@@ -36,8 +36,8 @@ export default function Welcome({ setup, initialPairing, onConnected, onDemo }: 
   }
   return <main className={'welcome' + (step !== 'welcome' ? ' is-form' : '')}>
     <div className="welcome-art">
-      <div className="wordmark"><img alt="" src="/icon.svg"/>OpenBabyBuddy</div>
-      <img className="landscape" src="/night.svg" alt="" />
+      <div className="wordmark"><img alt="" src={import.meta.env.BASE_URL + 'icon.svg'}/>OpenBabyBuddy</div>
+      <img className="landscape" src={import.meta.env.BASE_URL + 'night.svg'} alt="" />
     </div>
     <section className="welcome-content">
       {step === 'welcome' ? <>

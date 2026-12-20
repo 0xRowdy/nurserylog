@@ -1,4 +1,4 @@
-import type { State, Entry, EntryInput } from '../shared/types.ts'
+import type { DistributeOmit, Entry, EntryInput, State } from '../shared/types.ts'
 import { dateKey } from '../shared/format.ts'
 import { localDay } from '../shared/analytics.ts'
 import { defaultNewborn } from '../shared/newborn.ts'
@@ -6,11 +6,11 @@ import { defaultNewborn } from '../shared/newborn.ts'
 export function demoState(now: number): State {
   const members = [{id: '1', name: 'Sam', owner: true}, {id: '2', name: 'Alex', owner: false}]
   const entries: Entry[] = []
-  function add(ago: number, data: Omit<EntryInput, 'id' | 'start' | 'photo'>, minutes?: number) {
+  function add(ago: number, data: DistributeOmit<EntryInput, 'id' | 'start' | 'photo'>, minutes?: number) {
     const author = entries.length % 3 ? '1' : '2'
     const start = now - ago * 60_000
     entries.push({ id: crypto.randomUUID(), author, updatedBy: author, version: 1, start,
-      ...(minutes ? {end: start + minutes * 60_000} : {}), ...data, hasPhoto: false })
+      ...(minutes ? {end: start + minutes * 60_000} : {}), ...data, hasPhoto: false } as Entry)
   }
   for (let i = 0; i < 7; ++i) {
     const day = 1440 * i

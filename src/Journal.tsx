@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Bell, CalendarDays, ChevronRight, ClipboardList, CloudMoon, Image, Plus, Search, Square, Timer, X } from 'lucide-react'
-import { kinds, type Entry, type Kind, type State } from '../shared/types.ts'
+import { entryLimits, kinds, type Entry, type Kind, type State } from '../shared/types.ts'
 import { dailyTotals, localDay, sleepEstimate } from '../shared/analytics.ts'
 import { age, dateKey, duration, elapsed, shortDate, time, volume } from '../shared/format.ts'
+import { latestFeed } from '../shared/newborn.ts'
 import { CareIcon, labels, summary } from './entries.tsx'
 import { Sheet } from './ui.tsx'
 import { NextFeed } from './Newborn.tsx'
@@ -36,8 +37,8 @@ function Entries({ state, entries, onEdit, photoUrl, now, byDay }: Pick<JournalP
           <small>{author}{e.updatedBy !== e.author && ' · Edited by ' + state.members.find(m => m.id === e.updatedBy)?.name}</small>
         </span>
         <span className="entry-time">{!byDay && day !== today && <small>{shortDate(e.start)}</small>}{time(e.start)}
-          {e.running && <small className="running"><Timer size={13}/> {elapsed(now-e.start)}</small>}
-          {e.start > now + 60_000 && <small>Planned</small>}
+          {'running' in e && e.running && <small className="running"><Timer size={13}/> {elapsed(now-e.start)}</small>}
+          {e.start > now + entryLimits.plannedThresholdMs && <small>Planned</small>}
         </span><ChevronRight size={16}/>
       </button>
     </div>
@@ -63,16 +64,16 @@ function since(t: number, now: number) {
 export function Today(props: JournalProps & { setupAlerts?: () => void, journal: () => void, trends: () => void, invite:React.ReactNode, handoffGuide:React.ReactNode, quickGuide:React.ReactNode }) {
   const { state, now, onEdit, onAdd, openPicker, journal, trends } = props
   const { entries, baby } = state
-  const feed = entries.find(e => e.kind === 'feed')
+  const feed = latestFeed(entries)
   const minute = Math.floor(now / 60_000)
   const { total, estimate, active, latest, recent, planned } = useMemo(() => {
-    const past = entries.filter(e => e.start <= now + 60_000)
-    const active = past.filter(e => e.running)
+    const past = entries.filter(e => e.start <= now + entryLimits.plannedThresholdMs)
+    const active = past.filter(e => 'running' in e && e.running)
     return {
       total: dailyTotals(past, now, now, now).total,
       estimate: sleepEstimate(past, now), active,
       latest: handoff.map(k => active.find(e => e.kind === k) ?? past.find(e => e.kind === k)),
-      recent: past.slice(0, 6), planned: entries.filter(e => e.start > now + 60_000).slice(-2).reverse()
+      recent: past.slice(0, 6), planned: entries.filter(e => e.start > now + entryLimits.plannedThresholdMs).slice(-2).reverse()
     }
   }, [entries, minute])
   const today = new Date(now).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })
@@ -90,13 +91,15 @@ export function Today(props: JournalProps & { setupAlerts?: () => void, journal:
         <Bell size={17}/>Set up feed alerts on this phone</button>}
       <div className="last-three">{handoff.map((kind, i) => {
         const entry = latest[i]
+        const running = entry && 'running' in entry && entry.running
+        const ended = entry && 'end' in entry ? entry.end : undefined
         const [title, detail] = entry ? summary(entry, baby.units) : ['', '']
         const sub = kind === 'feed' ? [title, detail.split(' · ')[0]].filter(Boolean).join(' · ').replace(' fl oz', '\u00a0fl\u00a0oz') : detail
         return <button className={'last ' + kind} key={kind} onClick={() => entry ? onEdit(entry) : onAdd(kind)}>
-          <span className="last-title"><CareIcon kind={kind} size={20}/> {entry?.running ? 'Active ' : 'Last '}{kind}</span>
-          <strong>{entry ? entry.running ? elapsed(now - entry.start) : since(entry.end ?? entry.start, now) : 'Log ' + kind}</strong>
-          <span className="last-detail">{entry ? sub || (entry.running ? 'Started ' + time(entry.start) : time(entry.start)) : 'No entries yet'}</span>
-          {entry && !entry.running && <small>{entry.end ? 'Ended ' : ''}{time(entry.end ?? entry.start)}</small>}
+          <span className="last-title"><CareIcon kind={kind} size={20}/> {running ? 'Active ' : 'Last '}{kind}</span>
+          <strong>{entry ? running ? elapsed(now - entry.start) : since(ended ?? entry.start, now) : 'Log ' + kind}</strong>
+          <span className="last-detail">{entry ? sub || (running ? 'Started ' + time(entry.start) : time(entry.start)) : 'No entries yet'}</span>
+          {entry && !running && <small>{ended ? 'Ended ' : ''}{time(ended ?? entry.start)}</small>}
         </button>
       })}</div>
       <button className="sleep-hint" onClick={trends}>

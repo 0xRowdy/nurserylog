@@ -4,13 +4,13 @@ import { AlarmClock, Baby as BabyIcon, Bell, Check, ChevronRight, Compass, Downl
 import type { Baby, Member, State } from '../shared/types.ts'
 import { age, duration } from '../shared/format.ts'
 import { pairingLink } from '../shared/pairing.ts'
-import { api, message } from './api.ts'
+import { message, type ApiRequest } from './api.ts'
 import { BabyFields, babyFromForm, CopyValue, InstallHelp, Sheet } from './ui.tsx'
 
 type Action = 'home' | 'newborn' | 'caregiver' | 'device' | 'shortcuts' | 'profile' | 'revoke' | 'logout'
 type Invite = {code: string, expiresAt: number}
 
-function ConnectionToken({home = false}: {home?:boolean}) {
+function ConnectionToken({home = false, request}: {home?:boolean, request: ApiRequest}) {
   const endpoint = home ? 'home-assistant' : 'shortcut-token'
   const [active, setActive] = useState<boolean>()
   const [lastContact, setLastContact] = useState<number>()
@@ -23,7 +23,7 @@ function ConnectionToken({home = false}: {home?:boolean}) {
     if (method !== 'GET' && active && method !== confirm) { setConfirm(method); return }
     setError(''); setBusy(true)
     try {
-      const result = await api<{active?:boolean, token?:string, lastContact?:number}>(endpoint, method)
+      const result = await request<{active?:boolean, token?:string, lastContact?:number}>(endpoint, method)
       if (method !== 'GET') setToken(result.token ?? '')
       setActive(result.active ?? !!result.token)
       setLastContact(result.lastContact)
@@ -51,7 +51,7 @@ function ConnectionToken({home = false}: {home?:boolean}) {
   </>
 }
 
-function HomeAssistantSettings() {
+function HomeAssistantSettings({request}: {request: ApiRequest}) {
   return <div className="stack prose home-settings">
     <p>Show care times on your dashboard. Buttons log care and run timers under your name.</p>
     <a href="/OpenBabyBuddy-Home-Assistant.zip" download className="button secondary"><Download size={18}/>Download integration</a>
@@ -60,26 +60,26 @@ function HomeAssistantSettings() {
       <li>Restart Home Assistant. In <strong>Settings → Devices &amp; services → Add integration</strong>, choose OpenBabyBuddy.</li>
       <li>Paste the address and token below. For a bottle button, enter its size in mL.</li>
     </ol>
-    <ConnectionToken home/>
+    <ConnectionToken home request={request}/>
     <small>Keep the token private. Home Assistant can save care times in its history. It can’t read names, notes or photos.</small>
   </div>
 }
 
-function ShortcutSettings() {
+function ShortcutSettings({request}: {request: ApiRequest}) {
   return <div className="stack prose">
     <p>Log care hands-free with Siri or use the Baby Care shortcut on Apple Watch. Run “Check status” first. Your device needs a connection to this private server.</p>
     <p>The shortcut can read recent care and write entries as you. Its token is visible in Shortcuts and may sync via iCloud. Siri may send voice requests to Apple.</p>
-    <ConnectionToken/>
+    <ConnectionToken request={request}/>
     <a href="/Baby%20Care.shortcut" download className="button secondary"><Watch size={18}/>3. Download Baby Care</a>
     <p>Open the download in Shortcuts and paste the address and token when asked. Say “Siri, Baby Care” and choose an action. Use milliliters for milk, grams for weight and centimeters for length and head size.</p>
     <p>Enable Show on Apple Watch in the shortcut’s details. If your watch can’t reach Tailscale, run it on your connected iPhone.</p>
   </div>
 }
 
-export default function Family({state, now, demo, onProfile, onNewborn, onNotifications, onLogout, onRefresh, report, startTour, guide}: {
-  state: State, now: number, demo: boolean, onProfile: (b: Baby) => Promise<void>,
+export default function Family({state, now, demo, request, onProfile, onNewborn, onNotifications, onLogout, onRevoke, report, startTour, guide}: {
+  state: State, now: number, demo: boolean, request: ApiRequest, onProfile: (b: Baby) => Promise<void>,
   onNewborn: (enabled: boolean) => Promise<void>, onNotifications: () => void,
-  onLogout: () => Promise<void>, onRefresh: () => Promise<void>, report: () => void, startTour: () => void, guide?: React.ReactNode
+  onLogout: () => Promise<void>, onRevoke: (id: string) => Promise<void>, report: () => void, startTour: () => void, guide?: React.ReactNode
 }) {
   const {baby, me, members, newborn} = state
   const [action, setAction] = useState<Action>()
@@ -97,7 +97,7 @@ export default function Family({state, now, demo, onProfile, onNewborn, onNotifi
   }
   async function createInvite(device: boolean) {
     open(device ? 'device' : 'caregiver')
-    await run(async () => setInvite(await api<Invite>('invites', 'POST', {device})))
+    await run(async () => setInvite(await request<Invite>('invites', 'POST', {device})))
   }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -146,7 +146,7 @@ export default function Family({state, now, demo, onProfile, onNewborn, onNotifi
       <button className="text-button danger-text" onClick={() => demo ? onLogout() : open('logout')}><LogOut size={18}/>{demo ? 'Exit demo' : 'Sign out of this device'}</button>
     </section>
     {action && <Sheet title={titles[action]} busy={busy} onClose={() => open()}>
-      {action === 'shortcuts' && <ShortcutSettings/>}
+      {action === 'shortcuts' && <ShortcutSettings request={request}/>}
       {action === 'newborn' && <div className="stack prose">
         <p>Everyone shares one countdown on Today. It counts <strong>{duration(newborn.minutes * 60_000)} from the {newborn.from}</strong> of the latest feed. You can change both choices each time you log a feed.</p>
         <p>If you’re tracking feeds while your baby regains birth weight, ask your clinician about the interval and when to stop. Turn this mode off here when you’re ready. Weight entries won’t turn it off.</p>
@@ -155,7 +155,7 @@ export default function Family({state, now, demo, onProfile, onNewborn, onNotifi
           Turn {newborn.enabled ? 'off' : 'on'} newborn mode</button>
         {!demo && <button className="button secondary" disabled={busy} onClick={() => {open();onNotifications()}}>Notification settings</button>}
       </div>}
-      {action === 'home' && <HomeAssistantSettings/>}
+      {action === 'home' && <HomeAssistantSettings request={request}/>}
       {action === 'profile' && <form className="stack" onSubmit={submit}>
         <BabyFields baby={baby}/><button className="button" disabled={busy}><Check size={18}/>Save profile</button>
       </form>}
@@ -187,7 +187,7 @@ export default function Family({state, now, demo, onProfile, onNewborn, onNotifi
       {action === 'revoke' && <div className="stack prose">
         <p>Remove {target?.name} from every device and revoke their shortcut? Their past entries will stay in the log.</p>
         <button disabled={busy} className="button danger" onClick={() => run(async () => {
-          await api('members/' + target?.id, 'DELETE'); await onRefresh(); open()
+          if (target) await onRevoke(target.id); open()
         })}>Remove caregiver</button>
       </div>}
       {action === 'logout' && <div className="stack prose">

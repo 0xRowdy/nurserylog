@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
-import type { State } from '../shared/types.ts'
+import { isRunning, type State } from '../shared/types.ts'
 import type { PushTransport } from '../server/push.ts'
 import { createApp } from '../server/index.ts'
 import { hash, openStore } from '../server/store.ts'
@@ -147,6 +147,7 @@ test('shared stream sees edits, rejects conflicts and disconnects a removed care
   assert.equal(current.entries.length, 1)
   assert.equal(current.entries[0].updatedBy, initial.me.id)
   assert.equal(current.entries[0].author, current.me.id)
+  assert.equal(current.entries[0].kind, 'sleep')
   assert.equal(current.entries[0].end, edit.end)
   await api(route, caregiver, 'DELETE', { version: 2 })
   await read()
@@ -205,7 +206,7 @@ test('shortcut tokens are isolated, rotate, and use the shared timers and entrie
   }
   const entries = (await state(owner)).entries
   assert.equal(entries.length, 5)
-  assert(!entries.some(entry => entry.running))
+  assert(!entries.some(isRunning))
   assert.equal(entries.find(entry => entry.kind === 'pump')?.amountMl, 60)
   assert.match(await (await shortcut('status')).text(), /Diaper/)
   for (const [action, value] of [['weight', 3980], ['length', '52,1'], ['head', 36.5]]) {
@@ -215,9 +216,9 @@ test('shortcut tokens are isolated, rotate, and use the shared timers and entrie
     assert.equal((await shortcut(action, undefined, {text:'Test ' + action})).status, 200)
   }
   const updated = (await state(owner)).entries
-  assert.ok(updated.some(e => e.lengthCm === 52.1))
-  assert.ok(updated.some(e => e.weightG === 3980))
-  assert.ok(updated.some(e => e.headCm === 36.5))
+  assert.ok(updated.some(e => e.kind === 'growth' && e.lengthCm === 52.1))
+  assert.ok(updated.some(e => e.kind === 'growth' && e.weightG === 3980))
+  assert.ok(updated.some(e => e.kind === 'growth' && e.headCm === 36.5))
   assert.ok(updated.some(e => e.kind === 'vaccine' && e.title === 'Test vaccine'))
   assert.ok(updated.some(e => e.kind === 'visit' && e.note === 'Test visit'))
   assert.equal((await shortcut('length', undefined, {value:-1})).status,400)
@@ -467,12 +468,15 @@ test('newborn mode is shared, validated, and preserved across older entries, edi
   await api('entries',owner,'POST',earlier)
   assert.deepEqual((await state(other)).newborn,{enabled:true,...plan})
   await api('entries/'+feed.id,owner,'PUT',{...feed,version:1,note:'Updated with a previous app version'})
-  assert.deepEqual((await state(other)).entries[0].nextFeed,plan)
+  const updatedFeed = (await state(other)).entries[0]
+  assert.equal(updatedFeed.kind, 'feed')
+  assert.deepEqual(updatedFeed.nextFeed,plan)
   assert.equal((await request('entries/'+feed.id,other,'PUT',{...first,version:1,newbornEnabled:false})).status,409)
   assert.equal((await state(owner)).newborn.enabled,true)
   const {token} = await api('shortcut-token',owner,'POST')
   assert.equal((await request('shortcut','','POST',{action:'bottle',amountMl:30},{Authorization:'Bearer '+token})).status,200)
   const latest = (await state(other)).entries[0]
+  assert.equal(latest.kind, 'feed')
   assert.deepEqual(latest.nextFeed,plan)
   await api('entries/'+latest.id,other,'DELETE',{version:latest.version})
   await api('entries/'+feed.id,owner,'DELETE',{version:2})
@@ -564,7 +568,9 @@ test('matching start times use the same latest feed for the journal, Home Assist
   const minute = 60_000
   const feed = {kind:'feed',method:'bottle',amountMl:60,start:now-10*minute}
   for (const ago of [6,2]) store.save(owner,{...feed,id:randomUUID(),end:now-ago*minute},false)
-  assert.equal(store.state(owner).entries[0].end,now-2*minute)
+  const newest = store.state(owner).entries[0]
+  assert.equal(newest.kind, 'feed')
+  assert.equal(newest.end,now-2*minute)
   assert.equal(store.lastCare('feed')?.end,now-2*minute)
   await store.push.reminders(now+24*minute)
   assert.equal(sent,0)
@@ -574,20 +580,13 @@ test('matching start times use the same latest feed for the journal, Home Assist
 
 test('invalid Web Push contact settings fail before the server creates any journal files', t => {
   const dataDir = mkdtempSync(join(tmpdir(),'obb-vapid-'))
-  const original = process.env.VAPID_SUBJECT
-  t.after(() => {
-    if (original === undefined) delete process.env.VAPID_SUBJECT
-    else process.env.VAPID_SUBJECT = original
-    rmSync(dataDir,{recursive:true,force:true})
-  })
+  t.after(() => rmSync(dataDir,{recursive:true,force:true}))
   for (const bad of ['parent@example.com','mailto:','mailto:parent','http://example.com','https://user:pass@example.com']) {
-    process.env.VAPID_SUBJECT = bad
-    assert.throws(() => createApp({dataDir}),/VAPID_SUBJECT/)
+    assert.throws(() => createApp({dataDir, vapidSubject: bad}),/VAPID_SUBJECT/)
     assert.equal(existsSync(join(dataDir,'openbabybuddy.sqlite')),false)
   }
   for (const valid of ['mailto:parent+alerts@example.com','https://example.com/contact','']) {
-    process.env.VAPID_SUBJECT = valid
-    const server = createApp({dataDir,publicOrigin:'https://family.example'})
+    const server = createApp({dataDir, publicOrigin:'https://family.example', vapidSubject: valid})
     server.close()
   }
 })
