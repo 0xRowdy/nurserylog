@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { zipSync } from 'fflate'
 
 export default defineConfig({
+  base: process.env.VITE_BASE || '/',
   plugins: [react(), {
     name: 'home-assistant-download',
     generateBundle() {

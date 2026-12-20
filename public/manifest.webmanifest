@@ -1,6 +1,6 @@
 {
   "name": "OpenBabyBuddy",
-  "short_name": "Baby Buddy",
+  "short_name": "OpenBabyBuddy",
   "description": "A private family care log, from the last bottle to the next nap.",
   "id": "/",
   "start_url": "/",

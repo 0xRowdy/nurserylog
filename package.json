@@ -5,6 +5,24 @@
   "description": "A self-hosted newborn care journal for families",
   "type": "module",
   "license": "MIT",
+  "homepage": "https://github.com/0xRowdy/openbabybuddy#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/0xRowdy/openbabybuddy.git"
+  },
+  "bugs": {
+    "url": "https://github.com/0xRowdy/openbabybuddy/issues"
+  },
+  "keywords": [
+    "baby-tracker",
+    "newborn",
+    "self-hosted",
+    "pwa",
+    "sqlite",
+    "home-assistant",
+    "web-push",
+    "privacy"
+  ],
   "engines": {
     "node": ">=24.12.0"
   },

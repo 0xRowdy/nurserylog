@@ -1,7 +1,7 @@
 {
   "domain": "openbabybuddy",
   "name": "OpenBabyBuddy",
-  "codeowners": [],
+  "codeowners": ["@0xRowdy"],
   "config_flow": true,
   "documentation": "https://github.com/0xRowdy/openbabybuddy/blob/main/docs/home-assistant.md",
   "integration_type": "hub",
