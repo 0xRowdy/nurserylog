@@ -63,7 +63,7 @@ export default function EntryForm({ edit, state, now, save, close, photoUrl }: {
   const prevDose = prev && 'dose' in prev ? prev.dose : undefined
 
   const [id] = useState(() => prev?.id ?? crypto.randomUUID())
-  const [method, setMethod] = useState<FeedEntry['method']>(prevFeed?.method ?? 'nursing')
+  const [method, setMethod] = useState<NonNullable<Entry['method']>>(prevFeed?.method ?? 'nursing')
   const [side, setSide] = useState<'left' | 'right' | 'both'>(prevSide ?? (kind === 'pump' ? 'both' : 'left'))
   const [diaper, setDiaper] = useState<'wet' | 'dirty' | 'both' | 'dry'>(prevDiaper?.diaper ?? 'wet')
   const [mode, setMode] = useState<'timer' | 'manual' | 'amount'>(prev ? prevRunning ? 'timer' : prevEnd ? 'manual' : 'amount' : 'timer')
@@ -96,7 +96,7 @@ export default function EntryForm({ edit, state, now, save, close, photoUrl }: {
   const weightDefaults = prevGrowth?.weightG != null ? weightToForm(prevGrowth.weightG, units) : {}
   const amountValue = prevAmountMl == null ? undefined : volumeToDisplay(prevAmountMl, units)
   const measure = (v?: number) => v == null ? undefined : lengthToDisplay(v, units)
-  const temp = prevTemp ? temperatureToDisplay(prevTemp.tempC, units) : undefined
+  const temp = prevTemp?.tempC != null ? temperatureToDisplay(prevTemp.tempC, units) : undefined
   const author = state.members.find(m => m.id === prev?.author)?.name
   const wasEdited = prev && prev.updatedBy !== prev.author
   const changedBy = state.members.find(m => m.id === prev?.updatedBy)?.name

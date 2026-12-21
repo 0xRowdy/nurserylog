@@ -34,7 +34,7 @@ async function serveAsset(req: IncomingMessage, res: ServerResponse, path: strin
 }
 
 async function readBody(req: IncomingMessage, endpoint: string) {
-  const max = /^entries(?:\/[^/]+)?$/.test(endpoint) ? 4400_000 : 32_768
+  const max = endpoint === 'entries/import' ? 8_000_000 : /^entries(?:\/[^/]+)?$/.test(endpoint) ? 4400_000 : 32_768
   const length = Number(req.headers['content-length'] ?? 0)
   check(length <= max, 'Request too large.', 413)
   if (!length && !req.headers['transfer-encoding']) return {}
@@ -157,8 +157,8 @@ export function createApp({ dataDir, publicOrigin, vapidSubject, pushTransport }
       if (home) limit(ip + 'home', 90)
       else if (pairing || isShortcut) limit(ip + (isShortcut ? 'shortcut' : 'pairing'), isShortcut ? 90 : 20)
       else if (write) limit(ip + 'write', 180)
-      const input = write ? await readBody(req, endpoint) : {}
       if (method === 'POST' && pairing) {
+        const input = await readBody(req, endpoint)
         const token = endpoint === 'setup' ? store.setup(input) : store.join(input)
         res.setHeader('Set-Cookie', sessionCookie(token))
         broadcast()
@@ -168,6 +168,7 @@ export function createApp({ dataDir, publicOrigin, vapidSubject, pushTransport }
         const token = headers.authorization?.match(/^Bearer ([\w-]+)$/i)?.[1]
         const me = token && (home ? store.homeAssistant.authenticate(hash(token)) : store.authenticate(hash(token), true))
         check(me, home ? 'Check your Home Assistant token.' : 'Check your shortcut token.', 401)
+        const input = write ? await readBody(req, endpoint) : {}
         if (home && !write) {
           return response(res, {
             feed: store.lastCare('feed'), diaper: store.lastCare('diaper'),
@@ -182,6 +183,7 @@ export function createApp({ dataDir, publicOrigin, vapidSubject, pushTransport }
       const digest = hash(cookie?.slice(sessionName.length + 1) ?? '')
       const me = store.authenticate(digest)
       check(me, 'Pair this device to view your family journal.', 401)
+      const input = write ? await readBody(req, endpoint) : {}
       if (endpoint === 'state' && method === 'GET') return response(res, store.state(me, digest))
       if (endpoint === 'stream' && method === 'GET') {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'X-Accel-Buffering': 'no' })
@@ -232,6 +234,8 @@ export function createApp({ dataDir, publicOrigin, vapidSubject, pushTransport }
         store.setNewbornEnabled(input.enabled)
       } else if (method === 'POST' && endpoint === 'entries') {
         result = store.save(me, input, false)
+      } else if (method === 'POST' && endpoint === 'entries/import') {
+        result = store.importEntries(me, input)
       } else if (method === 'GET' && entry?.[2]) {
         const image = store.photo(entry[1]!)
         res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Content-Length': image.byteLength })
@@ -242,7 +246,7 @@ export function createApp({ dataDir, publicOrigin, vapidSubject, pushTransport }
       } else if (method === 'DELETE' && entry && !entry[2]) {
         store.remove(entry[1]!, input.version)
       } else throw new ApiError(404, 'Not found.')
-      broadcast(entry || endpoint === 'entries' ? me.id : undefined)
+      broadcast((entry && endpoint !== 'entries/import') || endpoint === 'entries' ? me.id : undefined)
       return response(res, result)
     } catch (error) {
       if (res.headersSent || res.destroyed) return res.destroy()

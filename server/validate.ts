@@ -102,7 +102,7 @@ export function validateEntry(input: Record<string, unknown>, retainingPhoto: bo
   switch (kind) {
     case 'feed': {
       const method = option(input.method, ['nursing', 'bottle', 'solids'], 'a feeding method')
-      const feed: Extract<EntryInput, { kind: 'feed' }> = { ...base, ...timer, kind, method, ...(nextFeed ? { nextFeed } : {}) }
+      const feed: EntryInput = { ...base, ...timer, kind, method, ...(nextFeed ? { nextFeed } : {}) }
       if (method === 'nursing') {
         feed.side = option(input.side, ['left', 'right', 'both'], 'a side')
         check(timed, 'Enter a nursing duration or start the timer.')
@@ -126,7 +126,7 @@ export function validateEntry(input: Record<string, unknown>, retainingPhoto: bo
       entry = { ...base, ...timer, kind }
       break
     case 'pump': {
-      const pump: Extract<EntryInput, { kind: 'pump' }> = { ...base, ...timer, kind }
+      const pump: EntryInput = { ...base, ...timer, kind }
       if (input.side !== undefined) pump.side = option(input.side, ['left', 'right', 'both'], 'a side')
       if (input.amountMl !== undefined) pump.amountMl = number(input.amountMl, 'the pumped amount', 5000)
       check(timed || pump.amountMl, 'Enter a pumping amount or duration.')
@@ -134,7 +134,7 @@ export function validateEntry(input: Record<string, unknown>, retainingPhoto: bo
       break
     }
     case 'growth': {
-      const growth: Extract<EntryInput, { kind: 'growth' }> = { ...base, kind }
+      const growth: EntryInput = { ...base, kind }
       if (input.weightG !== undefined) growth.weightG = number(input.weightG, 'the weight', 250_000)
       if (input.lengthCm !== undefined) growth.lengthCm = number(input.lengthCm, 'the length', 300)
       if (input.headCm !== undefined) growth.headCm = number(input.headCm, 'the head size', 150)

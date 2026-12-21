@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react'
 import { BarChart3, BookOpen, Check, CloudOff, FileText, House, Moon, Plus, RefreshCw, Ruler, Sun, UsersRound } from 'lucide-react'
-import { isRunning, kinds, type Baby, type Entry, type Kind } from '../shared/types.ts'
+import { isRunning, kinds, type Baby, type Entry, type EntryInput, type Kind } from '../shared/types.ts'
+import { RequestError } from './api.ts'
 import { readPairing, type Pairing } from '../shared/pairing.ts'
 import { createSession } from './session.ts'
 import { rememberTour, Tour, TourInvite } from './Tour.tsx'
@@ -108,15 +109,15 @@ export default function App() {
 
   useEffect(() => {
     if (!toast) return
-    const timer = setTimeout(() => setToast(''), 2700)
+    const timer = setTimeout(() => setToast(''), toast.length > 50 ? 6000 : 2700)
     return () => clearTimeout(timer)
   }, [toast])
 
   if (phase === 'boot') return <main className="loading"><img src={asset('icon.svg')} width={72} alt=""/>
     <h1>NurseryLog</h1>{error ? <><p role="alert">{error}</p><button className="button" onClick={() => void boot()}>Retry connection</button></> : <p role="status">Connecting…</p>}</main>
-  if (phase === 'welcome' || !state) return <Welcome setup={setup} initialPairing={pairing} request={session.request}
+  if (phase === 'welcome' || !state) return <><Welcome setup={setup} initialPairing={pairing} request={session.request}
     onDemo={() => session.startDemo()}
-    onConnected={async () => { await session.connect(); setPairing(undefined) }}/>
+    onConnected={async () => { await session.connect(); setPairing(undefined) }}/>{toast && <div role="status" className="toast"><Check size={17}/>{toast}</div>}</>
 
   function startTour() {
     if (!demo) rememberTour(state!.me.id)
@@ -141,6 +142,21 @@ export default function App() {
   const onNewborn = async (enabled: boolean) => {
     await session.setNewborn(enabled)
     setToast(enabled ? 'Newborn mode is on' : 'Newborn mode is off')
+  }
+  const onImport = async (incoming: EntryInput[]) => {
+    try {
+      const { imported, skipped } = await session.importEntries(incoming)
+      setNow(Date.now())
+      setToast(imported
+        ? `Imported ${imported} ${imported === 1 ? 'entry' : 'entries'}${skipped ? ` · ${skipped} duplicate${skipped === 1 ? '' : 's'} skipped` : ''}`
+        : 'All entries were already in your journal')
+      return { imported, skipped }
+    } catch (e) {
+      if (e instanceof RequestError && e.status === 401 && e.message.startsWith('Session expired after saving')) {
+        setToast(e.message)
+      }
+      throw e
+    }
   }
   const shared = { state, now, onEdit, onAdd, photoUrl: session.photoUrl, openPicker: () => setPicker(true) }
   const openNotifications = () => setNotifications(true)
@@ -171,7 +187,7 @@ export default function App() {
       {page === 'today' ? <Today {...shared} setupAlerts={needsAlerts ? openNotifications : undefined} invite={invite} handoffGuide={tour === 0 && guide} quickGuide={tour === 1 && guide} journal={() => go('journal')} trends={() => go('trends')}/> :
         page === 'journal' ? <Journal {...shared} guide={guide}/> :
         page === 'family' ? <Family guide={guide} startTour={startTour} state={state} now={now} demo={demo} request={session.request} report={() => go('report')}
-          onProfile={onProfile} onNewborn={onNewborn} onNotifications={openNotifications} onLogout={session.logout} onRevoke={session.revokeMember}/> :
+          onProfile={onProfile} onNewborn={onNewborn} onImport={onImport} onNotifications={openNotifications} onLogout={session.logout} onRevoke={session.revokeMember}/> :
         <>{guide}<Insights {...shared} view={page}/></>}
     </main>
     <nav aria-label="Mobile navigation" className="mobile-nav">

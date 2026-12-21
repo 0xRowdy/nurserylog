@@ -1,5 +1,6 @@
-import { isRunning, type Baby, type Entry, type FeedEntry, type LogEntryInput, type NewbornMode, type State } from '../shared/types.ts'
+import { isRunning, type Baby, type Entry, type EntryInput, type FeedEntry, type LogEntryInput, type NewbornMode, type State } from '../shared/types.ts'
 import { effectiveNewborn, finalizeFeedSchedule, latestFeed, prepareFeedWrite } from '../shared/newborn.ts'
+import { entryFingerprint } from '../shared/import.ts'
 import { createApiClient, message, RequestError, type ApiRequest } from './api.ts'
 import { demoState } from './demo.ts'
 
@@ -33,8 +34,30 @@ export type SessionEnv = {
   clearInterval?: typeof globalThis.clearInterval
 }
 
+export type ImportResult = { imported: number, skipped: number }
+
+const utf8 = new TextEncoder()
+function batchEntries(entries: EntryInput[], maxCount = 2000, maxBytes = 6_000_000): EntryInput[][] {
+  const batches: EntryInput[][] = []
+  let current: EntryInput[] = []
+  let bytes = 16
+  for (const entry of entries) {
+    const size = utf8.encode(JSON.stringify(entry)).byteLength + 1
+    if (current.length && (current.length >= maxCount || bytes + size > maxBytes)) {
+      batches.push(current)
+      current = []
+      bytes = 16
+    }
+    current.push(entry)
+    bytes += size
+  }
+  if (current.length) batches.push(current)
+  return batches
+}
+
 type Backend = {
   saveEntry(input: LogEntryInput, previous?: Entry, remove?: boolean): Promise<void>
+  importEntries(entries: EntryInput[]): Promise<ImportResult>
   updateBaby(baby: Baby): Promise<void>
   setNewborn(enabled: boolean): Promise<void>
   revokeMember(id: string): Promise<void>
@@ -166,6 +189,31 @@ export function createSession(env: SessionEnv = {}) {
         else await api('entries', 'POST', input)
         await refresh()
       },
+      async importEntries(incoming) {
+        let imported = 0
+        let skipped = 0
+        for (const batch of batchEntries(incoming)) {
+          try {
+            const res = await api<ImportResult>('entries/import', 'POST', { entries: batch })
+            imported += res.imported
+            skipped += res.skipped
+          } catch (e) {
+            if (e instanceof RequestError && e.status === 401) {
+              if (imported > 0) {
+                throw new RequestError(`Session expired after saving ${imported} of ${incoming.length} entries. Sign in again to import the rest.`, 401)
+              }
+              throw e
+            }
+            if (imported > 0) {
+              await refresh()
+              throw new Error(`Saved ${imported} of ${incoming.length} entries before an error occurred (${message(e)}). Retry to import the rest — saved entries will be skipped automatically.`)
+            }
+            throw e
+          }
+        }
+        await refresh()
+        return { imported, skipped }
+      },
       async updateBaby(baby) {
         await api('baby', 'PUT', baby)
         await refresh()
@@ -254,6 +302,22 @@ export function createSession(env: SessionEnv = {}) {
         }
         const newborn = effectiveNewborn(storedNewborn, latestFeed(entries))
         commit({ ...current, entries, newborn })
+      },
+      async importEntries(incoming) {
+        const seen = new Set(current.entries.map(entryFingerprint))
+        const added: Entry[] = []
+        let imported = 0
+        let skipped = 0
+        for (const item of incoming) {
+          const fp = entryFingerprint(item)
+          if (seen.has(fp)) { skipped++; continue }
+          seen.add(fp)
+          added.push({ ...item, author: current.me.id, updatedBy: current.me.id, version: 1, hasPhoto: false } as Entry)
+          imported++
+        }
+        const entries = [...current.entries, ...added].sort((a, b) => b.start - a.start)
+        commit({ ...current, entries })
+        return { imported, skipped }
       },
       async updateBaby(baby) {
         commit({ ...current, baby })
@@ -345,6 +409,8 @@ export function createSession(env: SessionEnv = {}) {
     refresh: () => backend?.refresh() ?? Promise.resolve(),
     saveEntry: (input: LogEntryInput, previous?: Entry, remove?: boolean) =>
       backend ? backend.saveEntry(input, previous, remove) : Promise.resolve(),
+    importEntries: (entries: EntryInput[]): Promise<ImportResult> =>
+      backend ? backend.importEntries(entries) : Promise.resolve({ imported: 0, skipped: 0 }),
     updateBaby: (baby: Baby) => backend ? backend.updateBaby(baby) : Promise.resolve(),
     setNewborn: (enabled: boolean) => backend ? backend.setNewborn(enabled) : Promise.resolve(),
     revokeMember: (id: string) => backend ? backend.revokeMember(id) : Promise.resolve(),

@@ -394,6 +394,28 @@ dialog[open] {animation:arrive .24s cubic-bezier(.17,.77,.22,1)}
 .tour-controls .text-button {min-height:44px}
 .tour+.handoff,.tour+.quick-section,.tour+.filters,.family .tour+section,.tour+.insights .ins-panel {outline:2px solid var(--accent);outline-offset:5px;border-radius:12px}
 .family .tour+section {border-bottom:none;padding-block:10px 14px}
+.import-controls {flex-wrap:wrap}
+.import-controls label {min-width:150px}
+.import-guide {display:grid;gap:6px;padding:13px 15px;border-radius:12px;background:var(--soft)}
+.import-guide strong {font-size:.96rem;color:var(--ink)}
+.import-guide p {font-size:.92rem}
+.import-file-status,.import-sheet small,.import-issues li {overflow-wrap:anywhere}
+.import-child-picker {display:grid;gap:7px;padding:13px 15px;border-radius:12px;background:var(--diaper-bg);color:var(--diaper)}
+.import-child-picker label {color:var(--diaper)}
+.import-child-label {display:inline-flex;align-items:center;gap:7px}
+.import-summary {display:grid;gap:10px;padding:14px 15px;border-radius:14px;border:1px solid var(--line);background:var(--bg)}
+.import-summary-head {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.import-meta {display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.88rem;color:var(--muted);font-weight:600}
+.import-counts {display:flex;flex-wrap:wrap;gap:7px;list-style:none;margin:0;padding:0}
+.import-counts li {display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:99px;font-size:.86rem;font-weight:650;color:var(--tone,var(--accent));background:var(--tint,var(--soft))}
+.import-counts b {font-weight:800}
+.import-sample .entries {margin-top:6px}
+.import-row {padding:11px 0!important}
+.import-row .symbol {width:36px;height:36px}
+.import-mapping summary,.import-issues summary {display:flex;align-items:center;gap:7px}
+.import-map-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:8px 0 6px}
+.import-issues ul {margin:4px 0 0;padding-left:1.2em;display:grid;gap:5px;font-size:.88rem}
+.family .import-sheet .text-button {margin:0}
 @media (max-width:540px) {
   .tour {padding:16px;margin-block:17px 20px}
   .tour-controls {gap:13px;flex-wrap:wrap}

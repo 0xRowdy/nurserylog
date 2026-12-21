@@ -6,9 +6,9 @@ import type { Entry, Kind } from '../shared/types.ts'
 const min = 60_000
 const hour = 60 * min
 const at = (day: number, h: number, m = 0) => new Date(2026, 1, day, h, m).getTime()
-const entry = <K extends Kind>(kind: K, start: number, data: Partial<Extract<Entry, { kind: K }>> = {}): Extract<Entry, { kind: K }> => ({
+const entry = (kind: Kind, start: number, data: Partial<Entry> = {}): Entry => ({
   kind, start, id: String(start), author: 'a', updatedBy: 'a', hasPhoto: false, version: 1, ...data,
-} as Extract<Entry, { kind: K }>)
+})
 const sleep = (start: number, end: number) => entry('sleep', start, { end })
 
 test('sleep is split at midnight, overlapping logs count once, and live timers stop at now', () => {

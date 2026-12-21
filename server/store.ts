@@ -4,9 +4,10 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { entryLimits, type Entry, type EntryInput, type FeedEntryInput, type Member, type NewbornMode, type State } from '../shared/types.ts'
 import { spokenDuration } from '../shared/format.ts'
-import { defaultNewborn, effectiveNewborn, finalizeFeedSchedule, latestFeed, nextFeedAt, prepareFeedWrite } from '../shared/newborn.ts'
+import { defaultNewborn, effectiveNewborn, feedTiming, finalizeFeedSchedule, latestFeed, nextFeedAt, prepareFeedWrite } from '../shared/newborn.ts'
+import { entryFingerprint } from '../shared/import.ts'
 import { initSchema, pruneExpiredSessions } from './schema.ts'
-import { babyProfile, check, required, validateEntry } from './validate.ts'
+import { babyProfile, check, object, required, validateEntry } from './validate.ts'
 import { createPush, type PushTransport } from './push.ts'
 
 const day = 86400_000
@@ -373,6 +374,59 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
       }
     },
     save: (me: Member, input: Record<string, unknown>, update: boolean) => change(() => save(me, input, update)),
+    importEntries(me: Member, input: Record<string, unknown>) {
+      check(Array.isArray(input.entries) && input.entries.length > 0, 'Choose entries to import.')
+      check(input.entries.length <= 5000, 'Import up to 5,000 entries per batch.')
+      // Validate the entire incoming batch before acquiring the SQLite write lock.
+      const validated: { entry: EntryInput, fp: string }[] = []
+      let minStart = Infinity
+      let maxStart = -Infinity
+      for (const item of input.entries) {
+        const raw = object(item)
+        check(!raw.running, 'Imported entries cannot be running timers.')
+        check(raw.photo == null, 'Imported entries cannot include photos.')
+        check(raw.newbornEnabled === undefined && raw.nextFeed === undefined, 'Imported entries cannot change newborn mode.')
+        const { entry } = validateEntry(raw, false)
+        if (entry.start < minStart) minStart = entry.start
+        if (entry.start > maxStart) maxStart = entry.start
+        validated.push({ entry, fp: entryFingerprint(entry) })
+      }
+      return change(() => {
+        const priorFeed = newestFeed()
+        const effectiveNewborn = newborn(priorFeed)
+        const hasId = db.prepare('SELECT 1 FROM entries WHERE id = ?')
+        const fingerprints = new Set(
+          db.prepare(`SELECT body FROM entries WHERE body IS NOT NULL
+            AND json_extract(body,'$.start') BETWEEN ? AND ?`).all(minStart, maxStart)
+            .map(r => entryFingerprint(JSON.parse(String(r.body))))
+        )
+        const batchIds = new Set<string>()
+        const insert = db.prepare('INSERT INTO entries VALUES(?,?,?,?,1,NULL,?)')
+        let imported = 0
+        let skipped = 0
+        for (const { entry, fp } of validated) {
+          if (batchIds.has(entry.id) || hasId.get(entry.id) || fingerprints.has(fp)) {
+            skipped++
+            continue
+          }
+          const body = JSON.stringify(entry)
+          insert.run(entry.id, body, me.id, me.id, hash(body + me.id))
+          batchIds.add(entry.id)
+          fingerprints.add(fp)
+          imported++
+        }
+        // Preserve the pre-import newborn feeding schedule if an imported feed becomes the latest feed.
+        if (imported > 0) {
+          const afterFeed = newestFeed()
+          if (afterFeed && afterFeed.id !== priorFeed?.id && !afterFeed.nextFeed && (effectiveNewborn.enabled || priorFeed?.nextFeed)) {
+            afterFeed.nextFeed = feedTiming(effectiveNewborn)
+            db.prepare('UPDATE entries SET body = ? WHERE id = ?').run(JSON.stringify(afterFeed), afterFeed.id)
+            setNewborn(effectiveNewborn)
+          }
+        }
+        return { imported, skipped }
+      })
+    },
     remove(id: string, version: unknown) {
       check(typeof version === 'number' && Number.isSafeInteger(version), 'Missing entry version.')
       change(() => {

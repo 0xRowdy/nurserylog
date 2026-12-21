@@ -1,7 +1,7 @@
 import type { Units } from './types.ts'
 
-const mlPerOz = 29.5735295625
-const gramsPerOz = 28.349523125
+export const mlPerOz = 29.5735295625
+export const gramsPerOz = 28.349523125
 const cmPerIn = 2.54
 
 export const round = (n: number, places = 1) => Number(n.toFixed(places))

@@ -33,7 +33,7 @@ function measureText(field: Measure, value: number, units: Units) {
   return field === 'weightG' ? weight(value, units) : length(value, units)
 }
 
-function growthText(entry: GrowthEntry, units: Units) {
+function growthText(entry: Entry, units: Units) {
   return measures.flatMap(key => {
     const value = entry[key]
     return value == null ? [] : [`${measurements[key]} ${measureText(key, value, units)}`]
