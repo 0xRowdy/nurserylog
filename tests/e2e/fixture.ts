@@ -22,7 +22,7 @@ async function freePort() {
 export const test = base.extend<{ familyServer: { origin: string, code: string, qr: (command: 'pair' | 'recover') => Buffer } }>({
   familyServer: async ({}, use) => {
     const port = await freePort()
-    const dir = await mkdtemp(join(tmpdir(), 'openbabybuddy-e2e-'))
+    const dir = await mkdtemp(join(tmpdir(), 'nurserylog-e2e-'))
     const server = spawn(process.execPath, ['tests/e2e/server.ts'], {
       env: { ...process.env, HOST: host, PORT: port, DATA_DIR: dir, PUBLIC_ORIGIN: '' },
       stdio: ['ignore', 'pipe', 'inherit']

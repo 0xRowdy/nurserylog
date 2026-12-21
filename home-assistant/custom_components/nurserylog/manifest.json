@@ -1,0 +1,11 @@
+{
+  "domain": "nurserylog",
+  "name": "NurseryLog",
+  "codeowners": ["@0xRowdy"],
+  "config_flow": true,
+  "documentation": "https://github.com/0xRowdy/nurserylog/blob/main/docs/home-assistant.md",
+  "integration_type": "hub",
+  "iot_class": "local_polling",
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

@@ -1,12 +1,12 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { dailyTotals, localDay, sleepEstimate } from '../shared/analytics.ts'
-import type { Entry } from '../shared/types.ts'
+import { buildReport, computeAxis, dailyTotals, localDay, sleepEstimate } from '../shared/analytics.ts'
+import type { Entry, Kind } from '../shared/types.ts'
 
 const min = 60_000
 const hour = 60 * min
 const at = (day: number, h: number, m = 0) => new Date(2026, 1, day, h, m).getTime()
-const entry = (kind: Entry['kind'], start: number, data: Partial<Entry> = {}): Entry => ({
+const entry = (kind: Kind, start: number, data: Partial<Entry> = {}): Entry => ({
   kind, start, id: String(start), author: 'a', updatedBy: 'a', hasPhoto: false, version: 1, ...data,
 })
 const sleep = (start: number, end: number) => entry('sleep', start, { end })
@@ -99,4 +99,49 @@ test('a consistent longer evening sleep can predict bedtime across midnight', ()
   assert.equal(estimate.label, 'Bedtime')
   assert.equal(estimate.time, at(4, 23, 40))
   assert.equal(estimate.end, at(5, 0, 10))
+})
+
+test('computeAxis produces nice ascending ticks and maps values to percentages', () => {
+  const zeroAxis = computeAxis([1, 3, 7], { zero: true, integer: true })
+  assert.equal(zeroAxis.ticks[0], 0)
+  assert.ok(zeroAxis.ticks.at(-1)! >= 7)
+  assert.equal(zeroAxis.percent(0), 0)
+  assert.equal(zeroAxis.percent(zeroAxis.ticks.at(-1)!), 100)
+
+  const growthAxis = computeAxis([4.1, 4.4, 4.9])
+  assert.ok(growthAxis.ticks[0] <= 4.1)
+  assert.ok(growthAxis.ticks.at(-1)! >= 4.9)
+  assert.ok(growthAxis.percent(4.4) > 0 && growthAxis.percent(4.4) < 100)
+})
+
+test('buildReport validates ranges, partitions growth/medical/notes, and tracks active timers', () => {
+  const now = at(10, 15)
+  const baby = { birthDate: '2026-02-01' }
+  const entries: Entry[] = [
+    entry('growth', at(8, 10), { weightG: 4200 }),
+    entry('vaccine', at(9, 11), { title: 'HepB' }),
+    entry('milestone', at(9, 12), { title: 'First smile' }),
+    entry('feed', at(10, 9), { method: 'bottle', amountMl: 90, note: 'Hungry' }),
+    entry('sleep', at(10, 14), { running: true }),
+    entry('visit', at(15, 10), { title: 'Future checkup' }),
+  ]
+
+  const report = buildReport(entries, baby, '2026-02-08', '2026-02-10', now)
+  assert.equal(report.valid, true)
+  assert.equal(report.growth.length, 1)
+  assert.equal(report.medical.length, 1)
+  assert.equal(report.medical[0].kind, 'vaccine')
+  assert.equal(report.notes.length, 2)
+  assert.equal(report.active, true)
+  assert.equal(report.total.bottleMl, 90)
+  assert.equal(report.total.sleepMs, hour)
+
+  const reversed = buildReport(entries, baby, '2026-02-10', '2026-02-08', now)
+  assert.equal(reversed.valid, false)
+  assert.deepEqual(reversed.days, [])
+  assert.deepEqual(reversed.growth, [])
+
+  const historical = buildReport(entries, baby, '2026-02-08', '2026-02-09', now)
+  assert.equal(historical.valid, true)
+  assert.equal(historical.active, false)
 })

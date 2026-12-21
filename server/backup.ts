@@ -4,18 +4,15 @@ import { join, resolve } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { pipeline } from 'node:stream/promises'
 import type { Readable } from 'node:stream'
+import { stripCredentials } from './schema.ts'
 
 function sanitize(file: string) {
   const copy = new DatabaseSync(file)
   try {
     if (!copy.prepare('SELECT id FROM household').get()) throw new Error('No family in this snapshot.')
-    copy.exec(`PRAGMA journal_mode=DELETE; PRAGMA secure_delete=ON;
-      DROP TABLE IF EXISTS home_assistant;
-      DROP TABLE IF EXISTS push_devices;
-      DROP TABLE IF EXISTS push_keys;
-      DELETE FROM sessions; DELETE FROM invites; UPDATE members SET shortcut=NULL;`)
+    stripCredentials(copy)
     if (copy.prepare('PRAGMA integrity_check').get()?.integrity_check !== 'ok') throw new Error('Backup verification failed')
-  } finally {copy.close()}
+  } finally { copy.close() }
 }
 
 export function snapshot(data: string, now = Date.now()) {
@@ -23,7 +20,7 @@ export function snapshot(data: string, now = Date.now()) {
   mkdirSync(dir, {mode: 0o700, recursive: true})
   const date = new Date(now).toISOString().slice(0, 10)
   const temp = join(dir, randomUUID() + '.tmp')
-  const db = new DatabaseSync(join(data, 'openbabybuddy.sqlite'), {readOnly:true})
+  const db = new DatabaseSync(join(data, 'nurserylog.sqlite'), {readOnly:true})
   try {
     if (!db.prepare('SELECT id FROM household').get()) return
     db.prepare('VACUUM INTO ?').run(temp)
@@ -48,7 +45,7 @@ export async function restore(data: string, input: Readable) {
     await pipeline(input, createWriteStream(temp, {flags:'wx', mode:0o600}))
     sanitize(temp)
     // Publish atomically, without replacing a journal created in the meantime.
-    linkSync(temp, join(data, 'openbabybuddy.sqlite'))
+    linkSync(temp, join(data, 'nurserylog.sqlite'))
   } finally {
     rmSync(temp, {force:true})
   }

@@ -1,12 +1,12 @@
 ---
 name: verify
 description: >-
-  Verify changes in OpenBabyBuddy before finishing a task, opening a PR, or claiming a fix works.
+  Verify changes in NurseryLog before finishing a task, opening a PR, or claiming a fix works.
   Use when running builds, unit/backend tests, Playwright mobile browser E2E tests (Chromium and WebKit),
   Home Assistant container tests, Docker kit checks, or Apple Shortcut verification.
 ---
 
-# Verify OpenBabyBuddy
+# Verify NurseryLog
 
 Run fresh verification commands matched to what changed using [verify.sh](./scripts/verify.sh) (the same runner invoked by `.github/workflows/ci.yml`). Never report a check as passing without running it after the final edit.
 
@@ -34,7 +34,7 @@ Run fresh verification commands matched to what changed using [verify.sh](./scri
 | `docs/hosting.md`, `docs/home-assistant.md`, `docs/notifications.md`, `scripts/docker-kit.sh`, `tests/docker-kit.sh` | `sh .agents/skills/verify/scripts/verify.sh docker-kit` (Linux Docker host) |
 | `scripts/shortcuts/**`, `public/Baby Care.shortcut`, `server/index.ts` (shortcut routes) | `sh .agents/skills/verify/scripts/verify.sh shortcut` (macOS only), `node --test tests/server.test.ts` |
 | `.agents/skills/verify/**`, `.github/workflows/ci.yml` | `sh .agents/skills/verify/scripts/verify.sh skill` |
-| `compose.yaml`, `deploy/openbabybuddy.service`, `deploy/openbabybuddy-backup.service`, `deploy/openbabybuddy-backup.timer` | No automated tier; review manually |
+| `compose.yaml`, `deploy/nurserylog.service`, `deploy/nurserylog-backup.service`, `deploy/nurserylog-backup.timer` | No automated tier; review manually |
 | Full CI parity (`.github/workflows/ci.yml`) | Run `skill`, `backend`, `mobile`, `home-assistant`, and `docker-kit` (`verify.sh all` runs local non-Docker checks: `skill`, `backend`, `mobile`, plus `shortcut` on macOS) |
 
 ## Verification Tiers
@@ -53,7 +53,7 @@ Validates `SKILL.md` frontmatter, shell syntax of the verification and deploymen
 sh .agents/skills/verify/scripts/verify.sh backend
 ```
 
-Runs `npm run build` (`tsc --noEmit && vite build`, including `dist/OpenBabyBuddy-Home-Assistant.zip`) and `npm test` (`node --test tests/*.test.ts`). Run a single suite while iterating:
+Runs `npm run build` (`tsc --noEmit && vite build`, including `dist/NurseryLog-Home-Assistant.zip`) and `npm test` (`node --test tests/*.test.ts`). Run a single suite while iterating:
 
 ```sh
 node --test tests/server.test.ts
@@ -82,7 +82,7 @@ Checks to keep green when changing UI:
 sh .agents/skills/verify/scripts/verify.sh home-assistant
 ```
 
-Runs `sh tests/home-assistant.sh`, which builds the production Docker image, runs OpenBabyBuddy with `--read-only` rootfs, extracts `dist/OpenBabyBuddy-Home-Assistant.zip`, and exercises it inside a disposable Home Assistant Core container (`tests/home-assistant.py`). To match CI's pinned Home Assistant Core image locally, set `HA_IMAGE` to the digest in `.github/workflows/ci.yml` (otherwise it defaults to `ghcr.io/home-assistant/home-assistant:stable`).
+Runs `sh tests/home-assistant.sh`, which builds the production Docker image, runs NurseryLog with `--read-only` rootfs, extracts `dist/NurseryLog-Home-Assistant.zip`, and exercises it inside a disposable Home Assistant Core container (`tests/home-assistant.py`). To match CI's pinned Home Assistant Core image locally, set `HA_IMAGE` to the digest in `.github/workflows/ci.yml` (otherwise it defaults to `ghcr.io/home-assistant/home-assistant:stable`).
 
 ### 5. Production Docker runtime and offline kit (Linux Docker host only)
 

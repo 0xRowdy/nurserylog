@@ -6,7 +6,7 @@ You can also log weight, length and head circumference, add notes from a doctor 
 
 ## Set up on iPhone
 
-1. Connect to your private network and open OpenBabyBuddy. Find the shortcut settings and generate your personal token. Keep that screen open.
+1. Connect to your private network and open NurseryLog. Find the shortcut settings and generate your personal token. Keep that screen open.
 2. Download [Baby Care.shortcut](../public/Baby%20Care.shortcut) from the app. Open it in Files if Safari saves it to Downloads. Review it in Shortcuts and tap **Set Up Shortcut**.
 3. Paste your private HTTPS address, including its port if shown. Use just the origin, such as `https://baby.example.net:9443`. Check the host carefully. The shortcut sends your token there.
 4. Paste your token without the word `Bearer` and tap **Add Shortcut**. If iOS skips the questions, edit the first two **Text** actions to enter the server address and token in that order.
@@ -22,7 +22,7 @@ On iPhone, open the shortcut’s details and enable **Show on Apple Watch** if n
 
 The download contains no server address, token or family data. The installed shortcut stores the token in a visible Text action. Anyone with it and network access can check recent care and log activities as you. Shortcuts may sync it through iCloud. Siri and dictation may send spoken requests, including medical notes, to Apple for processing. Type sensitive notes directly into the web app to avoid those voice services. Never share a configured shortcut.
 
-Revoke a lost token in OpenBabyBuddy. Generating a new token also invalidates the previous one. Replace the second Text action on any device that still uses the old token.
+Revoke a lost token in NurseryLog. Generating a new token also invalidates the previous one. Replace the second Text action on any device that still uses the old token.
 
 ## Rebuild and check on macOS
 

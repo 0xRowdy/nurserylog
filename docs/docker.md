@@ -45,7 +45,7 @@ Pause logging and take a final snapshot. Use a verified snapshot and an unused p
 
 ```sh
 snapshot="$HOME/private-backups/2026-01-08.sqlite"
-restored=openbabybuddy-restored
+restored=nurserylog-restored
 test -s "$snapshot" &&
 docker compose -p "$restored" build &&
 docker compose -p "$restored" run --rm --no-deps -T app node server/backup.ts restore < "$snapshot" &&

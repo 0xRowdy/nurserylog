@@ -1,5 +1,5 @@
 ---
-name: OpenBabyBuddy
+name: NurseryLog
 description: A shared care log for day and night.
 colors:
   ink: "#173834"
@@ -162,10 +162,10 @@ components:
     padding: "14px 18px"
 ---
 
-# Design System: OpenBabyBuddy
+# Design System: NurseryLog
 
 <!-- impeccable:design-map -->
-Name: OpenBabyBuddy
+Name: NurseryLog
 Colors: primary: accent #0b665a; secondary: danger #ab3231; neutral: ink #173834; primary: on-accent #fff; primary: soft #e8f3ed; primary: focus #11826d; primary: sky #104e4c (+38 more in the sidecar)
 Fonts: Nunito Variable (display, headline, title, elapsed); Figtree Variable (body, label, action, input)
 Spacing: inset 4px, icon 8px, controls 12px, stack 17px, gutter 18px, section 24px

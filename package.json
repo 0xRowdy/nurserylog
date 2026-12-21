@@ -1,10 +1,28 @@
 {
-  "name": "openbabybuddy",
+  "name": "nurserylog",
   "version": "1.0.0",
   "private": true,
   "description": "A self-hosted newborn care journal for families",
   "type": "module",
   "license": "MIT",
+  "homepage": "https://github.com/0xRowdy/nurserylog#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/0xRowdy/nurserylog.git"
+  },
+  "bugs": {
+    "url": "https://github.com/0xRowdy/nurserylog/issues"
+  },
+  "keywords": [
+    "baby-tracker",
+    "newborn",
+    "self-hosted",
+    "pwa",
+    "sqlite",
+    "home-assistant",
+    "web-push",
+    "privacy"
+  ],
   "engines": {
     "node": ">=24.12.0"
   },

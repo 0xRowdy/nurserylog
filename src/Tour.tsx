@@ -9,7 +9,7 @@ const steps = [
   {page:'family', title:'Connect your family', text:''}
 ] as const
 
-const key = (member: string) => 'obb:tour:v1:' + member
+const key = (member: string) => 'nl:tour:v1:' + member
 export function rememberTour(member: string) {
   localStorage.setItem(key(member), 'seen')
 }

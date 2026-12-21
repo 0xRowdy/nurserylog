@@ -18,10 +18,10 @@ trap cleanup EXIT
 trap 'cleanup; exit 129' HUP
 trap 'cleanup; exit 130' INT
 trap 'cleanup; exit 143' TERM
-name="OpenBabyBuddy-linux-$arch"
+name="NurseryLog-linux-$arch"
 mkdir "$work/$name"
 docker buildx build --platform "linux/$arch" --provenance=false \
-  --tag "openbabybuddy:kit-$arch" --output "type=docker,dest=$work/$name/image.tar" .
+  --tag "nurserylog:kit-$arch" --output "type=docker,dest=$work/$name/image.tar" .
 printf '%s\n' "$arch" > "$work/$name/architecture"
 cp deploy/install.sh LICENSE docs/home-assistant.md docs/notifications.md "$work/$name/"
 cp docs/hosting.md "$work/$name/README.md"

@@ -193,7 +193,7 @@ export default function ImportSheet({ existing, defaultUnits, busy, importError,
   const activeError = readError || importError
 
   return <div className="stack prose import-sheet">
-    <p>Move your baby’s history from another tracking app into OpenBabyBuddy. Files are read locally in your browser so you can review everything before saving.</p>
+    <p>Move your baby’s history from another tracking app into NurseryLog. Files are read locally in your browser so you can review everything before saving.</p>
 
     <div className="fields import-controls">
       <label>Source app
@@ -232,7 +232,7 @@ export default function ImportSheet({ existing, defaultUnits, busy, importError,
             <option value="__all__">All children (combine into one journal)</option>
           </select>
         </label>
-        {preview.needsChildSelection && <small>OpenBabyBuddy tracks one baby per family server. Select a child before importing so records aren’t mixed.</small>}
+        {preview.needsChildSelection && <small>NurseryLog tracks one baby per family server. Select a child before importing so records aren’t mixed.</small>}
       </div>}
 
       <div className="import-summary">
@@ -273,7 +273,7 @@ export default function ImportSheet({ existing, defaultUnits, busy, importError,
 
       {preview.csvHeaders.length > 0 && <details className="help import-mapping" open={mappingOpen} onToggle={e => setMappingOpen(e.currentTarget.open)}>
         <summary><SlidersHorizontal size={16}/> Column mapping</summary>
-        <p>Adjust how columns in your CSV map to OpenBabyBuddy fields if your app uses custom header names.{preview.csvFileCount > 1 ? ' Applies to files with matching headers.' : ''}</p>
+        <p>Adjust how columns in your CSV map to NurseryLog fields if your app uses custom header names.{preview.csvFileCount > 1 ? ' Applies to files with matching headers.' : ''}</p>
         <div className="import-map-grid">
           <label>Default activity (if no Type column)
             <select value={effectiveMapping.defaultKind ?? ''} onChange={e => updateMap('defaultKind', e.target.value)}>

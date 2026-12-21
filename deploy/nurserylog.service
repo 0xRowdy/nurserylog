@@ -1,13 +1,13 @@
 [Unit]
-Description=OpenBabyBuddy family journal
+Description=NurseryLog family journal
 After=network.target
 
 [Service]
 Type=simple
 UMask=0077
-WorkingDirectory=%h/.local/opt/openbabybuddy/release
-EnvironmentFile=%h/.config/openbabybuddy/server.env
-Environment=DATA_DIR=%h/.local/share/openbabybuddy
+WorkingDirectory=%h/.local/opt/nurserylog/release
+EnvironmentFile=%h/.config/nurserylog/server.env
+Environment=DATA_DIR=%h/.local/share/nurserylog
 Environment=HOST=127.0.0.1
 Environment=PORT=9182
 ExecStart=/usr/bin/node server/index.ts

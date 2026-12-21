@@ -1,4 +1,4 @@
-# OpenBabyBuddy server
+# NurseryLog server
 
 One Node.js process serves the built app from `dist/` and one household from SQLite. It needs Node.js 24.12 or newer. The Docker image and `npm ci` include `qr` for private pairing and `@block65/webcrypto-web-push` with `uint8array-extras` for message encryption. Run `node server/index.ts` from the project root after building the web assets.
 
@@ -14,7 +14,7 @@ Leave the app bound to loopback behind a private HTTPS reverse proxy. Configure 
 
 ## Access and recovery
 
-The first start writes a random, single-use setup code to `DATA_DIR/setup-code` with owner-only permissions. It disappears when the household is created. Each paired device receives an HTTP-only, SameSite=Strict session cookie valid for one year. Its path is restricted to `/api/obb/` to reduce accidental sharing. Use a dedicated hostname when other services on the host are untrusted. Browsers share cookies across ports. The database stores hashes of sessions, invitation codes, Home Assistant tokens and shortcut credentials. The live database also holds optional Web Push signing keys, device endpoints and subscription secrets. A person with read access to the database can read family data and photos. Protect the computer and backups with disk encryption and limit access to the service account.
+The first start writes a random, single-use setup code to `DATA_DIR/setup-code` with owner-only permissions. It disappears when the household is created. Each paired device receives an HTTP-only, SameSite=Strict session cookie valid for one year. Its path is restricted to `/api/nl/` to reduce accidental sharing. Use a dedicated hostname when other services on the host are untrusted. Browsers share cookies across ports. The database stores hashes of sessions, invitation codes, Home Assistant tokens and shortcut credentials. The live database also holds optional Web Push signing keys, device endpoints and subscription secrets. A person with read access to the database can read family data and photos. Protect the computer and backups with disk encryption and limit access to the service account.
 
 Use the service account and the same `DATA_DIR` and `PUBLIC_ORIGIN` as the server. Run `node server/index.ts pair` in a private terminal for the first-owner QR and backup code. After setup, `node server/index.ts recover` issues a one-use owner QR valid for 15 minutes. This leaves existing sessions active. Append `--image` to either command to write a GIF to stdout. Normal service logs and the public status route never include these credentials.
 
@@ -24,7 +24,7 @@ Use `node server/backup.ts` for a consistent, verified snapshot of a live journa
 
 ## HTTP contract
 
-All relative paths below start with `/api/obb/`. The public status and native integration routes use the full paths shown. Send JSON objects with `Content-Type: application/json`. Browser writes must include the matching `Origin`. Unless specified, requests require the session cookie. Success is HTTP 200 with JSON. Errors return `{ "error": "…" }`. On a 401, clear displayed family records and pair again. On a 409, reload before trying to edit. The shared TypeScript definitions are in [shared/types.ts](../shared/types.ts). Dates use YYYY-MM-DD, times use Unix milliseconds, and measurements use grams, centimeters, milliliters and degrees Celsius regardless of display units.
+All relative paths below start with `/api/nl/`. The public status and native integration routes use the full paths shown. Send JSON objects with `Content-Type: application/json`. Browser writes must include the matching `Origin`. Unless specified, requests require the session cookie. Success is HTTP 200 with JSON. Errors return `{ "error": "…" }`. On a 401, clear displayed family records and pair again. On a 409, reload before trying to edit. The shared TypeScript definitions are in [shared/types.ts](../shared/types.ts). Dates use YYYY-MM-DD, times use Unix milliseconds, and measurements use grams, centimeters, milliliters and degrees Celsius regardless of display units.
 
 | Method and path | Body or result |
 | --- | --- |

@@ -2,9 +2,11 @@ import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypt
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import type { Entry, EntryInput, Member, NewbornMode, State } from '../shared/types.ts'
-import { defaultNewborn, feedTiming, nextFeedAt } from '../shared/newborn.ts'
+import { entryLimits, type Entry, type EntryInput, type FeedEntryInput, type Member, type NewbornMode, type State } from '../shared/types.ts'
+import { spokenDuration } from '../shared/format.ts'
+import { defaultNewborn, effectiveNewborn, feedTiming, finalizeFeedSchedule, latestFeed, nextFeedAt, prepareFeedWrite } from '../shared/newborn.ts'
 import { entryFingerprint } from '../shared/import.ts'
+import { initSchema, pruneExpiredSessions } from './schema.ts'
 import { babyProfile, check, object, required, validateEntry } from './validate.ts'
 import { createPush, type PushTransport } from './push.ts'
 
@@ -13,6 +15,7 @@ export const sessionSeconds = 365 * 86400
 export const hash = (value: string) => createHash('sha256').update(value).digest('hex')
 const secret = () => randomBytes(32).toString('base64url')
 const invalid = 'This code is incorrect, expired, or already used.'
+const homeAssistantActions = new Set(['wet', 'dirty', 'both', 'sleep', 'wake', 'nurse-left', 'nurse-right', 'finish-feed', 'pump', 'finish-pump', 'bottle'])
 
 function newCode() {
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -35,41 +38,13 @@ function deserialize(row: Record<string, unknown>): Entry {
   return { ...JSON.parse(String(body)), ...metadata, hasPhoto: !!hasPhoto }
 }
 
+export type ActionChannel = 'shortcut' | 'home-assistant'
+
 export function openStore(dataDir: string, subject = 'http://127.0.0.1', transport?: PushTransport) {
   mkdirSync(dataDir, { recursive: true, mode: 0o700 })
-  const db = new DatabaseSync(join(dataDir, 'openbabybuddy.sqlite'))
-  db.exec(`
-    PRAGMA busy_timeout = 5000;
-    PRAGMA journal_mode = WAL;
-    PRAGMA foreign_keys = ON;
-    PRAGMA secure_delete = ON;
-    CREATE TABLE IF NOT EXISTS household (
-      id INTEGER PRIMARY KEY CHECK (id = 1), baby TEXT NOT NULL, revision INTEGER NOT NULL DEFAULT 0
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS members (
-      id TEXT PRIMARY KEY, name TEXT NOT NULL, owner INTEGER NOT NULL,
-      revoked INTEGER NOT NULL DEFAULT 0, shortcut TEXT UNIQUE
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS sessions (
-      hash TEXT PRIMARY KEY, member TEXT NOT NULL REFERENCES members, expires INTEGER NOT NULL
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS invites (
-      hash TEXT PRIMARY KEY, member TEXT REFERENCES members, expires INTEGER NOT NULL
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS home_assistant (
-      id INTEGER PRIMARY KEY CHECK (id = 1), hash TEXT NOT NULL, lastContact INTEGER
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS newborn_mode (
-      id INTEGER PRIMARY KEY CHECK (id = 1), settings TEXT NOT NULL
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS entries (
-      id TEXT PRIMARY KEY, body TEXT, author TEXT NOT NULL REFERENCES members,
-      updatedBy TEXT NOT NULL REFERENCES members, version INTEGER NOT NULL, photo BLOB, initialHash TEXT NOT NULL
-    ) STRICT;
-    CREATE UNIQUE INDEX IF NOT EXISTS active_timer ON entries(json_extract(body,'$.kind'))
-      WHERE json_extract(body,'$.running') = 1;
-    CREATE INDEX IF NOT EXISTS recent_activity ON entries(json_extract(body,'$.kind'),json_extract(body,'$.start') DESC);
-  `)
+  const db = new DatabaseSync(join(dataDir, 'nurserylog.sqlite'))
+  initSchema(db)
+
   const setupPath = join(dataDir, 'setup-code')
   const isNew = () => !db.prepare('SELECT 1 FROM household').get()
   if (isNew() && !existsSync(setupPath)) {
@@ -101,7 +76,7 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
 
   function session(id: string) {
     const token = secret()
-    db.prepare('DELETE FROM sessions WHERE expires <= ?').run(Date.now())
+    pruneExpiredSessions(db)
     db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(hash(token), id, Date.now() + sessionSeconds * 1000)
     return token
   }
@@ -132,21 +107,26 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
       json_extract(body,'$.running') AS running FROM entries WHERE json_extract(body,'$.kind') = ?
       AND json_extract(body,'$.start') <= ? ORDER BY ${recentFirst} LIMIT 1`)
   function lastCare(kind: string, now = Date.now()) {
-    const row = active(kind) ?? latest.get(kind, now + 60_000)
-    return row ? { start: Number(row.start), end: row.end ? Number(row.end) : null, running: !!row.running } : null
+    const row = active(kind) ?? latest.get(kind, now + entryLimits.plannedThresholdMs)
+    if (!row) return null
+    const end = 'end' in row && row.end ? Number(row.end) : null
+    const running = 'running' in row && !!row.running
+    return { start: Number(row.start), end, running }
   }
 
   // Use the newest feed by start time, even if an older timer was left running.
-  const latestFeed = db.prepare(`SELECT body FROM entries WHERE json_extract(body,'$.kind') = 'feed'
+  const latestFeedQuery = db.prepare(`SELECT body FROM entries WHERE json_extract(body,'$.kind') = 'feed'
     ORDER BY ${recentFirst} LIMIT 1`)
-  function newestFeed(): EntryInput | undefined {
-    const row = latestFeed.get()
-    return row && JSON.parse(String(row.body))
+  function newestFeed(): FeedEntryInput | undefined {
+    const row = latestFeedQuery.get()
+    return row ? JSON.parse(String(row.body)) as FeedEntryInput : undefined
+  }
+  function storedNewborn(): NewbornMode {
+    const row = db.prepare('SELECT settings FROM newborn_mode').get()
+    return row ? JSON.parse(String(row.settings)) as NewbornMode : defaultNewborn
   }
   function newborn(feed = newestFeed()): NewbornMode {
-    const row = db.prepare('SELECT settings FROM newborn_mode').get()
-    const settings = row ? JSON.parse(String(row.settings)) : defaultNewborn
-    return { ...settings, ...feed?.nextFeed }
+    return effectiveNewborn(storedNewborn(), feed)
   }
   function setNewborn(settings: NewbornMode) {
     db.prepare('INSERT OR REPLACE INTO newborn_mode VALUES(1,?)').run(JSON.stringify(settings))
@@ -162,7 +142,9 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
       ? db.prepare('SELECT initialHash,version,body,photo IS NOT NULL AS hasPhoto FROM entries WHERE id = ?').get(input.id)
       : undefined
     const retainingPhoto = update && input.photo === undefined && !!previous?.hasPhoto
-    const { entry, photo } = validateEntry(input, retainingPhoto)
+    const validated = validateEntry(input, retainingPhoto)
+    let entry: EntryInput = validated.entry
+    const { photo } = validated
     const { id, kind } = entry
     // Match retries against the submitted fields, independent of later changes to family defaults.
     const initialHash = hash(JSON.stringify(entry) + (input.newbornEnabled ?? '') + me.id + (photo ? photo.toString('base64') : ''))
@@ -173,18 +155,22 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
       check(previous.body && previous.initialHash === initialHash, 'This entry already exists or was removed.', 409)
       return { id, version: previous.version }
     }
-    if (entry.running) {
+    if ('running' in entry && entry.running) {
       const current = active(kind)
       check(!current || current.id === id, 'This timer is already running. Refresh to see it.', 409)
     }
     const priorFeed = kind === 'feed' ? newestFeed() : undefined
-    if (kind === 'feed') {
-      const settings = newborn(priorFeed)
-      if (typeof input.newbornEnabled === 'boolean') settings.enabled = input.newbornEnabled
-      // Older clients, shortcuts and Home Assistant don't send the optional timing fields.
-      if (update && previous?.body) entry.nextFeed ??= JSON.parse(String(previous.body)).nextFeed
-      if (settings.enabled) entry.nextFeed ??= feedTiming(settings)
-      if (input.newbornEnabled !== undefined) setNewborn(settings)
+    if (entry.kind === 'feed') {
+      const previousBody = update && previous?.body ? JSON.parse(String(previous.body)) as FeedEntryInput : undefined
+      const prepared = prepareFeedWrite({
+        entry,
+        stored: storedNewborn(),
+        previous: previousBody,
+        priorLatest: priorFeed,
+        newbornEnabled: typeof input.newbornEnabled === 'boolean' ? input.newbornEnabled : undefined,
+      })
+      entry = prepared.entry
+      if (prepared.settingsToSave) setNewborn(prepared.settingsToSave)
     }
     const body = JSON.stringify(entry)
     if (update) {
@@ -194,105 +180,141 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
     } else {
       db.prepare('INSERT INTO entries VALUES(?,?,?,?,1,?,?)').run(id, body, me.id, me.id, photo ?? null, initialHash)
     }
-    if (entry.nextFeed && newestFeed()?.id === id) {
-      // A feed logged before newborn mode used the family default. Keep that
-      // deadline available if this new feed is later deleted or moved back.
-      if (priorFeed && priorFeed.id !== id && !priorFeed.nextFeed) {
-        priorFeed.nextFeed = feedTiming(newborn(priorFeed))
-        db.prepare('UPDATE entries SET body=? WHERE id=?').run(JSON.stringify(priorFeed),priorFeed.id)
+    if (entry.kind === 'feed') {
+      const finalized = finalizeFeedSchedule({
+        entry,
+        stored: storedNewborn(),
+        priorLatest: priorFeed,
+        isNewest: newestFeed()?.id === id,
+      })
+      if (finalized.backfillPriorFeed) {
+        db.prepare('UPDATE entries SET body=? WHERE id=?').run(JSON.stringify(finalized.backfillPriorFeed), finalized.backfillPriorFeed.id)
       }
-      setNewborn(newborn(entry))
+      if (finalized.settingsToSave) setNewborn(finalized.settingsToSave)
     }
     return { id, version: Number(previous?.version ?? 0) + 1 }
   }
 
-  function shortcut(me: Member, input: Record<string, unknown>) {
+  function runAction(me: Member, channel: ActionChannel, input: Record<string, unknown>): { message: string, changed: boolean } {
     const { action } = input
+    if (channel === 'home-assistant') {
+      check(typeof action === 'string' && homeAssistantActions.has(action), 'Unsupported Home Assistant action.')
+    }
     if (action === 'status') {
       const last = db.prepare(`SELECT ${fields} FROM entries WHERE json_extract(body,'$.kind') = ?
         ORDER BY ${recentFirst} LIMIT 1`)
-      return ['feed', 'diaper', 'sleep'].map(kind => {
+      const message = (['feed', 'diaper', 'sleep'] as const).map(kind => {
         const row = last.get(kind)
         if (!row) return `No ${kind} recorded.`
         const entry = deserialize(row)
-        const minutes = Math.max(0, Math.floor((Date.now() - (entry.end ?? entry.start)) / 60_000))
-        const when = minutes >= 60 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min` : `${minutes} min`
+        const end = 'end' in entry ? entry.end : undefined
+        const running = 'running' in entry && entry.running
+        const minutes = Math.max(0, Math.floor((Date.now() - (end ?? entry.start)) / 60_000))
+        const when = spokenDuration(minutes)
         const title = { feed: 'Feed', diaper: 'Diaper', sleep: 'Sleep' }[kind]
-        return entry.running ? `${title} in progress for ${when}.` : `${title}${entry.end ? ' ended' : ''} ${when} ago.`
+        return running ? `${title} in progress for ${when}.` : `${title}${end ? ' ended' : ''} ${when} ago.`
       }).join(' ')
+      return { message, changed: false }
     }
     const numeric = (v: unknown) =>
       typeof v === 'string' && /^\d+([.,]\d+)?$/.test(v) ? Number(v.replace(',', '.')) : v
     const amountMl = numeric(input.amountMl)
     const now = Date.now()
-    return change(() => {
+    const message = change(() => {
       let entry: EntryInput
-      let message: string
+      let reply: string
       const base = { id: randomUUID(), start: now }
       if (action === 'wet' || action === 'dirty' || action === 'both') {
         entry = { ...base, kind: 'diaper', diaper: action }
-        message = `Logged a ${action === 'both' ? 'wet and dirty' : action} diaper.`
+        reply = `Logged a ${action === 'both' ? 'wet and dirty' : action} diaper.`
       } else if (action === 'sleep' || action === 'pump') {
         entry = { ...base, kind: action, running: true }
-        message = action === 'sleep' ? 'Sleep timer started.' : 'Pumping timer started.'
+        reply = action === 'sleep' ? 'Sleep timer started.' : 'Pumping timer started.'
       } else if (action === 'bottle') {
         check(typeof amountMl === 'number', 'Enter the bottle amount in milliliters.')
         entry = { ...base, kind: 'feed', method: 'bottle', amountMl }
-        message = `Logged a ${amountMl} mL bottle.`
+        reply = `Logged a ${amountMl} mL bottle.`
       } else if (action === 'nurse-left' || action === 'nurse-right') {
         const side = action === 'nurse-left' ? 'left' : 'right'
         entry = { ...base, kind: 'feed', method: 'nursing', side, running: true }
-        message = `Started nursing on the ${side}.`
+        reply = `Started nursing on the ${side}.`
       } else if (action === 'weight' || action === 'length' || action === 'head') {
         const value = numeric(input.value)
         check(typeof value === 'number', 'Enter a measurement.')
-        const key = {weight: 'weightG', length: 'lengthCm', head: 'headCm'}[action]
-        entry = { ...base, kind: 'growth', [key]: value }
-        message = `Logged ${action === 'head' ? 'head circumference' : action} of ${value} ${action === 'weight' ? 'g' : 'cm'}.`
+        entry = {
+          ...base,
+          kind: 'growth',
+          ...(action === 'weight' ? { weightG: value } : action === 'length' ? { lengthCm: value } : { headCm: value }),
+        }
+        reply = `Logged ${action === 'head' ? 'head circumference' : action} of ${value} ${action === 'weight' ? 'g' : 'cm'}.`
       } else if (action === 'visit' || action === 'note' || action === 'vaccine') {
         entry = action === 'vaccine'
-          ? { ...base, kind: action, title: required(input.text, 'the vaccine name', 200) }
-          : { ...base, kind: action, note: required(input.text, 'a note', 4000) }
-        message = action === 'vaccine' ? 'Vaccine logged.' : action === 'visit' ? 'Visit note saved.' : 'Note saved.'
+          ? { ...base, kind: action, title: required(input.text, 'the vaccine name', entryLimits.maxText) }
+          : { ...base, kind: action, note: required(input.text, 'a note', entryLimits.maxNote) }
+        reply = action === 'vaccine' ? 'Vaccine logged.' : action === 'visit' ? 'Visit note saved.' : 'Note saved.'
       } else {
         check(action === 'wake' || action === 'finish-feed' || action === 'finish-pump', 'Unknown shortcut action.')
         const kind = action === 'wake' ? 'sleep' : action === 'finish-feed' ? 'feed' : 'pump'
         const current = active(kind)
         check(current, 'No matching timer is running.', 409)
+        const patch: Record<string, unknown> = { ...current, running: false, end: current.start === now ? now + 1 : now }
         if (kind === 'pump' && amountMl !== undefined) {
           check(typeof amountMl === 'number', 'Enter the pumped amount in milliliters.')
-          current.amountMl = amountMl
+          patch.amountMl = amountMl
         }
-        save(me, { ...current, running: false, end: current.start === now ? now + 1 : now }, true)
+        save(me, patch, true)
         return `Stopped the ${kind} timer.`
       }
       save(me, entry, false)
-      return message
+      return reply
     })
+    return { message, changed: true }
   }
 
   const push = createPush(db, lastCare, newbornSchedule, subject, transport)
   return {
-    close() { push.close(); db.close() }, isNew, invite, authenticate, shortcut, lastCare, push,
-    homeToken(method: string) {
-      if (method === 'GET') {
+    close() { push.close(); db.close() },
+    isNew,
+    invite,
+    authenticate,
+    runAction,
+    lastCare,
+    push,
+    homeAssistant: {
+      status() {
         const row = db.prepare('SELECT lastContact FROM home_assistant').get()
         return { active: !!row, lastContact: row?.lastContact ?? null }
-      }
-      if (method === 'DELETE') {
+      },
+      rotate() {
+        const token = secret()
+        db.prepare('INSERT OR REPLACE INTO home_assistant(id,hash) VALUES(1,?)').run(hash(token))
+        return { active: true, token }
+      },
+      revoke() {
         db.prepare('DELETE FROM home_assistant').run()
         return { active: false }
-      }
-      const token = secret()
-      db.prepare('INSERT OR REPLACE INTO home_assistant(id,hash) VALUES(1,?)').run(hash(token))
-      return { active: true, token }
+      },
+      authenticate(digest: string) {
+        const row = db.prepare('SELECT lastContact FROM home_assistant WHERE hash = ?').get(digest)
+        if (!row) return
+        const now = Date.now()
+        if (Number(row.lastContact) < now - 60_000) db.prepare('UPDATE home_assistant SET lastContact = ?').run(now)
+        return member(db.prepare('SELECT * FROM members WHERE owner').get()!)
+      },
     },
-    homeOwner(digest: string) {
-      const row = db.prepare('SELECT lastContact FROM home_assistant WHERE hash = ?').get(digest)
-      if (!row) return
-      const now = Date.now()
-      if (Number(row.lastContact) < now - 60_000) db.prepare('UPDATE home_assistant SET lastContact = ?').run(now)
-      return member(db.prepare('SELECT * FROM members WHERE owner').get()!)
+    shortcutToken: {
+      status(id: string) {
+        return { active: !!db.prepare('SELECT shortcut FROM members WHERE id = ?').get(id)?.shortcut }
+      },
+      rotate(id: string) {
+        const token = secret()
+        db.prepare('UPDATE members SET shortcut = ? WHERE id = ?').run(hash(token), id)
+        return { token }
+      },
+      revoke(id: string) {
+        db.prepare('UPDATE members SET shortcut = NULL WHERE id = ?').run(id)
+        return {}
+      },
     },
     revision: () => Number(db.prepare('SELECT revision FROM household').get()?.revision ?? 0),
     recover() {
@@ -323,12 +345,6 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
     logout(digest: string) {
       db.prepare('DELETE FROM sessions WHERE hash = ?').run(digest)
     },
-    token(id: string, method: string) {
-      if (method === 'GET') return { active: !!db.prepare('SELECT shortcut FROM members WHERE id = ?').get(id)?.shortcut }
-      const token = method === 'POST' ? secret() : undefined
-      db.prepare('UPDATE members SET shortcut = ? WHERE id = ?').run(token ? hash(token) : null, id)
-      return { token }
-    },
     revoke(id: string) {
       change(() => {
         const row = db.prepare('UPDATE members SET revoked = 1, shortcut = NULL WHERE id = ? AND NOT owner').run(id)
@@ -344,14 +360,18 @@ export function openStore(dataDir: string, subject = 'http://127.0.0.1', transpo
       check(typeof enabled === 'boolean', 'Choose whether newborn mode is on.')
       change(() => setNewborn({ ...newborn(), enabled }))
     },
-    state(me: Member, session?: string): State {
+    state(me: Member, sessionDigest?: string): State {
       const household = db.prepare('SELECT * FROM household').get()!
       const entries = db.prepare(`SELECT ${fields} FROM entries WHERE body IS NOT NULL
         ORDER BY ${recentFirst}`).all().map(deserialize)
       const members = db.prepare('SELECT id,name,owner,revoked FROM members ORDER BY rowid').all().map(member)
-      const pushEnabled = !!session && !!db.prepare('SELECT 1 FROM push_devices WHERE session=?').get(session)
-      return { me, members, entries, pushEnabled, newborn: newborn(entries.find(e => e.kind === 'feed')),
-        baby: JSON.parse(String(household.baby)), revision: Number(household.revision) }
+      const pushEnabled = !!sessionDigest && push.hasDevice(sessionDigest)
+      return {
+        me, members, entries, pushEnabled,
+        newborn: newborn(latestFeed(entries)),
+        baby: JSON.parse(String(household.baby)),
+        revision: Number(household.revision),
+      }
     },
     save: (me: Member, input: Record<string, unknown>, update: boolean) => change(() => save(me, input, update)),
     importEntries(me: Member, input: Record<string, unknown>) {

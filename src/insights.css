@@ -77,7 +77,7 @@
   pointer-events: none;
   border-top: 1px solid var(--line);
 }
-.ins-grid > span { position: absolute; right: calc(100% + 0.65rem); transform: translateY(-50%); }
+.ins-grid > span { position: absolute; right: calc(100% + 0.65rem); transform: translateY(-50%); white-space: nowrap; }
 .ins-line { position: absolute; color: var(--series); overflow: visible; }
 .ins-axis {
   display: flex;

@@ -1,4 +1,4 @@
-# OpenBabyBuddy
+# NurseryLog
 
 <!-- impeccable:product-schema 1 -->
 

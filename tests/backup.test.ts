@@ -10,7 +10,7 @@ import { restore, snapshot } from '../server/backup.ts'
 import { hash, openStore } from '../server/store.ts'
 
 test('upgrading a pre-newborn journal keeps sign-ins and restoring it keeps the feed schedule', async t => {
-  const dir = mkdtempSync(join(tmpdir(),'obb-upgrade-'))
+  const dir = mkdtempSync(join(tmpdir(),'nl-upgrade-'))
   t.after(() => rmSync(dir,{recursive:true,force:true}))
   const old = openStore(dir)
   const owner = hash(old.setup({code:readFileSync(join(dir,'setup-code'),'utf8'), name:'Jae',
@@ -20,7 +20,7 @@ test('upgrading a pre-newborn journal keeps sign-ins and restoring it keeps the 
   old.save(old.authenticate(owner)!,feed,false)
   old.close()
   // Recreate the schema before Home Assistant, Web Push and newborn mode.
-  const db = new DatabaseSync(join(dir,'openbabybuddy.sqlite'))
+  const db = new DatabaseSync(join(dir,'nurserylog.sqlite'))
   try {
     db.exec(`DROP TABLE home_assistant; DROP TABLE push_devices; DROP TABLE push_keys;
       DROP TABLE newborn_mode; DROP INDEX recent_activity;`)
@@ -48,7 +48,7 @@ test('upgrading a pre-newborn journal keeps sign-ins and restoring it keeps the 
 })
 
 test('snapshots preserve the live journal, strip credentials and rotate after seven days', () => {
-  const dir = mkdtempSync(join(tmpdir(),'obb-backup-'))
+  const dir = mkdtempSync(join(tmpdir(),'nl-backup-'))
   const backups = join(dir,'backups')
   const store = openStore(dir)
   try {
@@ -57,8 +57,8 @@ test('snapshots preserve the live journal, strip credentials and rotate after se
     const cookie = store.setup({code:readFileSync(join(dir,'setup-code'),'utf8'), name:'Test', baby:{name:'Baby', units:'metric', birthDate:'2025-01-01'}})
     const owner = store.authenticate(hash(cookie))!
     store.invite(owner.id)
-    const token = store.token(owner.id,'POST')
-    store.homeToken('POST')
+    const token = store.shortcutToken.rotate(owner.id)
+    store.homeAssistant.rotate()
     store.push.settings(hash(cookie))
     store.save(owner,{id:randomUUID(), kind:'note',start:Date.now(),note:'Test entry'},false)
     for (let i=1; i<=8; i++) snapshot(dir,Date.UTC(2026,0,i))
@@ -79,24 +79,24 @@ test('snapshots preserve the live journal, strip credentials and rotate after se
 })
 
 test('restore verifies a journal, removes credentials and never overwrites data', async t => {
-  const dir = mkdtempSync(join(tmpdir(), 'obb-restore-'))
+  const dir = mkdtempSync(join(tmpdir(), 'nl-restore-'))
   t.after(() => rmSync(dir, {recursive:true, force:true}))
   const target = join(dir, 'restored')
   const store = openStore(dir)
   const owner = store.setup({code:readFileSync(join(dir,'setup-code'),'utf8'), name:'Jae',
     baby:{name:'Robin', units:'metric', birthDate:'2025-01-01'}})
   const {code} = store.invite(null)
-  store.homeToken('POST')
+  store.homeAssistant.rotate()
   const {publicKey} = store.push.settings(hash(owner))
   store.close()
-  const copy = readFileSync(join(dir,'openbabybuddy.sqlite'))
+  const copy = readFileSync(join(dir,'nurserylog.sqlite'))
   await assert.rejects(restore(target, Readable.from('invalid')))
   assert.deepEqual(readdirSync(target), [])
   await restore(target, Readable.from(copy))
   await assert.rejects(restore(target, Readable.from(copy)), /empty/)
   const restored = openStore(target)
   try {
-    assert.equal(restored.homeToken('GET').active, false)
+    assert.equal(restored.homeAssistant.status().active, false)
     assert.notEqual(restored.push.settings(hash(owner)).publicKey, publicKey)
     assert.equal(restored.authenticate(hash(owner)), undefined)
     assert.throws(() => restored.join({code, name:'Avery'}), /incorrect/)

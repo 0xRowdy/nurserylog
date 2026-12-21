@@ -1,13 +1,15 @@
 import { ECDH, generateKeyPairSync } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { buildPushPayload, type PushSubscription } from '@block65/webcrypto-web-push'
+import { isReminderDue, reminderDueAt, type CareSnapshot } from '../shared/newborn.ts'
 import { reminderMinutes, type Preferences } from '../shared/notifications.ts'
+import { pruneExpiredSessions } from './schema.ts'
 import { check, object, required } from './validate.ts'
 
 type Event = 'update' | 'feed' | 'diaper' | 'test'
 type Device = { session: string, endpoint: string, p256dh: string, auth: string,
   feed: number, diaper: number, sentFeed: number, sentDiaper: number }
-type LastCare = (kind: string, now: number) => {start: number, end: number | null, running: boolean} | null
+type LastCare = (kind: string, now: number) => CareSnapshot | null
 export type PushTransport = (endpoint: string, options: RequestInit) => Promise<number>
 
 const send: PushTransport = async (endpoint, options) => {
@@ -46,17 +48,6 @@ function preferences(input: unknown, newborn: boolean): Preferences {
 
 export function createPush(db: DatabaseSync, lastCare: LastCare, newbornSchedule: () => { enabled: boolean, due?: number },
   subject: string, transport = send) {
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS push_keys (
-      id INTEGER PRIMARY KEY CHECK(id=1), privateKey TEXT NOT NULL, publicKey TEXT NOT NULL
-    ) STRICT;
-    CREATE TABLE IF NOT EXISTS push_devices (
-      session TEXT PRIMARY KEY REFERENCES sessions(hash) ON DELETE CASCADE,
-      endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
-      updates INTEGER NOT NULL, feed INTEGER NOT NULL, diaper INTEGER NOT NULL,
-      sentFeed INTEGER NOT NULL, sentDiaper INTEGER NOT NULL
-    ) STRICT;
-  `)
   function keys() {
     let row = db.prepare('SELECT * FROM push_keys').get()
     if (!row) {
@@ -88,6 +79,9 @@ export function createPush(db: DatabaseSync, lastCare: LastCare, newbornSchedule
 
   return {
     close() { closed = true },
+    hasDevice(session: string) {
+      return !!db.prepare('SELECT 1 FROM push_devices WHERE session=?').get(session)
+    },
     settings(session: string) {
       const row = db.prepare('SELECT updates,feed,diaper FROM push_devices WHERE session=?').get(session)
       return {publicKey: keys().publicKey, preferences: row ?
@@ -115,7 +109,7 @@ export function createPush(db: DatabaseSync, lastCare: LastCare, newbornSchedule
       }
     },
     reminders(now = Date.now()) {
-      db.prepare('DELETE FROM sessions WHERE expires <= ?').run(now)
+      pruneExpiredSessions(db, now)
       const devices = db.prepare(active).all(now) as Device[]
       if (!devices.length) return
       const newborn = newbornSchedule()
@@ -124,14 +118,12 @@ export function createPush(db: DatabaseSync, lastCare: LastCare, newbornSchedule
         // One shared deadline replaces per-device feed intervals, including for the author.
         const shared = kind === 'feed' && newborn.enabled
         const entry = shared ? null : lastCare(kind, now)
-        if (!shared && (!entry || entry.running)) continue
         const sent = kind === 'feed' ? 'sentFeed' : 'sentDiaper'
         for (const device of devices) {
-          const minutes = device[kind]
-          const due = shared ? newborn.due : entry && minutes ? (entry.end ?? entry.start) + minutes * 60_000 : undefined
-          if (due == null || due > now || due <= device[sent] || now - due > 15 * 60_000) continue
+          const due = reminderDueAt({ kind, newborn, lastCare: entry, deviceMinutes: device[kind] })
+          if (!isReminderDue(due, device[sent], now)) continue
           // Claim a reminder first so a second tick or a restart cannot duplicate it.
-          const claim = db.prepare(`UPDATE push_devices SET ${sent}=? WHERE session=? AND ${sent} < ?`).run(due, device.session, due)
+          const claim = db.prepare(`UPDATE push_devices SET ${sent}=? WHERE session=? AND ${sent} < ?`).run(due!, device.session, due!)
           if (claim.changes) deliveries.push(deliver(device, kind))
         }
       }

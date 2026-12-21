@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
-import type { State } from '../shared/types.ts'
+import { isRunning, type State } from '../shared/types.ts'
 import type { PushTransport } from '../server/push.ts'
 import { createApp } from '../server/index.ts'
 import { hash, openStore } from '../server/store.ts'
@@ -17,7 +17,7 @@ const start = Date.now() - 60_000
 const setupInput = { name: 'Lee', baby }
 
 async function app(t: TestContext, publicOrigin?: string, pushTransport?: PushTransport) {
-  const dataDir = mkdtempSync(join(tmpdir(), 'obb-tests-'))
+  const dataDir = mkdtempSync(join(tmpdir(), 'nl-tests-'))
   const server = createApp({ dataDir, publicOrigin, pushTransport })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -33,7 +33,7 @@ async function app(t: TestContext, publicOrigin?: string, pushTransport?: PushTr
   const codePath = join(dataDir, 'setup-code')
   const code = readFileSync(codePath, 'utf8').trim()
   function request(path: string, cookie = '', method = 'GET', body?: unknown, headers: Record<string, string> = {}) {
-    const prefix = path === 'status' || path === 'shortcut' ? '/api/' : '/api/obb/'
+    const prefix = path === 'status' || path === 'shortcut' ? '/api/' : '/api/nl/'
     return fetch(url + prefix + path, {
       method,
       headers: { Cookie: cookie, Origin: publicOrigin ?? url, 'Content-Type': 'application/json', ...headers },
@@ -63,7 +63,7 @@ test('first-run secret is private, single-use and restricted to the configured o
   assert.deepEqual(await api('status'), { setup: true })
   assert.equal((await request('state')).status, 401)
   assert.equal((await request('stream')).status, 401)
-  for (const path of ['/data/setup-code', '/server/index.ts', '/.env', '/data/openbabybuddy.sqlite']) {
+  for (const path of ['/data/setup-code', '/server/index.ts', '/.env', '/data/nurserylog.sqlite']) {
     assert.equal((await fetch(url + path)).status, 404)
   }
   const body = { ...setupInput, code }
@@ -73,15 +73,15 @@ test('first-run secret is private, single-use and restricted to the configured o
   const res = await request('setup', '', 'POST', { ...body, code: code.toLowerCase().replaceAll('-', '') })
   assert.equal(res.status, 200)
   const session = res.headers.get('set-cookie')!
-  assert.match(session, /^__Secure-obb=/)
-  assert(session.includes('Path=/api/obb/;'))
+  assert.match(session, /^__Secure-nl=/)
+  assert(session.includes('Path=/api/nl/;'))
   assert.equal((await fetch(url + '/api/state')).status, 404)
   assert.match(session, /HttpOnly.*SameSite=Strict.*Secure/)
   assert.equal(res.headers.get('cache-control'), 'private, no-store')
   assert(!existsSync(codePath))
   assert.deepEqual(await api('status'), { setup: false })
   assert.equal((await request('setup', '', 'POST', body)).status, 409)
-  const db = new DatabaseSync(join(dataDir, 'openbabybuddy.sqlite'))
+  const db = new DatabaseSync(join(dataDir, 'nurserylog.sqlite'))
   const stored = db.prepare('SELECT hash FROM sessions').get()
   assert(stored && !session.includes(String(stored.hash)))
   db.close()
@@ -104,7 +104,7 @@ test('one-use caregiver and device codes, owner recovery, access controls and ex
   await api('logout', second, 'POST')
   assert.equal((await request('state', second)).status, 401)
   assert.equal((await state(caregiver)).members.length, 2)
-  const db = new DatabaseSync(join(dataDir, 'openbabybuddy.sqlite'))
+  const db = new DatabaseSync(join(dataDir, 'nurserylog.sqlite'))
   const expired = await api('invites', owner, 'POST', { device: true })
   db.exec('UPDATE invites SET expires = 0')
   db.close()
@@ -147,6 +147,7 @@ test('shared stream sees edits, rejects conflicts and disconnects a removed care
   assert.equal(current.entries.length, 1)
   assert.equal(current.entries[0].updatedBy, initial.me.id)
   assert.equal(current.entries[0].author, current.me.id)
+  assert.equal(current.entries[0].kind, 'sleep')
   assert.equal(current.entries[0].end, edit.end)
   await api(route, caregiver, 'DELETE', { version: 2 })
   await read()
@@ -205,7 +206,7 @@ test('shortcut tokens are isolated, rotate, and use the shared timers and entrie
   }
   const entries = (await state(owner)).entries
   assert.equal(entries.length, 5)
-  assert(!entries.some(entry => entry.running))
+  assert(!entries.some(isRunning))
   assert.equal(entries.find(entry => entry.kind === 'pump')?.amountMl, 60)
   assert.match(await (await shortcut('status')).text(), /Diaper/)
   for (const [action, value] of [['weight', 3980], ['length', '52,1'], ['head', 36.5]]) {
@@ -215,9 +216,9 @@ test('shortcut tokens are isolated, rotate, and use the shared timers and entrie
     assert.equal((await shortcut(action, undefined, {text:'Test ' + action})).status, 200)
   }
   const updated = (await state(owner)).entries
-  assert.ok(updated.some(e => e.lengthCm === 52.1))
-  assert.ok(updated.some(e => e.weightG === 3980))
-  assert.ok(updated.some(e => e.headCm === 36.5))
+  assert.ok(updated.some(e => e.kind === 'growth' && e.lengthCm === 52.1))
+  assert.ok(updated.some(e => e.kind === 'growth' && e.weightG === 3980))
+  assert.ok(updated.some(e => e.kind === 'growth' && e.headCm === 36.5))
   assert.ok(updated.some(e => e.kind === 'vaccine' && e.title === 'Test vaccine'))
   assert.ok(updated.some(e => e.kind === 'visit' && e.note === 'Test visit'))
   assert.equal((await shortcut('length', undefined, {value:-1})).status,400)
@@ -390,7 +391,7 @@ test('Web Push encrypts minimal updates, excludes the author’s devices and rem
   await subscribe(other,client)
   await api('members/' + (await state(other)).me.id,owner,'DELETE')
   await api('logout',second,'POST')
-  const db = new DatabaseSync(join(dataDir,'openbabybuddy.sqlite'))
+  const db = new DatabaseSync(join(dataDir,'nurserylog.sqlite'))
   try { assert.equal(db.prepare('SELECT COUNT(*) AS n FROM push_devices').get()?.n,1) }
   finally { db.close() }
 })
@@ -410,7 +411,7 @@ test('push rejects untrusted endpoints, invalid keys and invalid reminder settin
 })
 
 test('reminders follow finished care, survive restarts and never repeat an interval', async t => {
-  const dir = mkdtempSync(join(tmpdir(),'obb-reminders-'))
+  const dir = mkdtempSync(join(tmpdir(),'nl-reminders-'))
   const sent: RequestInit[] = []
   const client = pushClient()
   const open = () => openStore(dir,'https://family.example', async (_, options) => { sent.push(options); return 201 })
@@ -467,12 +468,15 @@ test('newborn mode is shared, validated, and preserved across older entries, edi
   await api('entries',owner,'POST',earlier)
   assert.deepEqual((await state(other)).newborn,{enabled:true,...plan})
   await api('entries/'+feed.id,owner,'PUT',{...feed,version:1,note:'Updated with a previous app version'})
-  assert.deepEqual((await state(other)).entries[0].nextFeed,plan)
+  const updatedFeed = (await state(other)).entries[0]
+  assert.equal(updatedFeed.kind, 'feed')
+  assert.deepEqual(updatedFeed.nextFeed,plan)
   assert.equal((await request('entries/'+feed.id,other,'PUT',{...first,version:1,newbornEnabled:false})).status,409)
   assert.equal((await state(owner)).newborn.enabled,true)
   const {token} = await api('shortcut-token',owner,'POST')
   assert.equal((await request('shortcut','','POST',{action:'bottle',amountMl:30},{Authorization:'Bearer '+token})).status,200)
   const latest = (await state(other)).entries[0]
+  assert.equal(latest.kind, 'feed')
   assert.deepEqual(latest.nextFeed,plan)
   await api('entries/'+latest.id,other,'DELETE',{version:latest.version})
   await api('entries/'+feed.id,owner,'DELETE',{version:2})
@@ -482,7 +486,7 @@ test('newborn mode is shared, validated, and preserved across older entries, edi
 })
 
 test('newborn mode alerts every subscribed caregiver once, including the logging phone, across restart', async t => {
-  const dir = mkdtempSync(join(tmpdir(),'obb-newborn-'))
+  const dir = mkdtempSync(join(tmpdir(),'nl-newborn-'))
   const phones = [pushClient(),pushClient(),pushClient()]
   const sent: {device:number,event:string}[] = []
   const open = () => openStore(dir,'https://family.example',async (to,options) => {
@@ -553,7 +557,7 @@ test('deleting a feed restores the countdown of a feed logged before newborn mod
 })
 
 test('matching start times use the same latest feed for the journal, Home Assistant and reminders', async t => {
-  const dir = mkdtempSync(join(tmpdir(),'obb-ties-'))
+  const dir = mkdtempSync(join(tmpdir(),'nl-ties-'))
   let sent = 0
   const store = openStore(dir,'https://family.example',async () => {sent++; return 201})
   t.after(() => {store.close();rmSync(dir,{recursive:true,force:true})})
@@ -564,7 +568,9 @@ test('matching start times use the same latest feed for the journal, Home Assist
   const minute = 60_000
   const feed = {kind:'feed',method:'bottle',amountMl:60,start:now-10*minute}
   for (const ago of [6,2]) store.save(owner,{...feed,id:randomUUID(),end:now-ago*minute},false)
-  assert.equal(store.state(owner).entries[0].end,now-2*minute)
+  const newest = store.state(owner).entries[0]
+  assert.equal(newest.kind, 'feed')
+  assert.equal(newest.end,now-2*minute)
   assert.equal(store.lastCare('feed')?.end,now-2*minute)
   await store.push.reminders(now+24*minute)
   assert.equal(sent,0)
@@ -573,21 +579,14 @@ test('matching start times use the same latest feed for the journal, Home Assist
 })
 
 test('invalid Web Push contact settings fail before the server creates any journal files', t => {
-  const dataDir = mkdtempSync(join(tmpdir(),'obb-vapid-'))
-  const original = process.env.VAPID_SUBJECT
-  t.after(() => {
-    if (original === undefined) delete process.env.VAPID_SUBJECT
-    else process.env.VAPID_SUBJECT = original
-    rmSync(dataDir,{recursive:true,force:true})
-  })
+  const dataDir = mkdtempSync(join(tmpdir(),'nl-vapid-'))
+  t.after(() => rmSync(dataDir,{recursive:true,force:true}))
   for (const bad of ['parent@example.com','mailto:','mailto:parent','http://example.com','https://user:pass@example.com']) {
-    process.env.VAPID_SUBJECT = bad
-    assert.throws(() => createApp({dataDir}),/VAPID_SUBJECT/)
-    assert.equal(existsSync(join(dataDir,'openbabybuddy.sqlite')),false)
+    assert.throws(() => createApp({dataDir, vapidSubject: bad}),/VAPID_SUBJECT/)
+    assert.equal(existsSync(join(dataDir,'nurserylog.sqlite')),false)
   }
   for (const valid of ['mailto:parent+alerts@example.com','https://example.com/contact','']) {
-    process.env.VAPID_SUBJECT = valid
-    const server = createApp({dataDir,publicOrigin:'https://family.example'})
+    const server = createApp({dataDir, publicOrigin:'https://family.example', vapidSubject: valid})
     server.close()
   }
 })

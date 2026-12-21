@@ -32,7 +32,7 @@ test('the scanner rejects foreign, malformed or ambiguous links', () => {
 })
 
 test('private terminal pairing uses the configured origin and cannot reprint a claimed setup QR', t => {
-  const dir = mkdtempSync(join(tmpdir(), 'obb-terminal-'))
+  const dir = mkdtempSync(join(tmpdir(), 'nl-terminal-'))
   t.after(() => rmSync(dir, {recursive:true, force:true}))
   const run = (command = 'pair') => spawnSync(process.execPath, ['server/index.ts', command], {
     env: {...process.env, DATA_DIR:dir, PUBLIC_ORIGIN:origin}, encoding:'utf8'

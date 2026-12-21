@@ -6,7 +6,7 @@ import { test, expect } from './fixture.ts'
 
 const button = (page: Page, name: string) => page.getByRole('button', {name, exact:true})
 async function setup(page: Page, server: {origin:string,code:string}) {
-  const result = await page.request.post('/api/obb/setup', {
+  const result = await page.request.post('/api/nl/setup', {
     headers:{Origin:server.origin}, data:{code:server.code,name:'Casey',baby:{name:'Robin',birthDate:'2025-06-20',units:'metric'}}
   })
   expect(result.status()).toBe(200)
@@ -63,7 +63,7 @@ test('a skippable, replayable tour uses the real screens without adding records'
   await button(page,'Finish').click()
   await expect(tour).toHaveCount(0)
   await expect(page.getByRole('heading',{name:'Robin’s day'})).toBeVisible()
-  expect((await (await page.request.get('/api/obb/state')).json()).entries).toEqual([])
+  expect((await (await page.request.get('/api/nl/state')).json()).entries).toEqual([])
 })
 
 test('Family provides an installable Home Assistant component and revocable owner token', async ({page,familyServer}) => {
@@ -78,8 +78,8 @@ test('Family provides an installable Home Assistant component and revocable owne
   const download = page.waitForEvent('download')
   await sheet.getByRole('link',{name:'Download integration'}).click()
   const files = unzipSync(readFileSync(await (await download).path()))
-  const manifest = JSON.parse(new TextDecoder().decode(files['custom_components/openbabybuddy/manifest.json']))
-  expect(manifest.domain).toBe('openbabybuddy')
+  const manifest = JSON.parse(new TextDecoder().decode(files['custom_components/nurserylog/manifest.json']))
+  expect(manifest.domain).toBe('nurserylog')
   await button(page,'Generate Home Assistant token').click()
   const field = sheet.getByLabel('Home Assistant token')
   await expect(field).toHaveAttribute('type','password')
@@ -157,7 +157,7 @@ test('a device opts into updates and optional reminders, tests delivery and turn
   await dialog.getByLabel('After a diaper').selectOption('120')
   await button(page,'Save changes').click()
   await expect(dialog).toContainText('settings saved')
-  const prefs = async () => (await (await page.request.get('/api/obb/push')).json()).preferences
+  const prefs = async () => (await (await page.request.get('/api/nl/push')).json()).preferences
   expect(await prefs()).toEqual({updates:true,feed:90,diaper:120})
   await button(page,'Close').click()
   await page.locator('button.theme-btn:visible').click()
@@ -224,11 +224,11 @@ test('installed worker handles offline navigation and Chromium push events', asy
     })
     await cdp.send('ServiceWorker.deliverPushMessage',{origin:familyServer.origin,registrationId,data:JSON.stringify({event:'update',note:'Private text'})})
     await expect.poll(() => worker.evaluate(() => Reflect.get(globalThis,'shown'))).toEqual([
-      'OpenBabyBuddy','Another caregiver updated the family log.','obb-update'
+      'NurseryLog','Another caregiver updated the family log.','nl-update'
     ])
     await cdp.send('ServiceWorker.deliverPushMessage',{origin:familyServer.origin,registrationId,data:JSON.stringify({event:'feed'})})
     await expect.poll(() => worker.evaluate(() => Reflect.get(globalThis,'shown'))).toEqual([
-      'OpenBabyBuddy','Time for the next feed. Check the family log.','obb-feed'
+      'NurseryLog','Time for the next feed. Check the family log.','nl-feed'
     ])
   } finally { await browser.close() }
 })
@@ -237,8 +237,8 @@ test('newborn countdown follows a shared nursing timer and keeps both choices fo
   await setup(page,familyServer)
   const other = await browser.newPage({baseURL:familyServer.origin, viewport:{width:390,height:844}})
   const headers = {Origin:familyServer.origin}
-  const invite = await page.request.post('/api/obb/invites',{headers,data:{device:false}})
-  const join = await other.request.post('/api/obb/join',{headers,data:{code:(await invite.json()).code,name:'Emery'}})
+  const invite = await page.request.post('/api/nl/invites',{headers,data:{device:false}})
+  const join = await other.request.post('/api/nl/join',{headers,data:{code:(await invite.json()).code,name:'Emery'}})
   expect(join.status()).toBe(200)
   await other.goto('/')
   const next = (p:Page) => p.getByRole('button',{name:/^Next feed|^Feed due/})
@@ -351,7 +351,7 @@ test('a lost response can be retried after the newborn switch syncs', async ({pa
     let first = true
     window.fetch = async (...args) => {
       const result = await send(...args)
-      if (first && result.url.endsWith('/api/obb/entries') && result.ok) {
+      if (first && result.url.endsWith('/api/nl/entries') && result.ok) {
         first = false
         throw Error('Network lost after save')
       }
@@ -363,7 +363,7 @@ test('a lost response can be retried after the newborn switch syncs', async ({pa
   await expect(page.locator('.next-feed')).toBeAttached()
   await button(page,'Save feed').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  const state = await (await page.request.get('/api/obb/state')).json()
+  const state = await (await page.request.get('/api/nl/state')).json()
   expect(state.entries).toHaveLength(1)
   expect(state.newborn.enabled).toBe(true)
 })
@@ -372,7 +372,7 @@ test('clearing an existing bottle end time leaves it editable with newborn mode 
   await setup(page,familyServer)
   const now = Date.now()
   const entry = {id:crypto.randomUUID(),kind:'feed',method:'bottle',amountMl:53,start:now-20*60_000,end:now-10*60_000}
-  const response = await page.request.post('/api/obb/entries',{headers:{Origin:familyServer.origin},data:entry})
+  const response = await page.request.post('/api/nl/entries',{headers:{Origin:familyServer.origin},data:entry})
   expect(response.ok()).toBe(true)
   await page.getByRole('button',{name:/^Last feed.*53 ml/}).click()
   const end = page.getByLabel('End time · Optional')
@@ -382,7 +382,7 @@ test('clearing an existing bottle end time leaves it editable with newborn mode 
   await end.fill(original)
   await button(page,'Save changes').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  expect((await (await page.request.get('/api/obb/state')).json()).entries[0].end).toBe(entry.end)
+  expect((await (await page.request.get('/api/nl/state')).json()).entries[0].end).toBe(entry.end)
 })
 
 test('Family imports CSV and ZIP exports with preview, duplicate skipping and responsive layout', async ({page,familyServer}) => {
@@ -446,7 +446,7 @@ test('Family imports CSV and ZIP exports with preview, duplicate skipping and re
   await button(page, 'Import 2 entries').click()
   await expect(dialog).toHaveCount(0)
 
-  const state = await (await page.request.get('/api/obb/state')).json()
+  const state = await (await page.request.get('/api/nl/state')).json()
   expect(state.entries).toHaveLength(5)
 })
 
@@ -492,7 +492,7 @@ test('Import handles column mapping without closing, multi-child selection, bad 
     const send = window.fetch
     let failOnce = true
     window.fetch = async (...args) => {
-      if (failOnce && String(args[0]).endsWith('/api/obb/entries/import')) {
+      if (failOnce && String(args[0]).endsWith('/api/nl/entries/import')) {
         failOnce = false
         return new Response(JSON.stringify({ error: 'Temporary server error.' }), { status: 500, headers: { 'Content-Type': 'application/json' } })
       }
@@ -523,7 +523,7 @@ test('Import handles column mapping without closing, multi-child selection, bad 
   await button(page, 'Import 1 entry').click()
   await expect(dialog).toHaveCount(0)
 
-  const state = await (await page.request.get('/api/obb/state')).json()
+  const state = await (await page.request.get('/api/nl/state')).json()
   expect(state.entries).toHaveLength(2)
   expect(state.entries.some((e: { note?: string }) => e.note === 'Alex diaper')).toBe(false)
 })

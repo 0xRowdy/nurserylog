@@ -1,5 +1,5 @@
 #!/bin/sh
-# Shared verification runner for the OpenBabyBuddy verify skill and CI workflow.
+# Shared verification runner for the NurseryLog verify skill and CI workflow.
 set -eu
 unset CDPATH
 
@@ -148,11 +148,11 @@ check_docker_kit() {
     *) printf 'Unsupported architecture "%s". Use amd64 or arm64.\n' "$raw_arch" >&2; exit 2 ;;
   esac
   port=${DOCKER_KIT_PORT:-19182}
-  name="OpenBabyBuddy-linux-$arch"
+  name="NurseryLog-linux-$arch"
   work=$(mktemp -d)
-  builder="obb-kit-$$"
+  builder="nl-kit-$$"
   had_image=0
-  if docker image inspect "openbabybuddy:kit-$arch" >/dev/null 2>&1; then
+  if docker image inspect "nurserylog:kit-$arch" >/dev/null 2>&1; then
     had_image=1
   fi
   cleaned=0
@@ -161,7 +161,7 @@ check_docker_kit() {
     cleaned=1
     docker buildx rm -f "$builder" >/dev/null 2>&1 || true
     if [ "$had_image" = 0 ]; then
-      docker image rm -f "openbabybuddy:kit-$arch" >/dev/null 2>&1 || true
+      docker image rm -f "nurserylog:kit-$arch" >/dev/null 2>&1 || true
     fi
     rm -rf "$work"
   }

@@ -68,8 +68,7 @@ function parseOrigin(publicOrigin?: string) {
   return origin
 }
 
-function pushSubject(origin?: string) {
-  const subject = process.env.VAPID_SUBJECT
+function pushSubject(origin?: string, subject?: string) {
   if (!subject) return origin
   const url = URL.parse(subject)
   if (url && !/\s/.test(subject) && !url.username && !url.password) {
@@ -79,18 +78,18 @@ function pushSubject(origin?: string) {
   throw new Error('VAPID_SUBJECT must be a mailto: address or an HTTPS contact URL.')
 }
 
-type Options = { dataDir: string, publicOrigin?: string, pushTransport?: PushTransport }
-export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
+type Options = { dataDir: string, publicOrigin?: string, vapidSubject?: string, pushTransport?: PushTransport }
+export function createApp({ dataDir, publicOrigin, vapidSubject, pushTransport }: Options) {
   if (resolve(dataDir) === root || resolve(dataDir).startsWith(root + sep)) {
     throw new Error('Keep DATA_DIR outside the public dist directory.')
   }
   const origin = parseOrigin(publicOrigin)
   const secure = origin?.startsWith('https://')
-  const sessionPath = '/api/obb/'
-  const sessionName = secure ? '__Secure-obb' : 'obb-local'
+  const sessionPath = '/api/nl/'
+  const sessionName = secure ? '__Secure-nl' : 'nl-local'
   const sessionCookie = (value: string) =>
     `${sessionName}=${value}; Path=${sessionPath}; HttpOnly; SameSite=Strict; Max-Age=${value ? sessionSeconds : 0}${secure ? '; Secure' : ''}`
-  const store = openStore(dataDir, pushSubject(origin), pushTransport)
+  const store = openStore(dataDir, pushSubject(origin, vapidSubject), pushTransport)
   const streams = new Map<ServerResponse, string>()
   let revision = store.revision()
 
@@ -167,19 +166,17 @@ export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
       }
       if (isShortcut || home) {
         const token = headers.authorization?.match(/^Bearer ([\w-]+)$/i)?.[1]
-        const me = token && (home ? store.homeOwner(hash(token)) : store.authenticate(hash(token), true))
+        const me = token && (home ? store.homeAssistant.authenticate(hash(token)) : store.authenticate(hash(token), true))
         check(me, home ? 'Check your Home Assistant token.' : 'Check your shortcut token.', 401)
         const input = write ? await readBody(req, endpoint) : {}
-        if (home) {
-          if (!write) return response(res, {
+        if (home && !write) {
+          return response(res, {
             feed: store.lastCare('feed'), diaper: store.lastCare('diaper'),
             sleep: store.lastCare('sleep'), pump: store.lastCare('pump')
           })
-          const actions = ['wet','dirty','both','sleep','wake','nurse-left','nurse-right','finish-feed','pump','finish-pump','bottle']
-          check(typeof input.action === 'string' && actions.includes(input.action), 'Unsupported Home Assistant action.')
         }
-        const message = store.shortcut(me, input)
-        if (input.action !== 'status') broadcast(me.id)
+        const { message, changed } = store.runAction(me, home ? 'home-assistant' : 'shortcut', input)
+        if (changed) broadcast(me.id)
         return response(res, plain ? message : { message }, 200, plain)
       }
       const cookie = headers.cookie?.split(/;\s*/).find(item => item.startsWith(sessionName + '='))
@@ -200,12 +197,16 @@ export function createApp({ dataDir, publicOrigin, pushTransport }: Options) {
         check(me.owner || input.device, 'Only the owner can invite another caregiver.', 403)
         return response(res, store.invite(input.device ? me.id : null))
       }
-      if (endpoint === 'shortcut-token' && (method === 'GET' || method === 'POST' || method === 'DELETE')) {
-        return response(res, store.token(me.id, method))
+      if (endpoint === 'shortcut-token') {
+        if (method === 'GET') return response(res, store.shortcutToken.status(me.id))
+        if (method === 'POST') return response(res, store.shortcutToken.rotate(me.id))
+        if (method === 'DELETE') return response(res, store.shortcutToken.revoke(me.id))
       }
       if (endpoint === 'home-assistant' && (method === 'GET' || method === 'POST' || method === 'DELETE')) {
         check(me.owner, 'Only the owner can connect Home Assistant.', 403)
-        return response(res, store.homeToken(method))
+        if (method === 'GET') return response(res, store.homeAssistant.status())
+        if (method === 'POST') return response(res, store.homeAssistant.rotate())
+        return response(res, store.homeAssistant.revoke())
       }
       if (endpoint === 'push' && (method === 'GET' || method === 'PUT' || method === 'DELETE')) {
         if (method === 'PUT') store.push.subscribe(digest, input)
@@ -267,7 +268,7 @@ async function showPairing(dataDir: string, recovery: boolean) {
   const { default: encodeQR } = await import('qr')
   const origin = parseOrigin(process.env.PUBLIC_ORIGIN) ?? 'http://127.0.0.1:' + (process.env.PORT || 9182)
   const setup = resolve(dataDir, 'setup-code')
-  check(existsSync(resolve(dataDir, 'openbabybuddy.sqlite')), 'Start the server first and use its DATA_DIR.')
+  check(existsSync(resolve(dataDir, 'nurserylog.sqlite')), 'Start the server first and use its DATA_DIR.')
   let code: string
   if (recovery) {
     const store = openStore(dataDir)
@@ -304,8 +305,8 @@ if (import.meta.main) {
   } else {
     const host = process.env.HOST || '127.0.0.1'
     const port = Number(process.env.PORT || 9182)
-    const server = createApp({ dataDir, publicOrigin: process.env.PUBLIC_ORIGIN })
-    server.listen(port, host, () => console.log(`OpenBabyBuddy listening on ${host}:${port}`))
+    const server = createApp({ dataDir, publicOrigin: process.env.PUBLIC_ORIGIN, vapidSubject: process.env.VAPID_SUBJECT })
+    server.listen(port, host, () => console.log(`NurseryLog listening on ${host}:${port}`))
     const stop = () => {
       server.close()
       server.closeAllConnections()

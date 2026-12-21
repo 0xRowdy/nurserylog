@@ -25,7 +25,7 @@ export const importSources: readonly SourceGuide[] = [
     id: 'auto',
     name: 'Auto-detect',
     formats: '.csv, .zip, or .json',
-    exportSteps: 'Choose one or more exported CSV files, a ZIP archive of CSVs, or a Baby Buddy JSON export. OpenBabyBuddy will detect the app format automatically.',
+    exportSteps: 'Choose one or more exported CSV files, a ZIP archive of CSVs, or a Baby Buddy JSON export. NurseryLog will detect the app format automatically.',
   },
   {
     id: 'huckleberry',
@@ -76,7 +76,7 @@ export const importSources: readonly SourceGuide[] = [
     id: 'generic',
     name: 'Other CSV (Glow Baby, Baby Daybook, Talli…)',
     formats: '.csv or .zip',
-    exportSteps: 'Export a CSV from Glow Baby, Baby Daybook, Talli, or any spreadsheet. OpenBabyBuddy maps standard columns automatically and lets you adjust column mapping before importing.',
+    exportSteps: 'Export a CSV from Glow Baby, Baby Daybook, Talli, or any spreadsheet. NurseryLog maps standard columns automatically and lets you adjust column mapping before importing.',
   },
 ]
 
