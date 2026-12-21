@@ -85,8 +85,8 @@ export function createApp({ dataDir, publicOrigin, vapidSubject, pushTransport }
   }
   const origin = parseOrigin(publicOrigin)
   const secure = origin?.startsWith('https://')
-  const sessionPath = '/api/obb/'
-  const sessionName = secure ? '__Secure-obb' : 'obb-local'
+  const sessionPath = '/api/nl/'
+  const sessionName = secure ? '__Secure-nl' : 'nl-local'
   const sessionCookie = (value: string) =>
     `${sessionName}=${value}; Path=${sessionPath}; HttpOnly; SameSite=Strict; Max-Age=${value ? sessionSeconds : 0}${secure ? '; Secure' : ''}`
   const store = openStore(dataDir, pushSubject(origin, vapidSubject), pushTransport)
@@ -264,7 +264,7 @@ async function showPairing(dataDir: string, recovery: boolean) {
   const { default: encodeQR } = await import('qr')
   const origin = parseOrigin(process.env.PUBLIC_ORIGIN) ?? 'http://127.0.0.1:' + (process.env.PORT || 9182)
   const setup = resolve(dataDir, 'setup-code')
-  check(existsSync(resolve(dataDir, 'openbabybuddy.sqlite')), 'Start the server first and use its DATA_DIR.')
+  check(existsSync(resolve(dataDir, 'nurserylog.sqlite')), 'Start the server first and use its DATA_DIR.')
   let code: string
   if (recovery) {
     const store = openStore(dataDir)
@@ -302,7 +302,7 @@ if (import.meta.main) {
     const host = process.env.HOST || '127.0.0.1'
     const port = Number(process.env.PORT || 9182)
     const server = createApp({ dataDir, publicOrigin: process.env.PUBLIC_ORIGIN, vapidSubject: process.env.VAPID_SUBJECT })
-    server.listen(port, host, () => console.log(`OpenBabyBuddy listening on ${host}:${port}`))
+    server.listen(port, host, () => console.log(`NurseryLog listening on ${host}:${port}`))
     const stop = () => {
       server.close()
       server.closeAllConnections()

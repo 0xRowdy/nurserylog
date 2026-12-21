@@ -20,7 +20,7 @@ export function snapshot(data: string, now = Date.now()) {
   mkdirSync(dir, {mode: 0o700, recursive: true})
   const date = new Date(now).toISOString().slice(0, 10)
   const temp = join(dir, randomUUID() + '.tmp')
-  const db = new DatabaseSync(join(data, 'openbabybuddy.sqlite'), {readOnly:true})
+  const db = new DatabaseSync(join(data, 'nurserylog.sqlite'), {readOnly:true})
   try {
     if (!db.prepare('SELECT id FROM household').get()) return
     db.prepare('VACUUM INTO ?').run(temp)
@@ -45,7 +45,7 @@ export async function restore(data: string, input: Readable) {
     await pipeline(input, createWriteStream(temp, {flags:'wx', mode:0o600}))
     sanitize(temp)
     // Publish atomically, without replacing a journal created in the meantime.
-    linkSync(temp, join(data, 'openbabybuddy.sqlite'))
+    linkSync(temp, join(data, 'nurserylog.sqlite'))
   } finally {
     rmSync(temp, {force:true})
   }

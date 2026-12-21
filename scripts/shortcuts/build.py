@@ -40,7 +40,7 @@ PROMPTS = {
 
 
 def identifier(label):
-    return str(uuid5(NAMESPACE_URL, f"openbabybuddy/baby-care/{label}")).upper()
+    return str(uuid5(NAMESPACE_URL, f"nurserylog/baby-care/{label}")).upper()
 
 
 def text(value):
@@ -79,8 +79,8 @@ def workflow():
                           "ParameterKey": "WFTextActionText", "Text": prompt, "DefaultValue": ""})
         return action("gettext", name, WFTextActionText="")
 
-    origin = setup("Server", "Paste your OpenBabyBuddy HTTPS address, including any port. Use only the address of your own server.")
-    token = setup("Token", "Paste your personal shortcut token from OpenBabyBuddy. Keep this shortcut private.")
+    origin = setup("Server", "Paste your NurseryLog HTTPS address, including any port. Use only the address of your own server.")
+    token = setup("Token", "Paste your personal shortcut token from NurseryLog. Keep this shortcut private.")
     server = action("text.replace", "Server address", WFInput=reference(origin),
                     WFReplaceTextFind=r"/+$", WFReplaceTextReplace="", WFReplaceTextRegularExpression=True)
     guard, menu = identifier("https"), identifier("choice")

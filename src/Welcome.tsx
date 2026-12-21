@@ -36,7 +36,7 @@ export default function Welcome({ setup, initialPairing, request, onConnected, o
   }
   return <main className={'welcome' + (step !== 'welcome' ? ' is-form' : '')}>
     <div className="welcome-art">
-      <div className="wordmark"><img alt="" src={import.meta.env.BASE_URL + 'icon.svg'}/>OpenBabyBuddy</div>
+      <div className="wordmark"><img alt="" src={import.meta.env.BASE_URL + 'icon.svg'}/>NurseryLog</div>
       <img className="landscape" src={import.meta.env.BASE_URL + 'night.svg'} alt="" />
     </div>
     <section className="welcome-content">
@@ -57,7 +57,7 @@ export default function Welcome({ setup, initialPairing, request, onConnected, o
           <Scan setup={setup} onRead={value => {setPairing(value); setError(''); setStep('form')}} onManual={() => {setError(''); setStep('form')}}/>
           <div className="private"><LockKeyhole size={15}/> Images stay on this device.</div>
           {setup && <details className="help"><summary>Where’s the setup QR code?</summary>
-            <p>Use a private terminal on the server. For the Docker kit, run <code>docker exec openbabybuddy node server/index.ts pair</code>.</p>
+            <p>Use a private terminal on the server. For the Docker kit, run <code>docker exec nurserylog node server/index.ts pair</code>.</p>
             <p>From a source checkout, run <code>docker compose exec app node server/index.ts pair</code> for Compose or <code>npm run pair</code> for a local install.</p>
           </details>}
         </> : <>

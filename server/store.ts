@@ -41,7 +41,7 @@ export type ActionChannel = 'shortcut' | 'home-assistant'
 
 export function openStore(dataDir: string, subject = 'http://127.0.0.1', transport?: PushTransport) {
   mkdirSync(dataDir, { recursive: true, mode: 0o700 })
-  const db = new DatabaseSync(join(dataDir, 'openbabybuddy.sqlite'))
+  const db = new DatabaseSync(join(dataDir, 'nurserylog.sqlite'))
   initSchema(db)
 
   const setupPath = join(dataDir, 'setup-code')

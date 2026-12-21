@@ -7,7 +7,7 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 origin=${1%/}
 data=$2
 port=${3:-9182}
-name=${CONTAINER_NAME:-openbabybuddy}
+name=${CONTAINER_NAME:-nurserylog}
 case "$origin" in https://?*) ;; *) fail 'Use the private HTTPS address both phones open.' ;; esac
 case "$data" in /|*,*) fail 'Choose a dedicated folder without a comma.' ;; /*) ;; *) fail 'Use an absolute path on a local disk.' ;; esac
 case "$port" in ''|*[!0-9]*) fail 'Choose a numeric loopback port.' ;; esac
@@ -24,7 +24,7 @@ docker info >/dev/null || fail 'Start Docker and run with access to the local Do
 if docker container inspect "$name" >/dev/null 2>&1; then
   fail "Container $name already exists. See README.md for safe updates."
 fi
-image="openbabybuddy:kit-$arch"
+image="nurserylog:kit-$arch"
 docker load -i image.tar
 uid=${PUID:-1000}
 gid=${PGID:-1000}
@@ -50,7 +50,7 @@ docker run --rm "$@" "$image" node --input-type=module -e '
   if (stat.uid !== process.getuid() || (stat.mode & 0o077)) throw Error("Use an owner-only data folder (mode 700) owned by UID " + process.getuid())
   accessSync(DATA_DIR, constants.R_OK | constants.W_OK | constants.X_OK)
   const files = readdirSync(DATA_DIR)
-  if (files.length && !files.includes("openbabybuddy.sqlite")) throw Error("Use an empty folder or an existing journal.")
+  if (files.length && !files.includes("nurserylog.sqlite")) throw Error("Use an empty folder or an existing journal.")
   const server = createServer()
   server.listen(Number(PORT), HOST, () => server.close())
 '
@@ -65,7 +65,7 @@ until [ "$(docker inspect -f '{{.State.Health.Status}}' "$name")" = healthy ]; d
   seconds=$((seconds + 1))
   sleep 1
 done
-printf 'OpenBabyBuddy started on 127.0.0.1:%s. Forward %s to this port over private HTTPS.\n' "$port" "$origin"
+printf 'NurseryLog started on 127.0.0.1:%s. Forward %s to this port over private HTTPS.\n' "$port" "$origin"
 if [ -n "${RESTORE_FROM:-}" ]; then
   printf 'To recover the owner account, run in a private terminal: docker exec %s node server/index.ts recover\n' "$name"
 else

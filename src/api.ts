@@ -16,7 +16,7 @@ export function createApiClient(options: {
     const fetchFn = options.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => globalThis.fetch(input, init))
     let response: Response
     try {
-      response = await fetchFn(path === 'status' ? '/api/status' : '/api/obb/' + path, {
+      response = await fetchFn(path === 'status' ? '/api/status' : '/api/nl/' + path, {
         method, cache: 'no-store', credentials: 'same-origin', signal: AbortSignal.timeout(30_000),
         headers: method === 'GET' ? {} : { 'Content-Type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body),

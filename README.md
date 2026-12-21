@@ -1,18 +1,18 @@
 <img src="assets/icon.svg" width="72" height="72" alt="">
 
-# OpenBabyBuddy
+# NurseryLog
 
 A private, self-hosted newborn care journal for families. Run it on your own server with Node.js and SQLite — no cloud account, no external database, no tracking. Both parents see the last feed, diaper and sleep, log updates in real time, and finish timers started on another phone. Open source under the [MIT license](LICENSE).
 
-**[Try the interactive demo](https://0xrowdy.github.io/openbabybuddy/)** (runs entirely in your browser)
+**[Try the interactive demo](https://0xrowdy.github.io/nurserylog/)** (runs entirely in your browser)
 
 <p align="center">
-  <img src="assets/preview-today.png" alt="OpenBabyBuddy Today view with shared newborn feed countdown, last care handoff, and quick log" width="66%" />
-  <img src="assets/preview-night.png" alt="OpenBabyBuddy mobile night mode" width="31%" />
+  <img src="assets/preview-today.png" alt="NurseryLog Today view with shared newborn feed countdown, last care handoff, and quick log" width="66%" />
+  <img src="assets/preview-night.png" alt="NurseryLog mobile night mode" width="31%" />
 </p>
 
 <p align="center">
-  <img src="assets/preview-trends.png" alt="OpenBabyBuddy sleep trends chart and nap estimate" width="84%" />
+  <img src="assets/preview-trends.png" alt="NurseryLog sleep trends chart and nap estimate" width="84%" />
 </p>
 
 ## What the family can do
@@ -68,7 +68,7 @@ To build an offline Docker kit from this checkout with Docker Buildx (for Synolo
 
 1. Set `PUBLIC_ORIGIN` to the exact private HTTPS address both phones use, including any nonstandard port. The Docker kit sets this from the address you give the installer.
 2. Open the address on both phones. In Safari, choose Share, then View More if necessary, then Add to Home Screen. Keep Open as Web App enabled. In Chrome for Android, choose Add to Home screen and Install.
-3. Show the private setup QR using the command in your host guide. Launch **OpenBabyBuddy** and choose **Set up your family → Scan QR code**. Enter your name, the baby’s name or nickname, birth date and units. The server discards the setup credential after use.
+3. Show the private setup QR using the command in your host guide. Launch **NurseryLog** and choose **Set up your family → Scan QR code**. Enter your name, the baby’s name or nickname, birth date and units. The server discards the setup credential after use.
 4. Open **Family → Invite caregiver**. The other parent chooses **Connect this device → Scan QR code** in their installed app, scans your screen and enters their name. Each invite works once within 24 hours. Use **Link my device** only for your own additional devices.
 
 Your phone’s regular camera can also open the link in a browser. An installed app may have a separate sign-in. The in-app scanner reads camera frames and QR images locally. Keep the QR and private link secret. If necessary, open **Can’t scan? Use a code or link** on the inviting phone and **Enter a code instead** on the receiving phone.
@@ -95,7 +95,7 @@ npx playwright install chromium webkit
 npm run test:e2e
 ```
 
-Playwright builds the production frontend and starts a fresh loopback server and temporary database per test. Tests cover QR images, a simulated camera feed, manual pairing, live handoffs, photos, stale edits, revocation, reports, the app tour, Home Assistant setup and notification settings. The browser tests simulate the vendor subscription and stop delivery at the server transport. Full Chromium also injects a local push event into the production worker. Run `sh tests/home-assistant.sh` for a separate check with Home Assistant Core. On an isolated Linux Docker host, run `sh tests/docker-kit.sh ./OpenBabyBuddy-linux-amd64 49184` with the extracted kit and an unused port to exercise restart, backup, restore and recovery.
+Playwright builds the production frontend and starts a fresh loopback server and temporary database per test. Tests cover QR images, a simulated camera feed, manual pairing, live handoffs, photos, stale edits, revocation, reports, the app tour, Home Assistant setup and notification settings. The browser tests simulate the vendor subscription and stop delivery at the server transport. Full Chromium also injects a local push event into the production worker. Run `sh tests/home-assistant.sh` for a separate check with Home Assistant Core. On an isolated Linux Docker host, run `sh tests/docker-kit.sh ./NurseryLog-linux-amd64 49184` with the extracted kit and an unused port to exercise restart, backup, restore and recovery.
 
 To regenerate the app icons from the original vector, run `node scripts/icons.mjs`. To verify or rebuild the signed shortcut on macOS, see [the shortcut guide](docs/shortcuts.md).
 

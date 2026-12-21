@@ -70,7 +70,7 @@ export default function Notifications({ newborn, request }: { newborn: boolean, 
         setStatus('Test sent. Check notifications on this device.')
       } else if (manager) {
         if (Notification.permission !== 'granted' && await Notification.requestPermission() !== 'granted') {
-          setError('Permission wasn’t granted. Allow notifications for OpenBabyBuddy in your device or browser settings.')
+          setError('Permission wasn’t granted. Allow notifications for NurseryLog in your device or browser settings.')
           return
         }
         let subscription = await manager.getSubscription()
@@ -93,10 +93,10 @@ export default function Notifications({ newborn, request }: { newborn: boolean, 
   const selected = newborn || prefs.updates || prefs.feed || prefs.diaper
   return <div className="stack prose notifications">
     {needsInstall ? <>
-      <p>On iPhone and iPad, open OpenBabyBuddy from your Home Screen to turn on notifications. You’ll need iOS or iPadOS 16.4 or later.</p>
+      <p>On iPhone and iPad, open NurseryLog from your Home Screen to turn on notifications. You’ll need iOS or iPadOS 16.4 or later.</p>
       <InstallHelp/>
     </> : !supported ? <p>{window.isSecureContext ? 'This browser doesn’t support push notifications. Try the installed app or a current browser with Web Push.' : 'Open your private HTTPS address to use notifications.'}</p> :
-      denied ? <p>Notifications are blocked. Allow them for OpenBabyBuddy in your device or browser settings, then reopen this screen.</p> :
+      denied ? <p>Notifications are blocked. Allow them for NurseryLog in your device or browser settings, then reopen this screen.</p> :
       manager && settings ? <>
         <p>Get alerts here even when the app is closed. Your browser’s push service sees your server address by default. Alerts omit names, notes and photos.</p>
         {settings.preferences && !connected && <p role="status">This device needs to reconnect to receive alerts.</p>}

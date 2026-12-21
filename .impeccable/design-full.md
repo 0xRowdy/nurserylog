@@ -1,5 +1,5 @@
 ---
-name: OpenBabyBuddy
+name: NurseryLog
 description: A shared care log for day and night.
 colors:
   ink: "#173834"
@@ -162,7 +162,7 @@ components:
     padding: "14px 18px"
 ---
 
-# Design System: OpenBabyBuddy
+# Design System: NurseryLog
 
 ## Overview
 

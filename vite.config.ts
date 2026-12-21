@@ -8,11 +8,11 @@ export default defineConfig({
   plugins: [react(), {
     name: 'home-assistant-download',
     generateBundle() {
-      const folder = 'custom_components/openbabybuddy/'
+      const folder = 'custom_components/nurserylog/'
       const files = ['__init__.py','config_flow.py','manifest.json','translations/en.json','sensor.py','binary_sensor.py','button.py']
       const source = zipSync(Object.fromEntries(files.map(file =>
         [folder + file, readFileSync('home-assistant/' + folder + file)])))
-      this.emitFile({type:'asset', fileName:'OpenBabyBuddy-Home-Assistant.zip', source})
+      this.emitFile({type:'asset', fileName:'NurseryLog-Home-Assistant.zip', source})
     }
   }],
   server: { proxy: { '/api': 'http://127.0.0.1:9182' } },

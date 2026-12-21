@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up NurseryLog on this machine
+After=nurserylog.service
+
+[Service]
+Type=oneshot
+UMask=0077
+WorkingDirectory=%h/.local/opt/nurserylog/release
+Environment=DATA_DIR=%h/.local/share/nurserylog
+ExecStart=/usr/bin/node server/backup.ts
+NoNewPrivileges=yes

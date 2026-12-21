@@ -9,7 +9,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator, UpdateFailed
 
-DOMAIN = "openbabybuddy"
+DOMAIN = "nurserylog"
 PLATFORMS = [Platform.SENSOR, Platform.BINARY_SENSOR, Platform.BUTTON]
 
 
@@ -23,17 +23,17 @@ async def request(hass, config, action=None):
             json=action, timeout=10, allow_redirects=False,
         ) as response:
             if response.status in (401, 403):
-                raise ConfigEntryAuthFailed("Check your OpenBabyBuddy token")
+                raise ConfigEntryAuthFailed("Check your NurseryLog token")
             if response.status == 409:
-                raise HomeAssistantError("Check the current timer in OpenBabyBuddy")
+                raise HomeAssistantError("Check the current timer in NurseryLog")
             if response.status != 200:
-                raise UpdateFailed(f"OpenBabyBuddy returned HTTP {response.status}")
+                raise UpdateFailed(f"NurseryLog returned HTTP {response.status}")
             result = await response.json()
             if not isinstance(result, dict) or (not action and not {"feed", "diaper", "sleep", "pump"} <= result.keys()):
-                raise UpdateFailed("Unexpected OpenBabyBuddy response")
+                raise UpdateFailed("Unexpected NurseryLog response")
             return result
     except (ClientError, TimeoutError, ValueError) as err:
-        raise UpdateFailed("Cannot reach OpenBabyBuddy") from err
+        raise UpdateFailed("Cannot reach NurseryLog") from err
 
 
 async def async_setup_entry(hass, entry):
@@ -63,6 +63,6 @@ class CareEntity(CoordinatorEntity):
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_device_info = {
             "identifiers": {(DOMAIN, entry.entry_id)},
-            "name": "OpenBabyBuddy",
+            "name": "NurseryLog",
             "configuration_url": entry.data["url"],
         }

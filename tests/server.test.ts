@@ -17,7 +17,7 @@ const start = Date.now() - 60_000
 const setupInput = { name: 'Lee', baby }
 
 async function app(t: TestContext, publicOrigin?: string, pushTransport?: PushTransport) {
-  const dataDir = mkdtempSync(join(tmpdir(), 'obb-tests-'))
+  const dataDir = mkdtempSync(join(tmpdir(), 'nl-tests-'))
   const server = createApp({ dataDir, publicOrigin, pushTransport })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
@@ -33,7 +33,7 @@ async function app(t: TestContext, publicOrigin?: string, pushTransport?: PushTr
   const codePath = join(dataDir, 'setup-code')
   const code = readFileSync(codePath, 'utf8').trim()
   function request(path: string, cookie = '', method = 'GET', body?: unknown, headers: Record<string, string> = {}) {
-    const prefix = path === 'status' || path === 'shortcut' ? '/api/' : '/api/obb/'
+    const prefix = path === 'status' || path === 'shortcut' ? '/api/' : '/api/nl/'
     return fetch(url + prefix + path, {
       method,
       headers: { Cookie: cookie, Origin: publicOrigin ?? url, 'Content-Type': 'application/json', ...headers },
@@ -63,7 +63,7 @@ test('first-run secret is private, single-use and restricted to the configured o
   assert.deepEqual(await api('status'), { setup: true })
   assert.equal((await request('state')).status, 401)
   assert.equal((await request('stream')).status, 401)
-  for (const path of ['/data/setup-code', '/server/index.ts', '/.env', '/data/openbabybuddy.sqlite']) {
+  for (const path of ['/data/setup-code', '/server/index.ts', '/.env', '/data/nurserylog.sqlite']) {
     assert.equal((await fetch(url + path)).status, 404)
   }
   const body = { ...setupInput, code }
@@ -73,15 +73,15 @@ test('first-run secret is private, single-use and restricted to the configured o
   const res = await request('setup', '', 'POST', { ...body, code: code.toLowerCase().replaceAll('-', '') })
   assert.equal(res.status, 200)
   const session = res.headers.get('set-cookie')!
-  assert.match(session, /^__Secure-obb=/)
-  assert(session.includes('Path=/api/obb/;'))
+  assert.match(session, /^__Secure-nl=/)
+  assert(session.includes('Path=/api/nl/;'))
   assert.equal((await fetch(url + '/api/state')).status, 404)
   assert.match(session, /HttpOnly.*SameSite=Strict.*Secure/)
   assert.equal(res.headers.get('cache-control'), 'private, no-store')
   assert(!existsSync(codePath))
   assert.deepEqual(await api('status'), { setup: false })
   assert.equal((await request('setup', '', 'POST', body)).status, 409)
-  const db = new DatabaseSync(join(dataDir, 'openbabybuddy.sqlite'))
+  const db = new DatabaseSync(join(dataDir, 'nurserylog.sqlite'))
   const stored = db.prepare('SELECT hash FROM sessions').get()
   assert(stored && !session.includes(String(stored.hash)))
   db.close()
@@ -104,7 +104,7 @@ test('one-use caregiver and device codes, owner recovery, access controls and ex
   await api('logout', second, 'POST')
   assert.equal((await request('state', second)).status, 401)
   assert.equal((await state(caregiver)).members.length, 2)
-  const db = new DatabaseSync(join(dataDir, 'openbabybuddy.sqlite'))
+  const db = new DatabaseSync(join(dataDir, 'nurserylog.sqlite'))
   const expired = await api('invites', owner, 'POST', { device: true })
   db.exec('UPDATE invites SET expires = 0')
   db.close()
@@ -391,7 +391,7 @@ test('Web Push encrypts minimal updates, excludes the author’s devices and rem
   await subscribe(other,client)
   await api('members/' + (await state(other)).me.id,owner,'DELETE')
   await api('logout',second,'POST')
-  const db = new DatabaseSync(join(dataDir,'openbabybuddy.sqlite'))
+  const db = new DatabaseSync(join(dataDir,'nurserylog.sqlite'))
   try { assert.equal(db.prepare('SELECT COUNT(*) AS n FROM push_devices').get()?.n,1) }
   finally { db.close() }
 })
@@ -411,7 +411,7 @@ test('push rejects untrusted endpoints, invalid keys and invalid reminder settin
 })
 
 test('reminders follow finished care, survive restarts and never repeat an interval', async t => {
-  const dir = mkdtempSync(join(tmpdir(),'obb-reminders-'))
+  const dir = mkdtempSync(join(tmpdir(),'nl-reminders-'))
   const sent: RequestInit[] = []
   const client = pushClient()
   const open = () => openStore(dir,'https://family.example', async (_, options) => { sent.push(options); return 201 })
@@ -486,7 +486,7 @@ test('newborn mode is shared, validated, and preserved across older entries, edi
 })
 
 test('newborn mode alerts every subscribed caregiver once, including the logging phone, across restart', async t => {
-  const dir = mkdtempSync(join(tmpdir(),'obb-newborn-'))
+  const dir = mkdtempSync(join(tmpdir(),'nl-newborn-'))
   const phones = [pushClient(),pushClient(),pushClient()]
   const sent: {device:number,event:string}[] = []
   const open = () => openStore(dir,'https://family.example',async (to,options) => {
@@ -557,7 +557,7 @@ test('deleting a feed restores the countdown of a feed logged before newborn mod
 })
 
 test('matching start times use the same latest feed for the journal, Home Assistant and reminders', async t => {
-  const dir = mkdtempSync(join(tmpdir(),'obb-ties-'))
+  const dir = mkdtempSync(join(tmpdir(),'nl-ties-'))
   let sent = 0
   const store = openStore(dir,'https://family.example',async () => {sent++; return 201})
   t.after(() => {store.close();rmSync(dir,{recursive:true,force:true})})
@@ -579,11 +579,11 @@ test('matching start times use the same latest feed for the journal, Home Assist
 })
 
 test('invalid Web Push contact settings fail before the server creates any journal files', t => {
-  const dataDir = mkdtempSync(join(tmpdir(),'obb-vapid-'))
+  const dataDir = mkdtempSync(join(tmpdir(),'nl-vapid-'))
   t.after(() => rmSync(dataDir,{recursive:true,force:true}))
   for (const bad of ['parent@example.com','mailto:','mailto:parent','http://example.com','https://user:pass@example.com']) {
     assert.throws(() => createApp({dataDir, vapidSubject: bad}),/VAPID_SUBJECT/)
-    assert.equal(existsSync(join(dataDir,'openbabybuddy.sqlite')),false)
+    assert.equal(existsSync(join(dataDir,'nurserylog.sqlite')),false)
   }
   for (const valid of ['mailto:parent+alerts@example.com','https://example.com/contact','']) {
     const server = createApp({dataDir, publicOrigin:'https://family.example', vapidSubject: valid})

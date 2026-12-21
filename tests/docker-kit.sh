@@ -5,7 +5,7 @@ set -eu
 kit=$1
 port=$2
 work=$(mktemp -d)
-export CONTAINER_NAME="obb-test-${work##*.}"
+export CONTAINER_NAME="nl-test-${work##*.}"
 origin=https://family.example:9443
 cleanup() {
   docker rm -f "$CONTAINER_NAME" >/dev/null 2>&1 || true
@@ -33,7 +33,7 @@ run node --input-type=module -e '
   assert.notEqual(process.getuid(), 0)
   const url = "http://" + HOST + ":" + PORT
   const code = readFileSync(DATA_DIR + "/setup-code", "utf8").trim()
-  const res = await fetch(url + "/api/obb/setup", {
+  const res = await fetch(url + "/api/nl/setup", {
     method:"POST", headers:{Origin:PUBLIC_ORIGIN,"Content-Type":"application/json"},
     body:JSON.stringify({code, name:"Test", baby:{name:"Robin", birthDate:"2025-01-01", units:"metric"}})
   })

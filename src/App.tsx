@@ -113,7 +113,7 @@ export default function App() {
   }, [toast])
 
   if (phase === 'boot') return <main className="loading"><img src={asset('icon.svg')} width={72} alt=""/>
-    <h1>OpenBabyBuddy</h1>{error ? <><p role="alert">{error}</p><button className="button" onClick={() => void boot()}>Retry connection</button></> : <p role="status">Connecting…</p>}</main>
+    <h1>NurseryLog</h1>{error ? <><p role="alert">{error}</p><button className="button" onClick={() => void boot()}>Retry connection</button></> : <p role="status">Connecting…</p>}</main>
   if (phase === 'welcome' || !state) return <Welcome setup={setup} initialPairing={pairing} request={session.request}
     onDemo={() => session.startDemo()}
     onConnected={async () => { await session.connect(); setPairing(undefined) }}/>
@@ -146,7 +146,7 @@ export default function App() {
   const openNotifications = () => setNotifications(true)
   const needsAlerts = !demo && (!state.pushEnabled || !('Notification' in window) || Notification.permission !== 'granted')
   const status = demo ? 'Demo' : connected ? 'Synced' : 'Reconnecting'
-  const brand = <div className="wordmark"><img src={asset('icon.svg')} alt=""/>OpenBabyBuddy</div>
+  const brand = <div className="wordmark"><img src={asset('icon.svg')} alt=""/>NurseryLog</div>
   return <div className="app-shell">
     <aside className="sidebar">
       {brand}

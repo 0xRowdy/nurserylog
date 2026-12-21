@@ -133,7 +133,7 @@ export function createSession(env: SessionEnv = {}) {
       }
     }
 
-    const activeStream = createStream('/api/obb/stream')
+    const activeStream = createStream('/api/nl/stream')
     stream = activeStream
     activeStream.onMessage(data => {
       if (generation !== at) return
@@ -182,7 +182,7 @@ export function createSession(env: SessionEnv = {}) {
         await api('logout', 'POST')
       },
       photoUrl(entry) {
-        return '/api/obb/entries/' + entry.id + '/photo?v=' + entry.version
+        return '/api/nl/entries/' + entry.id + '/photo?v=' + entry.version
       },
       refresh,
       dispose() {

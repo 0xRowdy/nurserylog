@@ -27,7 +27,7 @@ export default function Scan({ setup, onRead, onManual }: {
 
   function accept(value: string) {
     const pairing = readPairing(value, location.origin)
-    if (!pairing) setError('Use an OpenBabyBuddy QR code for ' + location.host + '.')
+    if (!pairing) setError('Use a NurseryLog QR code for ' + location.host + '.')
     else if (setup !== (pairing.kind === 'setup')) setError(setup
       ? 'Scan the setup QR code from your server first.'
       : 'This family is already set up. Scan a new QR code from Family.')

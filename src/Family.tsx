@@ -54,10 +54,10 @@ function ConnectionToken({home = false, request}: {home?:boolean, request: ApiRe
 function HomeAssistantSettings({request}: {request: ApiRequest}) {
   return <div className="stack prose home-settings">
     <p>Show care times on your dashboard. Buttons log care and run timers under your name.</p>
-    <a href="/OpenBabyBuddy-Home-Assistant.zip" download className="button secondary"><Download size={18}/>Download integration</a>
+    <a href="/NurseryLog-Home-Assistant.zip" download className="button secondary"><Download size={18}/>Download integration</a>
     <ol>
-      <li>Unzip into your Home Assistant config folder so it contains <code>custom_components/openbabybuddy</code>.</li>
-      <li>Restart Home Assistant. In <strong>Settings → Devices &amp; services → Add integration</strong>, choose OpenBabyBuddy.</li>
+      <li>Unzip into your Home Assistant config folder so it contains <code>custom_components/nurserylog</code>.</li>
+      <li>Restart Home Assistant. In <strong>Settings → Devices &amp; services → Add integration</strong>, choose NurseryLog.</li>
       <li>Paste the address and token below. For a bottle button, enter its size in mL.</li>
     </ol>
     <ConnectionToken home request={request}/>
@@ -174,7 +174,7 @@ export default function Family({state, now, demo, request, onProfile, onNewborn,
             <div className="stack">
               {typeof navigator.share === 'function' &&
                 <button className="button secondary" onClick={async () => {
-                  try { await navigator.share({ title:'OpenBabyBuddy', text:'One-time link for OpenBabyBuddy', url: link }) }
+                  try { await navigator.share({ title:'NurseryLog', text:'One-time link for NurseryLog', url: link }) }
                   catch (e) { if (!(e instanceof DOMException && e.name === 'AbortError')) setError(message(e)) }
                 }}><Share size={18}/>Share private link</button>}
               <CopyValue title="App address" value={location.origin}/>

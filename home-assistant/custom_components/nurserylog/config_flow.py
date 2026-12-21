@@ -63,7 +63,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 else:
                     if entry:
                         return self.async_update_reload_and_abort(entry, data=data)
-                    return self.async_create_entry(title="OpenBabyBuddy", data=data)
+                    return self.async_create_entry(title="NurseryLog", data=data)
         schema = vol.Schema({
             vol.Required("url", default=entry.data["url"] if entry else ""): str,
             (vol.Optional if step == "reconfigure" else vol.Required)("token"): PASSWORD,

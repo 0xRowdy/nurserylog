@@ -14,11 +14,11 @@ ORIGIN = "http://127.0.0.1:9182"
 
 
 async def exercise(hass, client):
-    async with client.post(ORIGIN + "/api/obb/home-assistant", json={}) as res:
+    async with client.post(ORIGIN + "/api/nl/home-assistant", json={}) as res:
         assert res.status == 200
         token = (await res.json())["token"]
     flow = hass.config_entries.flow
-    step = await flow.async_init("openbabybuddy", context={"source": "user"})
+    step = await flow.async_init("nurserylog", context={"source": "user"})
     assert step["type"] == "form", step["type"]
     params = {"url": ORIGIN, "token": "invalid", "bottle_ml": 75}
     for invalid in ("http://family.example", "https://family.example/path", "https://user@family.example"):
@@ -59,11 +59,11 @@ async def exercise(hass, client):
         assert value("active_" + key) == "off"
         assert value("last_" + key) not in ("unknown", "unavailable")
     await press("bottle")
-    async with client.get(ORIGIN + "/api/obb/state") as res:
+    async with client.get(ORIGIN + "/api/nl/state") as res:
         state = await res.json()
     assert any(e.get("amountMl") == 75 for e in state["entries"])
     assert len(state["entries"]) == 8
-    step = await flow.async_init("openbabybuddy", context={"source":"reconfigure", "entry_id":entry.entry_id})
+    step = await flow.async_init("nurserylog", context={"source":"reconfigure", "entry_id":entry.entry_id})
     volume_only = step["data_schema"]({"url":ORIGIN, "bottle_ml":90})
     assert "token" not in volume_only
     error = await flow.async_configure(step["flow_id"], user_input={**volume_only, "url":"https://other.invalid"})
@@ -73,15 +73,15 @@ async def exercise(hass, client):
     await hass.async_block_till_done()
     assert entry.data["token"] == token
     await press("bottle")
-    async with client.get(ORIGIN + "/api/obb/state") as res:
+    async with client.get(ORIGIN + "/api/nl/state") as res:
         assert (await res.json())["entries"][0]["amountMl"] == 90
 
-    async with client.post(ORIGIN + "/api/obb/home-assistant", json={}) as res:
+    async with client.post(ORIGIN + "/api/nl/home-assistant", json={}) as res:
         params["token"] = (await res.json())["token"]
     # A 401 on the next poll must request a fresh token, even at the same URL.
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
-    (reauth,) = flow.async_progress_by_handler("openbabybuddy", match_context={"source":"reauth"})
+    (reauth,) = flow.async_progress_by_handler("nurserylog", match_context={"source":"reauth"})
     assert reauth["step_id"] == "reauth_confirm"
     error = await flow.async_configure(reauth["flow_id"], user_input={**params, "token":token})
     assert error["errors"]["base"] == "invalid_auth"
@@ -91,7 +91,7 @@ async def exercise(hass, client):
     assert entry.state.value == "loaded"
     await press("wet")
     params["bottle_ml"] = 0
-    step = await flow.async_init("openbabybuddy", context={"source":"reconfigure", "entry_id":entry.entry_id})
+    step = await flow.async_init("nurserylog", context={"source":"reconfigure", "entry_id":entry.entry_id})
     result = await flow.async_configure(step["flow_id"], user_input=params)
     assert result["type"] == "abort" and result["reason"] == "reconfigure_successful"
     await hass.async_block_till_done()
@@ -113,7 +113,7 @@ async def main():
         await bootstrap.async_from_config_dict({"homeassistant": {"name":"Synthetic test", "time_zone":"UTC"}}, hass)
         try:
             async with aiohttp.ClientSession(cookie_jar=aiohttp.CookieJar(unsafe=True), headers={"Origin":ORIGIN}) as client:
-                async with client.post(ORIGIN + "/api/obb/setup", json={
+                async with client.post(ORIGIN + "/api/nl/setup", json={
                     "code":Path("/test/setup-code").read_text().strip(), "name":"Tester",
                     "baby":{"name":"Test","birthDate":"2025-01-01","units":"metric"},
                 }) as res:

@@ -1,5 +1,5 @@
 [Unit]
-Description=Take one daily OpenBabyBuddy snapshot
+Description=Take one daily NurseryLog snapshot
 
 [Timer]
 OnCalendar=*-*-* 03:10:00

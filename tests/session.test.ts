@@ -51,7 +51,7 @@ test('live session boots, ignores stale revisions, refreshes on SSE updates, and
       const url = String(input)
       if (url === '/api/status') return jsonResponse({ setup: false })
       if (rejectWith401) return jsonResponse({ error: 'Expired' }, 401)
-      if (url === '/api/obb/state') return jsonResponse(sampleState(currentRevision))
+      if (url === '/api/nl/state') return jsonResponse(sampleState(currentRevision))
       return jsonResponse({ ok: true })
     },
     createStream: () => {

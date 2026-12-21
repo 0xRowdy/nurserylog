@@ -16,7 +16,7 @@ test('scan setup, invite and recovery QR images and open a one-use device link',
     await page.goto('/')
     await button(page, 'Set up your family').click()
     await upload(page, Buffer.from(encodeQR('https://elsewhere.example/#setup=' + familyServer.code,'gif',{scale:6})))
-    await expect(page.getByRole('alert')).toContainText('Use an OpenBabyBuddy QR')
+    await expect(page.getByRole('alert')).toContainText('Use a NurseryLog QR')
     await upload(page, familyServer.qr('pair'))
     await expect(page.getByLabel('Setup code')).toHaveCount(0)
     await page.getByLabel('Your name').fill('Alex')

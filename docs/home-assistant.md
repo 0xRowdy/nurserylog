@@ -1,13 +1,13 @@
 # Home Assistant
 
-Add OpenBabyBuddy as one device with last-care times, live timer indicators and quick logging buttons. The integration runs locally in Home Assistant Core. It uses the private address your phones use and needs no MQTT broker or cloud account.
+Add NurseryLog as one device with last-care times, live timer indicators and quick logging buttons. The integration runs locally in Home Assistant Core. It uses the private address your phones use and needs no MQTT broker or cloud account.
 
 ## Connect
 
 1. Confirm that Home Assistant can resolve and reach the journal’s **private HTTPS address** and trusts its certificate. For Tailscale, give the Home Assistant host or container a route to the server and allow the HTTPS port in your access policy. Keep the journal private. An address that only works on the phone won’t work here.
-2. In OpenBabyBuddy, sign in as the owner. Open **Family → Home Assistant → Download integration**. The ZIP contains code only. A source build also puts it at `dist/OpenBabyBuddy-Home-Assistant.zip`.
-3. Extract the ZIP into the Home Assistant configuration directory, next to `configuration.yaml`. Check that the resulting path is `custom_components/openbabybuddy/manifest.json` inside that directory. Preserve your other custom components. Restart Home Assistant. A custom integration warning is expected.
-4. In Home Assistant, choose **Settings → Devices & services → Add integration → OpenBabyBuddy**. In the app, select **Generate Home Assistant token**. Copy the server address and token into the integration form. The token is only shown once. Keep it out of dashboards, logs and screenshots.
+2. In NurseryLog, sign in as the owner. Open **Family → Home Assistant → Download integration**. The ZIP contains code only. A source build also puts it at `dist/NurseryLog-Home-Assistant.zip`.
+3. Extract the ZIP into the Home Assistant configuration directory, next to `configuration.yaml`. Check that the resulting path is `custom_components/nurserylog/manifest.json` inside that directory. Preserve your other custom components. Restart Home Assistant. A custom integration warning is expected.
+4. In Home Assistant, choose **Settings → Devices & services → Add integration → NurseryLog**. In the app, select **Generate Home Assistant token**. Copy the server address and token into the integration form. The token is only shown once. Keep it out of dashboards, logs and screenshots.
 5. Optionally set a bottle volume in whole milliliters. Zero hides that button. Submit, then open the new device and add its entities to your dashboard. In the app, use the refresh button beside the connection status to see the last contact.
 
 ## What the controls do
@@ -28,7 +28,7 @@ Home Assistant checks for changes every 30 seconds and refreshes after a button 
 
 The dedicated token grants only care times, timer state and these logging actions. It cannot read names, notes, photos, measurements or the full journal. Home Assistant stores its copy of the token and may keep entity history and backups. Protect its configuration and consider excluding these entities from Recorder and third-party exports. Removing a caregiver from the journal does not change their Home Assistant permissions.
 
-- **Integration missing** — check the extracted path for an extra ZIP folder, restart Home Assistant and refresh the browser. To upgrade, replace just the `openbabybuddy` directory with the version served by your app, then restart.
+- **Integration missing** — check the extracted path for an extra ZIP folder, restart Home Assistant and refresh the browser. To upgrade, replace just the `nurserylog` directory with the version served by your app, then restart.
 - **Cannot connect** — use the HTTPS origin with its port and no path. Check DNS, the certificate and private routing from the Home Assistant runtime. Requests do not follow redirects. HTTP is allowed only for loopback tests.
 - **Token rejected or lost** — the owner can replace it in Family. This immediately disconnects the old token. Use the reauthentication prompt or the integration’s **Reconfigure** menu and enter the new token. To change only the bottle size, leave the token blank in **Reconfigure**. Changing the server address requires a token for the new server.
 - **Disconnect** — choose **Revoke token** in Family and remove the integration from Home Assistant. Previous Home Assistant history follows its retention settings. After a journal restore, generate a fresh token.

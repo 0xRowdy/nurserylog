@@ -5,10 +5,10 @@ case "${1:-}" in amd64|arm64) arch=$1 ;; *) echo 'Usage: sh scripts/docker-kit.s
 cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-name="OpenBabyBuddy-linux-$arch"
+name="NurseryLog-linux-$arch"
 mkdir "$work/$name"
 docker buildx build --platform "linux/$arch" --provenance=false \
-  --tag "openbabybuddy:kit-$arch" --output "type=docker,dest=$work/$name/image.tar" .
+  --tag "nurserylog:kit-$arch" --output "type=docker,dest=$work/$name/image.tar" .
 printf '%s\n' "$arch" > "$work/$name/architecture"
 cp deploy/install.sh LICENSE docs/home-assistant.md docs/notifications.md "$work/$name/"
 cp docs/hosting.md "$work/$name/README.md"
