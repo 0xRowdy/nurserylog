@@ -1,0 +1,42 @@
+name: Baby tracker import request
+description: Request CSV or JSON import support for another baby tracking app
+title: "[Import]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Help us add native import support for another baby tracker! **Never paste real baby names, notes, or personal exports — replace any personal fields with fake values first.**
+
+  - type: input
+    id: app_name
+    attributes:
+      label: App name
+      placeholder: e.g. Glow Baby, Baby Daybook, Talli, Onoco
+    validations:
+      required: true
+
+  - type: input
+    id: export_format
+    attributes:
+      label: Export format
+      placeholder: e.g. Single CSV, ZIP of per-category CSVs, JSON
+    validations:
+      required: true
+
+  - type: textarea
+    id: export_steps
+    attributes:
+      label: How do you export data from that app?
+      placeholder: Settings -> Export Data -> CSV
+    validations:
+      required: false
+
+  - type: textarea
+    id: sample
+    attributes:
+      label: Anonymized sample (header row + 3 to 5 fake rows)
+      description: Include one example of each activity type you care about (feed, diaper, sleep, pump, growth, etc.).
+      render: csv
+    validations:
+      required: true

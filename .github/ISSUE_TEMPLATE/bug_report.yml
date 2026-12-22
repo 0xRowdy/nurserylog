@@ -1,0 +1,66 @@
+name: Bug report
+description: Report something broken in NurseryLog
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! **Please do not attach real baby photos, database files, setup codes, or tokens.**
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Today / Journal / Logging
+        - Newborn mode & notifications
+        - Trends / Growth / Report
+        - Import from another app
+        - Pairing / QR / Sessions
+        - Home Assistant integration
+        - Siri & Apple Watch shortcut
+        - Docker / Self-hosting / Backups
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Today...
+        2. Tap Feed...
+        3. See error...
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Include host setup, browser/OS, and whether the app is installed to the Home Screen.
+      placeholder: |
+        - Install method: (Docker Compose / Docker kit / Linux systemd / Local Node 24)
+        - Device & browser: (e.g. iPhone 16 / iOS 18 Safari PWA)
+        - Node / Docker version:
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs or screenshots
+      description: Redact private hostnames, tokens, and personal family data before pasting.
+      render: shell
+    validations:
+      required: false
