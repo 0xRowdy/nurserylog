@@ -1,0 +1,44 @@
+name: Feature request
+description: Suggest an improvement or new capability for NurseryLog
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      options:
+        - Logging & timers
+        - Trends, growth & pediatrician report
+        - Notifications & newborn mode
+        - Home Assistant / Shortcuts / Integrations
+        - Self-hosting, backups & security
+        - Accessibility & UI
+        - Native companion app (iOS / Android)
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the parenting or self-hosting situation where you hit friction.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: How would you expect this to work? Remember the 2 AM one-handed constraint.
+    validations:
+      required: true
+
+  - type: textarea
+    id: privacy
+    attributes:
+      label: Privacy & self-hosting notes (optional)
+      description: Does this require any external service, new permissions, or extra data stored?
+    validations:
+      required: false

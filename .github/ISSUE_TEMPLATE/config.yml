@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Try the live browser demo
+    url: https://0xrowdy.github.io/nurserylog/
+    about: Test NurseryLog in memory before installing or reporting an issue
+  - name: Self-hosting & setup docs
+    url: https://github.com/0xRowdy/nurserylog/tree/main/docs
+    about: Guides for Docker, Synology, Unraid, Linux, Home Assistant, Push, and Shortcuts
