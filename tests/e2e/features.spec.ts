@@ -448,6 +448,30 @@ test('Family imports CSV and ZIP exports with preview, duplicate skipping and re
 
   const state = await (await page.request.get('/api/nl/state')).json()
   expect(state.entries).toHaveLength(5)
+
+  // Upload a Hatch Baby sectioned CSV export
+  await button(page, 'Import from another app').click()
+  const hatch = [
+    'Baby Name,Start Time,End Time,Activity,Amount,Percentile,Duration,Info,Notes',
+    '=== BEGIN Weights ===',
+    'Robin,06/24/2025 8:00 AM,,WEIGHT,10lb 4.00oz,45,,,Hatch scale weigh-in',
+    '=== END Weights ===',
+    '=== BEGIN Diapers ===',
+    'Robin,06/24/2025 9:00 AM,,DIAPER,,,,Wet,Morning diaper',
+    '=== END Diapers ===',
+  ].join('\n')
+  await dialog.locator('input[type="file"]').setInputFiles({
+    name: 'hatch_export.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(hatch, 'utf8'),
+  })
+  await expect(dialog).toContainText('2 entries ready to import')
+  await expect(dialog).toContainText('Detected: Hatch Baby')
+  await button(page, 'Import 2 entries').click()
+  await expect(dialog).toHaveCount(0)
+
+  const stateAfterHatch = await (await page.request.get('/api/nl/state')).json()
+  expect(stateAfterHatch.entries).toHaveLength(7)
 })
 
 test('Import handles column mapping without closing, multi-child selection, bad ZIPs and server errors', async ({page,familyServer}) => {
