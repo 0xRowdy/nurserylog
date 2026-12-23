@@ -441,3 +441,116 @@ test('parser edge cases: frozen breast milk, End=Start, metric Huckleberry bottl
   const m2: EntryInput = { id: '4', kind: 'medicine', title: 'A', dose: 'B|C', start: 1781078400000 }
   assert.notEqual(entryFingerprint(m1), entryFingerprint(m2))
 })
+
+test('Hatch Baby sectioned CSV parses feedings, diapers, sleep, growth, nursing, pumping and skips section banners', () => {
+  const csv = [
+    'Baby Name,Start Time,End Time,Activity,Amount,Percentile,Duration,Info,Notes',
+    '=== BEGIN Feedings ===',
+    'Robin,06/18/2026 9:30 AM,06/18/2026 9:31 AM,FEEDING,2.50oz,,1 min,Formula,Finished bottle',
+    'Robin,06/18/2026 11:00 AM,06/18/2026 11:15 AM,FEEDING,3.00oz,,15 min,Left,Weighted feed',
+    'Robin,06/18/2026 2:00 PM,,NURSING,,,,"Left: 8m, Right: 7m",Calm latch',
+    'Robin,06/18/2026 5:00 PM,,SOLIDS,2 tbsp,,,Avocado puree,Liked it',
+    '=== END Feedings ===',
+    '=== BEGIN Pumping ===',
+    'Robin,06/18/2026 6:30 AM,06/18/2026 6:45 AM,PUMPING,,,15 min,"Left: 2.5 oz, Right: 3.0 oz",Morning pump',
+    '=== END Pumping ===',
+    '=== BEGIN Diapers ===',
+    'Robin,06/18/2026 8:00 AM,,DIAPER,,,,Wet,no poop today',
+    'Robin,06/18/2026 10:30 AM,,DIAPER,,,,Both,Mustard',
+    '=== END Diapers ===',
+    '=== BEGIN Lengths ===',
+    'Robin,06/18/2026 12:00 AM,,LENGTH,22.5in,51,,,Checkup',
+    '=== END Lengths ===',
+    '=== BEGIN Sleeps ===',
+    'Robin,06/18/2026 1:00 PM,06/18/2026 2:48 PM,SLEEP,,,1 h 48 min,,Good nap',
+    '=== END Sleeps ===',
+    '=== BEGIN Weights ===',
+    'Robin,06/18/2026 8:00 PM,,WEIGHT,10lb 4.00oz,45,,,Home scale',
+    '=== END Weights ===',
+    '=== BEGIN Notes ===',
+    'Robin,06/18/2026 8:15 PM,,NOTE,,,,First laugh,Laughed at bath time',
+    '=== END Notes ===',
+  ].join('\n')
+
+  const preview = parseImportFiles([{ name: 'Hatch_Export.csv', text: csv }], { units: 'us', now })
+  assert.deepEqual(preview.detectedSources, ['hatch'])
+  assert.deepEqual(preview.children, ['Robin'])
+  assert.equal(preview.needsChildSelection, false)
+  assert.equal(preview.issues.length, 0)
+  assert.equal(preview.entries.length, 11)
+  assertAllValid(preview.entries)
+
+  const feeds = preview.entries.filter(e => e.kind === 'feed')
+  assert.equal(feeds.length, 4)
+
+  const formula = feeds.find(e => e.method === 'bottle' && e.milk === 'formula')!
+  assert.equal(Math.round(formula.amountMl!), 74)
+
+  const weighted = feeds.find(e => e.method === 'bottle' && e.milk === 'breast')!
+  assert.equal(Math.round(weighted.amountMl!), 89)
+  assert.match(weighted.note!, /Left/)
+
+  const nursing = feeds.find(e => e.method === 'nursing')!
+  assert.equal(nursing.side, 'both')
+  assert.equal((nursing.end! - nursing.start) / 60_000, 15)
+
+  const solids = feeds.find(e => e.method === 'solids')!
+  assert.equal(solids.food, 'Avocado puree')
+
+  const pump = preview.entries.find(e => e.kind === 'pump')!
+  assert.equal(pump.side, 'both')
+  assert.equal(Math.round(pump.amountMl!), 163)
+
+  const diapers = preview.entries.filter(e => e.kind === 'diaper')
+  assert.equal(diapers.length, 2)
+  assert.equal(diapers.find(d => d.note === 'no poop today')!.diaper, 'wet')
+  const bothDiaper = diapers.find(d => d.diaper === 'both')!
+  assert.equal(bothDiaper.color, 'Mustard')
+
+  const sleep = preview.entries.find(e => e.kind === 'sleep')!
+  assert.equal((sleep.end! - sleep.start) / 60_000, 108)
+
+  const weights = preview.entries.filter(e => e.kind === 'growth' && e.weightG)
+  assert.equal(weights.length, 1)
+  assert.equal(Math.round(weights[0]!.weightG!), 4649)
+
+  const lengths = preview.entries.filter(e => e.kind === 'growth' && e.lengthCm)
+  assert.equal(lengths.length, 1)
+  assert.equal(lengths[0]!.lengthCm, 57.15)
+
+  const note = preview.entries.find(e => e.kind === 'note')!
+  assert.equal(note.title, 'First laugh')
+  assert.equal(note.note, 'Laughed at bath time')
+
+  // Re-importing skips all 11 entries as duplicates
+  const second = parseImportFiles([{ name: 'Hatch_Export.csv', text: csv }], { units: 'us', existing: preview.entries, now })
+  assert.equal(second.entries.length, 0)
+  assert.equal(second.duplicates, 11)
+})
+
+test('Hatch Baby quoted metric export handles trailing commas, 24h+AM/PM timestamps, and decimal-hour durations', () => {
+  const csv = [
+    '"Baby Name","Start Time","End Time","Activity","Amount","Percentile","Duration","Info","Notes",',
+    '"Robin","06/20/2026 0:00 AM","06/20/2026 0:00 AM","Weight","3.642914","0.689542","","","",',
+    '"Robin","06/21/2026 14:41 PM","06/21/2026 14:41 PM","Weight","3.75","0.710000","","","",',
+    '"Robin","06/21/2026 22:50 PM","06/21/2026 22:50 PM","Sleep","","","1.500000","","",',
+  ].join('\n')
+
+  const preview = parseImportFiles([{ name: 'hatch.csv', text: csv }], { units: 'metric', now })
+  assert.deepEqual(preview.detectedSources, ['hatch'])
+  assert.deepEqual(preview.csvHeaders, ['Baby Name', 'Start Time', 'End Time', 'Activity', 'Amount', 'Percentile', 'Duration', 'Info', 'Notes'])
+  assert.equal(preview.entries.length, 3)
+  assert.equal(preview.issues.length, 0)
+  assertAllValid(preview.entries)
+
+  const afternoonWeight = preview.entries.find(e => e.kind === 'growth' && e.weightG === 3750)!
+  assert.equal(new Date(afternoonWeight.start).getHours(), 14)
+  assert.equal(new Date(afternoonWeight.start).getMinutes(), 41)
+
+  const midnightWeight = preview.entries.find(e => e.kind === 'growth' && Math.round(e.weightG!) === 3643)!
+  assert.equal(new Date(midnightWeight.start).getHours(), 0)
+
+  const sleep = preview.entries.find(e => e.kind === 'sleep')!
+  assert.equal(new Date(sleep.start).getHours(), 22)
+  assert.equal((sleep.end! - sleep.start) / 60_000, 90)
+})
