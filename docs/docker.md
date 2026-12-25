@@ -24,7 +24,19 @@ The container runs as a non-root user with the live database, photos and credent
 
 ## Back up and update
 
-Run from the project root after first setup. Make sure `$HOME/private-backups` is on protected storage. The built-in snapshot checks integrity, removes credentials and retains seven UTC dates inside the volume. The following also exports a dated copy to the host. Protect and rotate exported files separately.
+After first setup, the server takes a verified nightly snapshot at `03:10` server time (including all feeds and photos, with live credentials stripped) and keeps seven UTC dates. By default snapshots live inside the `journal` volume under `backups/`, which shares the same disk.
+
+To survive drive failure, mount a private folder on a second disk or NAS into `/backups` in `compose.yaml` and configure `.env`:
+
+```dotenv
+BACKUP_DIR=/backups
+BACKUP_TIME=03:10
+BACKUP_RETENTION_DAYS=14
+```
+
+Snapshots are staged and integrity-checked locally before being copied atomically into `/backups`, so network mounts stay safe. If the mount goes offline, the run fails visibly under **Family → Backups** instead of silently writing to the container disk. The owner can also trigger **Back up now** or download a verified `.sqlite` snapshot from **Family → Backups**.
+
+To also export a dated copy manually from the host:
 
 ```sh
 (
@@ -37,7 +49,7 @@ Run from the project root after first setup. Make sure `$HOME/private-backups` i
 )
 ```
 
-Schedule regular backups on the host. Keep a separate encrypted copy off the server. Before an upgrade, back up and record the project name shown by `docker compose ls`. Update the checkout, then run `docker compose build --pull` followed by `docker compose up --detach --wait`. Keep the same project name and volume.
+Keep a separate encrypted copy off the server. Before an upgrade, back up and record the project name shown by `docker compose ls`. Update the checkout, then run `docker compose build --pull` followed by `docker compose up --detach --wait`. Keep the same project name and volume.
 
 ## Restore or migrate
 

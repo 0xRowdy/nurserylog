@@ -551,3 +551,43 @@ test('Import handles column mapping without closing, multi-child selection, bad 
   expect(state.entries).toHaveLength(2)
   expect(state.entries.some((e: { note?: string }) => e.note === 'Alex diaper')).toBe(false)
 })
+
+test('Family lets the owner verify, trigger and download backups while hiding them from caregivers', async ({ page, familyServer, browser }) => {
+  await setup(page, familyServer)
+  await button(page, 'Dismiss tour invitation').click()
+  await button(page, 'Feed').click()
+  await button(page, 'Bottle').click()
+  await page.getByLabel('Amount (ml)').fill('80')
+  await button(page, 'Save feed').click()
+
+  await button(page, 'Family').click()
+  await button(page, 'Backups').click()
+  const sheet = page.getByRole('dialog')
+  await expect(sheet).toContainText('No backup saved yet')
+  await expect(sheet).toContainText('Runs nightly at 03:10')
+  await page.setViewportSize({ width: 320, height: 650 })
+  await checkLayout(page, 'backups-mobile')
+
+  await button(page, 'Back up now').click()
+  await expect(sheet).toContainText('Last backup ·')
+  await expect(sheet).toContainText('1 daily copy kept')
+
+  const download = page.waitForEvent('download')
+  await sheet.getByRole('link', { name: 'Download backup (.sqlite)' }).click()
+  const bytes = readFileSync(await (await download).path())
+  expect(bytes.subarray(0, 16).toString('utf8')).toBe('SQLite format 3\0')
+  await button(page, 'Close').click()
+
+  // Non-owner caregivers should not see owner-only Backups controls.
+  const other = await browser.newPage({ baseURL: familyServer.origin, viewport: { width: 390, height: 844 } })
+  try {
+    const invite = await page.request.post('/api/nl/invites', { headers: { Origin: familyServer.origin }, data: { device: false } })
+    const joined = await other.request.post('/api/nl/join', { headers: { Origin: familyServer.origin }, data: { code: (await invite.json()).code, name: 'Emery' } })
+    expect(joined.status()).toBe(200)
+    await other.goto('/')
+    await button(other, 'Family').click()
+    await expect(button(other, 'Backups')).toHaveCount(0)
+  } finally {
+    await other.close()
+  }
+})

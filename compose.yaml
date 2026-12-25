@@ -5,10 +5,15 @@ services:
     environment:
       PUBLIC_ORIGIN: "${PUBLIC_ORIGIN:-}"
       VAPID_SUBJECT: "${VAPID_SUBJECT:-}"
+      BACKUP_DIR: "${BACKUP_DIR:-}"
+      BACKUP_TIME: "${BACKUP_TIME:-}"
+      BACKUP_RETENTION_DAYS: "${BACKUP_RETENTION_DAYS:-}"
     ports:
       - "127.0.0.1:${BABY_PORT:-9182}:9182"
     volumes:
       - journal:/state
+      # Mount a folder on a second disk or NAS and set BACKUP_DIR=/backups in .env:
+      # - /mnt/nas/nurserylog-backups:/backups
     read_only: true
     tmpfs:
       - /tmp:noexec,nosuid,nodev,size=32m

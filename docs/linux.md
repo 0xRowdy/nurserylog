@@ -56,7 +56,7 @@ systemctl --user list-timers nurserylog-backup.timer
 journalctl --user -u nurserylog.service -n 30
 ```
 
-The backup timer runs daily at 03:10 server time. A successful run after setup keeps the latest seven UTC dates under `~/.local/share/nurserylog/backups/`. Each snapshot includes entries, photos and caregiver names, including records deleted after that snapshot. It clears sessions, invitations, shortcut and Home Assistant credentials, push subscriptions and signing keys. An integrity check runs before each snapshot replaces an older copy. The snapshots share the server disk. Use separately protected storage if you need disk-failure recovery.
+The server takes a verified nightly snapshot automatically at `03:10` server time (`BACKUP_TIME`, default `03:10`), keeping seven UTC dates (`BACKUP_RETENTION_DAYS`, default `7`). To keep using `nurserylog-backup.timer` instead of the built-in schedule, add `BACKUP_TIME=off` to `~/.config/nurserylog/server.env`. To write snapshots to a second disk or mounted NAS folder instead of `~/.local/share/nurserylog/backups/`, set `BACKUP_DIR=/mnt/nas/nurserylog` in `~/.config/nurserylog/server.env` (both `nurserylog.service` and `nurserylog-backup.service` read this file). Each snapshot includes entries, photos and caregiver names, including records deleted after that snapshot. It clears sessions, invitations, shortcut and Home Assistant credentials, push subscriptions and signing keys. An integrity check runs locally before each snapshot is copied atomically to its destination. Check status, trigger an immediate backup, or download a copy in **Family → Backups**. Same-disk snapshots do not cover hardware loss.
 
 ## Restore a snapshot
 

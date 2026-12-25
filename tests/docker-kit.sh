@@ -27,7 +27,8 @@ healthy() {
   docker logs --tail 10 "$CONTAINER_NAME"
   exit 1
 }
-sh "$kit/install.sh" "$origin" "$work/data" "$port"
+mkdir -m 700 "$work/backups"
+BACKUP_DIR="$work/backups" sh "$kit/install.sh" "$origin" "$work/data" "$port"
 test "$(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$CONTAINER_NAME")" = true
 run node server/index.ts pair --image > "$work/qr.gif"
 test "$(head -c 3 "$work/qr.gif")" = GIF
@@ -51,9 +52,10 @@ healthy
 curl -fsS "http://127.0.0.1:$port/api/status" | grep -q '"setup":false'
 backup=$(run node server/backup.ts)
 test -n "$backup"
-docker cp "$CONTAINER_NAME:$backup" "$work/snapshot.sqlite"
+snapshot="$work/backups/$(basename "$backup")"
+test -s "$snapshot"
 docker rm -f "$CONTAINER_NAME" >/dev/null
-RESTORE_FROM="$work/snapshot.sqlite" sh "$kit/install.sh" "$origin" "$work/restore" "$port"
+RESTORE_FROM="$snapshot" sh "$kit/install.sh" "$origin" "$work/restore" "$port"
 curl -fsS "http://127.0.0.1:$port/api/status" | grep -q '"setup":false'
 run node server/index.ts recover --image > "$work/qr.gif"
 test "$(head -c 3 "$work/qr.gif")" = GIF

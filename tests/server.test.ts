@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 import { createDecipheriv, createECDH, hkdfSync, randomBytes, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { Readable } from 'node:stream'
 import { DatabaseSync } from 'node:sqlite'
 import { test } from 'node:test'
 import type { TestContext } from 'node:test'
 import { isRunning, type State } from '../shared/types.ts'
 import type { PushTransport } from '../server/push.ts'
+import { restore } from '../server/backup.ts'
 import { createApp } from '../server/index.ts'
 import { hash, openStore } from '../server/store.ts'
 
@@ -16,9 +18,9 @@ const baby = { name: 'Sam', birthDate: '2025-06-20', units: 'metric' }
 const start = Date.now() - 60_000
 const setupInput = { name: 'Lee', baby }
 
-async function app(t: TestContext, publicOrigin?: string, pushTransport?: PushTransport) {
+async function app(t: TestContext, publicOrigin?: string, pushTransport?: PushTransport, extra: { backupDir?: string, backupTime?: string, backupRetentionDays?: string | number } = {}) {
   const dataDir = mkdtempSync(join(tmpdir(), 'nl-tests-'))
-  const server = createApp({ dataDir, publicOrigin, pushTransport })
+  const server = createApp({ dataDir, publicOrigin, pushTransport, ...extra })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(async () => {
@@ -671,4 +673,78 @@ test('importing a newer feed after deleting a customized feed preserves the effe
   const importedNewer = { id: randomUUID(), kind: 'feed', method: 'bottle', amountMl: 75, start: start - 10 * 60_000 }
   assert.deepEqual(await api('entries/import', owner, 'POST', { entries: [importedNewer] }), { imported: 1, skipped: 0 })
   assert.deepEqual((await state(owner)).newborn, { enabled: true, from: 'start', minutes: 90 })
+})
+
+test('invalid backup settings fail before the server creates any journal files', t => {
+  const dataDir = mkdtempSync(join(tmpdir(), 'nl-backup-cfg-'))
+  t.after(() => rmSync(dataDir, { recursive: true, force: true }))
+  assert.throws(() => createApp({ dataDir, backupTime: '99:99' }), /BACKUP_TIME/)
+  assert.throws(() => createApp({ dataDir, backupRetentionDays: '0' }), /BACKUP_RETENTION_DAYS/)
+  assert.throws(() => createApp({ dataDir, backupDir: dataDir }), /DATA_DIR/)
+  assert.equal(existsSync(join(dataDir, 'nurserylog.sqlite')), false)
+})
+
+test('owner backup routes run off-thread snapshots, stream verified downloads and never leak paths', async t => {
+  const backupRoot = mkdtempSync(join(tmpdir(), 'nl-backup-dest-'))
+  const backupDir = join(backupRoot, 'nas-share')
+  const restoredDir = join(backupRoot, 'restored')
+  mkdirSync(backupDir, { mode: 0o700 })
+  t.after(() => rmSync(backupRoot, { recursive: true, force: true }))
+
+  const { api, request, pair } = await app(t, undefined, undefined, { backupDir, backupTime: '02:30', backupRetentionDays: 14 })
+  const owner = await pair()
+  const caregiver = await pair((await api('invites', owner, 'POST', { device: false })).code, 'Jae')
+
+  assert.equal((await request('backups')).status, 401)
+  assert.equal((await request('backups/download')).status, 401)
+  assert.equal((await request('backups', caregiver)).status, 403)
+  assert.equal((await request('backups', caregiver, 'POST')).status, 403)
+  assert.equal((await request('backups/download', caregiver)).status, 403)
+
+  const initial = await api('backups', owner)
+  assert.equal(initial.configured, true)
+  assert.equal(initial.destinationReady, true)
+  assert.equal(initial.schedule, '02:30')
+  assert.equal(initial.retentionDays, 14)
+  assert.equal(initial.lastSuccessAt, null)
+  assert.equal(initial.snapshotCount, 0)
+  assert.equal(JSON.stringify(initial).includes(backupRoot), false)
+
+  const feed = { id: randomUUID(), kind: 'feed', method: 'bottle', amountMl: 110, start }
+  await api('entries', owner, 'POST', feed)
+
+  const after = await api('backups', owner, 'POST')
+  assert.ok(after.lastSuccessAt)
+  assert.ok(after.lastSizeBytes > 0)
+  assert.equal(after.snapshotCount, 1)
+  assert.equal(after.lastError, null)
+  assert.equal(readdirSync(backupDir).length, 1)
+
+  const downloadRes = await request('backups/download', owner)
+  assert.equal(downloadRes.status, 200)
+  assert.equal(downloadRes.headers.get('content-type'), 'application/vnd.sqlite3')
+  assert.equal(downloadRes.headers.get('cache-control'), 'private, no-store')
+  assert.match(downloadRes.headers.get('content-disposition') ?? '', /^attachment; filename="nurserylog-\d{4}-\d\d-\d\d\.sqlite"$/)
+  const downloaded = Buffer.from(await downloadRes.arrayBuffer())
+  await restore(restoredDir, Readable.from(downloaded))
+  const restored = openStore(restoredDir)
+  try {
+    const recovered = restored.join({ code: restored.recover() })
+    assert.ok(restored.state(restored.authenticate(hash(recovered))!).entries.some(e => e.id === feed.id))
+  } finally {
+    restored.close()
+  }
+
+  // Simulate NAS unmount and verify sanitized failure status without leaking host paths
+  rmSync(backupDir, { recursive: true, force: true })
+  const failed = await request('backups', owner, 'POST')
+  assert.equal(failed.status, 502)
+  const failedBody = await failed.json()
+  assert.match(failedBody.error, /not found/i)
+  assert.equal(failedBody.error.includes(backupRoot), false)
+  const statusAfterFail = await api('backups', owner)
+  assert.equal(statusAfterFail.destinationReady, false)
+  assert.equal(statusAfterFail.lastSuccessAt, after.lastSuccessAt)
+  assert.match(statusAfterFail.lastError, /not found/i)
+  assert.equal(JSON.stringify(statusAfterFail).includes(backupRoot), false)
 })

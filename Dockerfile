@@ -4,13 +4,14 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY . .
 RUN npm run build
-RUN install -d -m 0700 -o node -g node /state/data
+RUN install -d -m 0700 -o node -g node /state/data /backups
 
 FROM node:24-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=9182 DATA_DIR=/state/data
-# Seed new volumes from the build stage so cross-builds need no emulation.
+# Seed new volumes and mountpoints from the build stage so cross-builds need no emulation.
 COPY --from=build /state /state
+COPY --from=build /backups /backups
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/server ./server
 COPY --from=build /app/shared ./shared

@@ -81,7 +81,7 @@ All paired caregivers can view, edit, print and delete the shared records. The o
 
 The SQLite database includes the photos. The app resizes uploaded images and strips camera metadata before upload. Fonts, icons and the interface are served locally. Protect the server and backups with disk encryption and private file permissions. The database itself is not independently encrypted. Keep setup codes, tokens, database files, and exported reports out of source control. Use a dedicated hostname if other services running on the same host name are untrusted.
 
-See the [server reference](server/API.md) for the data directory, endpoint contract, origin checks, network settings and session scope. Run `node server/backup.ts` for a verified snapshot without live credentials. The Linux deployment includes a daily timer with seven days of local history. A same-disk backup does not cover hardware loss.
+See the [server reference](server/API.md) for the data directory, endpoint contract, origin checks, network settings and session scope. The server takes verified nightly snapshots (with photos included and live credentials stripped), and supports `BACKUP_DIR` for writing atomically to a mounted second disk or NAS. Check status, run a backup now, or download a `.sqlite` copy in **Family → Backups**, or run `node server/backup.ts` from the server. A same-disk backup does not cover hardware loss.
 
 ## Develop and verify
 
