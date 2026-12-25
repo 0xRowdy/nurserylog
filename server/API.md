@@ -9,6 +9,9 @@ One Node.js process serves the built app from `dist/` and one household from SQL
 | `DATA_DIR` | `./data` | Private persistent directory, outside the web root |
 | `PUBLIC_ORIGIN` | unset | Exact browser origin, including a nonstandard port, such as `https://family.example:9443` |
 | `VAPID_SUBJECT` | configured origin | Optional contact URI visible to a browser push provider. Use a `mailto:` address or HTTPS URL |
+| `BACKUP_DIR` | `DATA_DIR/backups` | Optional existing folder on a separate disk or mounted NAS for verified nightly snapshots |
+| `BACKUP_TIME` | `03:10` | Nightly snapshot time (`HH:MM`, 24-hour server local time) or `off` to disable built-in scheduling |
+| `BACKUP_RETENTION_DAYS` | `7` | Number of daily UTC snapshot dates to keep (1–365) |
 
 Leave the app bound to loopback behind a private HTTPS reverse proxy. Configure the external origin so cookies are marked Secure and browser writes pass the origin check. With no origin configured, only HTTP loopback hosts are accepted. Proxy event streams without buffering and allow a read timeout longer than 20 seconds.
 
@@ -20,7 +23,7 @@ Use the service account and the same `DATA_DIR` and `PUBLIC_ORIGIN` as the serve
 
 The QR contains a link to the server root with a `#setup=` or `#join=` fragment. The optional `as=caregiver` or `as=device` fragment field selects the form. The server determines access from the stored invitation. The browser clears the fragment, waits for confirmation and submits the credential in the JSON body. The in-app scanner accepts only matching origin and root-path links. Camera frames stay on-device. Keep links, codes and any exported images private.
 
-Use `node server/backup.ts` for a consistent, verified snapshot of a live journal. Copying only the live database file may miss writes still in the WAL. With a new, empty `DATA_DIR`, run `node server/backup.ts restore < snapshot.sqlite` before starting the new service. Both operations clear sessions, invitations, shortcut and Home Assistant tokens, push subscriptions and signing keys from the copy. Restore only trusted backups. Keep the old data directory intact until you have verified the new journal.
+The server takes a consistent, verified nightly snapshot off the main thread at `BACKUP_TIME` (default `03:10` server local time, or `off` to disable) and retains `BACKUP_RETENTION_DAYS` UTC dates (default 7). You can also run `node server/backup.ts` directly or trigger a snapshot from **Family → Backups**. Copying only the live database file may miss writes still in the WAL. When `BACKUP_DIR` is set, snapshots are staged and verified locally in `DATA_DIR`, then copied and renamed atomically into `BACKUP_DIR` so SMB/NFS mounts and second disks never run SQLite locks directly and never see partial files. With a new, empty `DATA_DIR`, run `node server/backup.ts restore < snapshot.sqlite` before starting the new service. Both operations clear sessions, invitations, shortcut and Home Assistant tokens, push subscriptions and signing keys from the copy. Restore only trusted backups. Keep the old data directory intact until you have verified the new journal.
 
 ## HTTP contract
 
@@ -46,6 +49,8 @@ All relative paths below start with `/api/nl/`. The public status and native int
 | GET, POST, DELETE `shortcut-token` | Read `{active}`, issue or rotate a caregiver's `{token}`, or revoke it |
 | POST `/api/shortcut` | Native client, bearer token only. Returns `{message}` or plain text when sent `Accept: text/plain` |
 | GET, POST, DELETE `home-assistant` | Owner only. Read `{active,lastContact}`, generate or replace a one-time-visible token, or revoke it |
+| GET, POST `backups` | Owner only. Read `BackupStatus` (never exposes server paths) or run an immediate off-thread verified snapshot (rate limited to five runs a minute) |
+| GET `backups/download` | Owner only. Stream a fresh verified, credential-stripped `.sqlite` snapshot with no-store caching (rate limited to five downloads a minute) |
 | GET, POST `/api/home-assistant` | Separate bearer token. Read care times or log a supported action |
 | GET, PUT, DELETE `push` | Read, save or remove this device’s Web Push subscription. Returns `{publicKey,preferences}` |
 | POST `push/test` | Send a test to this session’s registered device. Limited to five tests a minute |

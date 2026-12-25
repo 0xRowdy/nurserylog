@@ -6,6 +6,7 @@ After=nurserylog.service
 Type=oneshot
 UMask=0077
 WorkingDirectory=%h/.local/opt/nurserylog/release
+EnvironmentFile=-%h/.config/nurserylog/server.env
 Environment=DATA_DIR=%h/.local/share/nurserylog
 ExecStart=/usr/bin/node server/backup.ts
 NoNewPrivileges=yes

@@ -83,7 +83,19 @@ After pairing, choose **Take a tour** by Quick log or open **Family → App tour
 
 ## Backups, migration and updates
 
-**Back up.** After setup, run `docker exec nurserylog node server/backup.ts`. It prints the verified snapshot path inside the container. On the host the file is under `backups/` in your journal directory. Each run keeps up to seven UTC dates and strips sessions, invitations, shortcut and Home Assistant tokens, push subscriptions and signing keys from the copy. Schedule that command daily using DSM Task Scheduler, Unraid User Scripts if installed, or a Linux timer. Store a separate encrypted copy off the server. Keep enough free space for a full snapshot.
+**Back up.** After setup, the container takes a verified nightly snapshot automatically at `03:10` server time (configurable with `BACKUP_TIME=HH:MM` or `off`, and `BACKUP_RETENTION_DAYS=7`–`365`). Each snapshot includes entries and photos, runs an integrity check, and strips sessions, invitations, shortcut and Home Assistant tokens, push subscriptions and signing keys.
+
+To write nightly snapshots to a second disk, array pool or mounted NAS share instead of the live journal disk, pass `BACKUP_DIR` to `install.sh` (and keep it on updates):
+
+```sh
+# Unraid (live journal on cache pool, nightly backups on the array):
+BACKUP_DIR=/mnt/user/backups/nurserylog sh install.sh https://baby.example.net:9443 /mnt/cache/appdata/nurserylog/journal
+
+# Synology or Linux (second volume, USB drive, or mounted NAS folder):
+sudo BACKUP_DIR=/volume2/private-backups/nurserylog sh install.sh https://baby.example.net:9443 /volume1/docker/nurserylog/journal
+```
+
+Snapshots are staged and verified locally before being copied atomically into `BACKUP_DIR`. If the backup mount goes offline, **Family → Backups** reports the failure and lets the owner run **Back up now** or download a verified `.sqlite` copy directly. You can also run `docker exec nurserylog node server/backup.ts` manually at any time. Store an encrypted copy off the server and keep enough free space for a full snapshot.
 
 **Move or restore.** Pause logging, take a final snapshot and stop the old app. Copy the verified snapshot privately to the target. From the extracted kit on that host, choose a new, empty directory. Supply your own paths and address.
 

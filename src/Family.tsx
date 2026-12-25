@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import encodeQR from 'qr'
-import { AlarmClock, Baby as BabyIcon, Bell, Check, ChevronRight, Compass, Download, HouseWifi, RefreshCw, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, Upload, UserPlus, Watch } from 'lucide-react'
-import type { Baby, EntryInput, Member, State } from '../shared/types.ts'
+import { AlarmClock, Baby as BabyIcon, Bell, Check, ChevronRight, Compass, Download, HardDrive, HouseWifi, RefreshCw, FileText, Link2, LogOut, Pencil, Share, ShieldCheck, Upload, UserPlus, Watch } from 'lucide-react'
+import type { Baby, BackupStatus, EntryInput, Member, State } from '../shared/types.ts'
 import { age, duration } from '../shared/format.ts'
 import { pairingLink } from '../shared/pairing.ts'
 import { message, type ApiRequest } from './api.ts'
 import ImportSheet from './Import.tsx'
 import { BabyFields, babyFromForm, CopyValue, InstallHelp, Sheet } from './ui.tsx'
 
-type Action = 'home' | 'newborn' | 'import' | 'caregiver' | 'device' | 'shortcuts' | 'profile' | 'revoke' | 'logout'
+type Action = 'home' | 'backups' | 'newborn' | 'import' | 'caregiver' | 'device' | 'shortcuts' | 'profile' | 'revoke' | 'logout'
 type Invite = {code: string, expiresAt: number}
 
 function ConnectionToken({home = false, request}: {home?:boolean, request: ApiRequest}) {
@@ -66,6 +66,62 @@ function HomeAssistantSettings({request}: {request: ApiRequest}) {
   </div>
 }
 
+function formatBytes(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(bytes < 10_240 ? 1 : 0)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function BackupSettings({request}: {request: ApiRequest}) {
+  const [status, setStatus] = useState<BackupStatus>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const formatTime = (ms: number) => new Date(ms).toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'})
+  async function load() {
+    setError(''); setBusy(true)
+    try { setStatus(await request<BackupStatus>('backups')) }
+    catch (e) { setError(message(e)) }
+    finally { setBusy(false) }
+  }
+  async function runNow() {
+    setError(''); setBusy(true)
+    try { setStatus(await request<BackupStatus>('backups', 'POST')) }
+    catch (e) {
+      setError(message(e))
+      try { setStatus(await request<BackupStatus>('backups')) } catch {}
+    } finally { setBusy(false) }
+  }
+  useEffect(() => { void load() }, [])
+  const destinationNote = !status ? '' :
+    status.configured && !status.destinationReady ? 'Configured backup folder is not mounted or writable.' :
+    status.configured && status.separateDevice ? 'Saved to a separate disk or mount.' :
+    status.configured ? 'Saved to BACKUP_DIR on the same disk as the live journal.' :
+    'Saved on the same disk as the live journal. Mount a second disk or NAS with BACKUP_DIR for drive-failure recovery.'
+  const failureMessage = error || (status?.lastError
+    ? `${status.lastError}${status.lastFailureAt ? ` (${formatTime(status.lastFailureAt)})` : ''}` : '')
+  return <div className="stack prose backup-settings">
+    <p>Verified SQLite snapshots include all care records and photos so you can recover after a drive failure.</p>
+    {status && <div className="backup-summary">
+      <div className="connection-status">
+        <span role="status">{status.lastSuccessAt ? 'Last backup · ' + formatTime(status.lastSuccessAt) : 'No backup saved yet'}</span>
+        <button className="icon-btn" aria-label="Refresh backup status" disabled={busy} onClick={() => void load()}><RefreshCw size={17}/></button>
+      </div>
+      {(status.lastSizeBytes !== null || status.snapshotCount > 0) && <p className="backup-meta">
+        {status.lastSizeBytes !== null ? `${formatBytes(status.lastSizeBytes)} · ` : ''}
+        {status.snapshotCount} {status.snapshotCount === 1 ? 'daily copy' : 'daily copies'} kept
+      </p>}
+      <p className="backup-meta">{destinationNote}</p>
+      <p className="backup-meta">{status.schedule
+        ? `Runs nightly at ${status.schedule} server time · keeps ${status.retentionDays} ${status.retentionDays === 1 ? 'day' : 'days'}`
+        : 'Automatic nightly backups are off on this server.'}</p>
+    </div>}
+    {failureMessage && <div role="alert" className="error">{failureMessage}</div>}
+    <button className="button" disabled={!status || busy} onClick={() => void runNow()}>{busy ? 'Backing up…' : 'Back up now'}</button>
+    <a href="/api/nl/backups/download" download className="button secondary"><Download size={18}/>Download backup (.sqlite)</a>
+    <small>Snapshots remove sign-in sessions, invitations, shortcut and Home Assistant tokens, and push keys. The database file is not encrypted — store copies on private, encrypted storage.</small>
+  </div>
+}
+
 function ShortcutSettings({request}: {request: ApiRequest}) {
   return <div className="stack prose">
     <p>Log care hands-free with Siri or use the Baby Care shortcut on Apple Watch. Run “Check status” first. Your device needs a connection to this private server.</p>
@@ -90,7 +146,7 @@ export default function Family({state, now, demo, request, onProfile, onNewborn,
   const [invite, setInvite] = useState<Invite>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const titles = {home:'Home Assistant', newborn:'Newborn mode', import:'Import data', caregiver: 'Invite a caregiver', device: 'Link my device', shortcuts: 'Siri & Apple Watch', profile:'Edit baby profile', revoke:'Remove caregiver', logout:'Sign out'}
+  const titles = {home:'Home Assistant', backups:'Backups', newborn:'Newborn mode', import:'Import data', caregiver: 'Invite a caregiver', device: 'Link my device', shortcuts: 'Siri & Apple Watch', profile:'Edit baby profile', revoke:'Remove caregiver', logout:'Sign out'}
   function open(a?: Action) { setAction(a);setInvite(undefined);setError('') }
   async function run(fn: () => Promise<void>) {
     setBusy(true); setError('')
@@ -137,6 +193,7 @@ export default function Family({state, now, demo, request, onProfile, onNewborn,
         <small>{newborn.enabled ? 'On' : 'Off'}</small><ChevronRight/></button>
       {!demo && <button className="menu-row" onClick={onNotifications}><Bell size={20}/>Notifications<ChevronRight/></button>}
       {!demo && me.owner && <button className="menu-row" onClick={() => open('home')}><HouseWifi size={20}/>Home Assistant<ChevronRight/></button>}
+      {!demo && me.owner && <button className="menu-row" onClick={() => open('backups')}><HardDrive size={20}/>Backups<ChevronRight/></button>}
       <button className="menu-row" onClick={report}><FileText size={20}/>Pediatrician report<ChevronRight/></button>
       <button className="menu-row" onClick={() => open('import')}><Upload size={20}/>Import from another app<ChevronRight/></button>
       {!demo && <button className="menu-row" onClick={() => open('shortcuts')}><Watch size={20}/>Siri & Apple Watch<ChevronRight/></button>}
@@ -160,6 +217,7 @@ export default function Family({state, now, demo, request, onProfile, onNewborn,
         {!demo && <button className="button secondary" disabled={busy} onClick={() => {open();onNotifications()}}>Notification settings</button>}
       </div>}
       {action === 'home' && <HomeAssistantSettings request={request}/>}
+      {action === 'backups' && <BackupSettings request={request}/>}
       {action === 'import' && <ImportSheet existing={state.entries} defaultUnits={baby.units} busy={busy} importError={error} onImport={async entries => {
         let result = { imported: 0, skipped: 0 }
         await run(async () => {
