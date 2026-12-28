@@ -13,3 +13,10 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+
+  - package-ecosystem: gradle
+    directory: "/apps/android"
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5

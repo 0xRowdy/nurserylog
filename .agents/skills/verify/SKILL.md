@@ -3,7 +3,8 @@ name: verify
 description: >-
   Verify changes in NurseryLog before finishing a task, opening a PR, or claiming a fix works.
   Use when running builds, unit/backend tests, Playwright mobile browser E2E tests (Chromium and WebKit),
-  Home Assistant container tests, Docker kit checks, or Apple Shortcut verification.
+  Home Assistant container tests, Docker kit checks, Apple Shortcut verification, or the native iOS and Android
+  builds, tests and end-to-end suites.
 ---
 
 # Verify NurseryLog
@@ -26,8 +27,11 @@ Run fresh verification commands matched to what changed using [verify.sh](./scri
 
 | Changed area | Required checks |
 | --- | --- |
-| `shared/**`, `server/**`, `tsconfig.json` | `sh .agents/skills/verify/scripts/verify.sh backend` (+ `mobile` if API/validation/auth/state changed; + `home-assistant` or `docker-kit` if `server/` imports changed; + `home-assistant` if `server/index.ts` Home Assistant routes changed) |
-| `src/**`, `index.html`, `public/**`, `DESIGN.md`, `playwright.config.ts`, `tests/e2e/**` | `sh .agents/skills/verify/scripts/verify.sh backend` and `mobile` |
+| `shared/**`, `server/**`, `tsconfig.json` | `sh .agents/skills/verify/scripts/verify.sh backend` and `native-contract` (+ `ios` and `android` if `shared/` behavior or the API changed; + `mobile` if API/validation/auth/state changed; + `home-assistant` or `docker-kit` if `server/` imports changed; + `home-assistant` if `server/index.ts` Home Assistant routes changed) |
+| `src/**`, `index.html`, `public/**`, `DESIGN.md`, `playwright.config.ts`, `tests/e2e/**` | `sh .agents/skills/verify/scripts/verify.sh backend`, `mobile` and `native-contract` |
+| `apps/ios/**` | `sh .agents/skills/verify/scripts/verify.sh ios` and `ios-e2e` (macOS with Xcode 27) |
+| `apps/android/**` | `sh .agents/skills/verify/scripts/verify.sh android` and `android-e2e` (Android SDK and a running emulator) |
+| `apps/contract/**`, `apps/SPEC.md`, `scripts/native/**` | `sh .agents/skills/verify/scripts/verify.sh native-contract`, then both native platforms |
 | `tests/*.test.ts` | `sh .agents/skills/verify/scripts/verify.sh backend` |
 | `home-assistant/**`, `vite.config.ts` | `sh .agents/skills/verify/scripts/verify.sh backend`, `mobile`, and `home-assistant` (requires Docker) |
 | `Dockerfile`, `.dockerignore`, `package.json`, `package-lock.json`, `deploy/install.sh` | `sh .agents/skills/verify/scripts/verify.sh backend`, `home-assistant` (Docker), and `docker-kit` (Linux Docker host) |
@@ -102,9 +106,23 @@ sh .agents/skills/verify/scripts/verify.sh shortcut
 
 Runs `python3 scripts/shortcuts/verify.py` to verify the signed AEA archive in `public/Baby Care.shortcut` against `scripts/shortcuts/build.py`, all 18 shortcut actions, and blank setup fields. Exits non-zero on non-macOS hosts.
 
+### 7. Native apps
+
+```sh
+sh .agents/skills/verify/scripts/verify.sh native-contract   # ~1 s, any OS
+sh .agents/skills/verify/scripts/verify.sh ios               # Core tests and a build, macOS with Xcode 27
+sh .agents/skills/verify/scripts/verify.sh ios-e2e
+sh .agents/skills/verify/scripts/verify.sh android           # core tests, lint, debug and minified release builds
+sh .agents/skills/verify/scripts/verify.sh android-e2e       # needs a running emulator
+```
+
+`native-contract` fails when design tokens, icons, artwork or golden fixtures no longer match the web code. Fix it with `node scripts/native/generate.ts`, then run both platforms: their cores must reproduce the new fixtures. The end-to-end tiers start a disposable family server through `scripts/native/e2e.sh` on ports 9190 and 9191, so only one can run at a time. Choose another simulator with `IOS_DESTINATION`, another emulator with `ANDROID_SERIAL`. Results go to `test-results/`.
+
+For anything these can't show (look, large text, alerts, two caregivers, printing), use the [verify-native skill](../verify-native/SKILL.md).
+
 ## Reporting Results
 
 Report verification concisely with:
 1. Exact commands run and pass/fail counts (for example, `npm test` 41/41, `npm run test:e2e` 40/40 across Chromium and WebKit).
-2. Any tier skipped (for example, Linux-only `docker-kit`, Docker `home-assistant`, or macOS-only `shortcut`) and why.
+2. Any tier skipped (for example, Linux-only `docker-kit`, Docker `home-assistant`, or macOS-only `shortcut` and `ios`) and why.
 3. Confirmation that `git status -s` is clean (noting that gitignored outputs like `dist/`, `test-results/`, and `playwright-report/` are expected after local runs).
