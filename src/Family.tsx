@@ -74,22 +74,23 @@ function formatBytes(bytes: number) {
 
 function BackupSettings({request}: {request: ApiRequest}) {
   const [status, setStatus] = useState<BackupStatus>()
-  const [busy, setBusy] = useState(false)
+  const [pending, setPending] = useState<'load' | 'save'>()
+  const busy = !!pending
   const [error, setError] = useState('')
   const formatTime = (ms: number) => new Date(ms).toLocaleString(undefined, {dateStyle:'medium', timeStyle:'short'})
   async function load() {
-    setError(''); setBusy(true)
+    setError(''); setPending('load')
     try { setStatus(await request<BackupStatus>('backups')) }
     catch (e) { setError(message(e)) }
-    finally { setBusy(false) }
+    finally { setPending(undefined) }
   }
   async function runNow() {
-    setError(''); setBusy(true)
+    setError(''); setPending('save')
     try { setStatus(await request<BackupStatus>('backups', 'POST')) }
     catch (e) {
       setError(message(e))
       try { setStatus(await request<BackupStatus>('backups')) } catch {}
-    } finally { setBusy(false) }
+    } finally { setPending(undefined) }
   }
   useEffect(() => { void load() }, [])
   const destinationNote = !status ? '' :
@@ -116,7 +117,8 @@ function BackupSettings({request}: {request: ApiRequest}) {
         : 'Automatic nightly backups are off on this server.'}</p>
     </div>}
     {failureMessage && <div role="alert" className="error">{failureMessage}</div>}
-    <button className="button" disabled={!status || busy} onClick={() => void runNow()}>{busy ? 'Backing up…' : 'Back up now'}</button>
+    {!status && error && <button className="button secondary" onClick={() => void load()}>Try again</button>}
+    <button className="button" disabled={!status || busy} onClick={() => void runNow()}>{pending === 'save' ? 'Backing up…' : 'Back up now'}</button>
     <a href="/api/nl/backups/download" download className="button secondary"><Download size={18}/>Download backup (.sqlite)</a>
     <small>Snapshots remove sign-in sessions, invitations, shortcut and Home Assistant tokens, and push keys. The database file is not encrypted — store copies on private, encrypted storage.</small>
   </div>

@@ -42,6 +42,15 @@ test('volume, length, temperature and weight round-trip in US units without metr
   assert.equal(weightToChart(4500, 'metric'), 4.5)
 })
 
+test('a weight stays the same when its pounds and ounces are saved again', () => {
+  for (let grams = 500; grams <= 12_000; grams++) {
+    assert.equal(weightFromForm(weightToForm(grams, 'us'), 'us', grams), grams)
+  }
+  // An emptied zero is still the same weight. A third decimal is a change.
+  assert.equal(weightFromForm({ oz: weightToForm(400, 'us').oz }, 'us', 400), 400)
+  assert.notEqual(weightFromForm({ lb: 6, oz: 12.044 }, 'us', 3062.9), 3062.9)
+})
+
 test('durations, reminder intervals, and pluralization format consistently', () => {
   assert.equal(plural(1, 'bottle'), '1 bottle')
   assert.equal(plural(3, 'bottle'), '3 bottles')

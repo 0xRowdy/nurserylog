@@ -86,6 +86,7 @@ test('two phones share timers and photos until the owner removes access', async 
       await expect(other.getByRole('alert')).toContainText('Someone changed this entry')
       await expect(other.getByLabel('Notes')).toHaveValue('Unsent note on the other phone')
       await button(other, 'Close').click()
+      await button(other, 'Discard').click()
       const edited = other.getByRole('button', { name: /First evening walk.*Edited by Avery/ })
       await expect(edited).toBeVisible()
       await edited.click()
