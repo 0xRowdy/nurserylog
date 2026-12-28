@@ -1,0 +1,10 @@
+<resources>
+    <!-- The brand color shows only until the first frame. The app then draws its own background. -->
+    <style name="Theme.NurseryLog" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
+    </style>
+    <!-- The sheet slides in by itself. This is for one that closes without being pulled down. -->
+    <style name="Sheet">
+        <item name="android:windowExitAnimation">@anim/sheet_out</item>
+    </style>
+</resources>
