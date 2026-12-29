@@ -1,0 +1,22 @@
+{
+  "apps/ios/NurseryLog/Resources/Assets.xcassets/AppIcon.appiconset/icon.png": {
+    "source": "e3716be0cb974d196b2004f6c7300eb7c703f2cfa51b3a0c3318d324d633f109",
+    "png": "9040a629f9805f575fd6b01cc4295ad0cb80197c1d0ab742c444b5c03d32eea4"
+  },
+  "apps/ios/NurseryLog/Resources/Assets.xcassets/night.imageset/night.png": {
+    "source": "64084eaecde3eac09858f2105b39963acde3d96330b04631d2170b0d7f78e24a",
+    "png": "d5f5567ecfb36b12e8286be8b7c69af97df5bd44259f70da01a5ea9c7f4e3b5e"
+  },
+  "apps/android/app/src/main/res/drawable-nodpi/night.png": {
+    "source": "64084eaecde3eac09858f2105b39963acde3d96330b04631d2170b0d7f78e24a",
+    "png": "d5f5567ecfb36b12e8286be8b7c69af97df5bd44259f70da01a5ea9c7f4e3b5e"
+  },
+  "apps/ios/NurseryLog/Resources/Assets.xcassets/mark.imageset/mark.png": {
+    "source": "9acee20b9215758724e9b11b04adba289dc79b5232259e0fa57d2a197ccd09b8",
+    "png": "b669f84a2521ead23f288005b682f2dc21c903c1970d24d55516e1ec99cad122"
+  },
+  "apps/android/app/src/main/res/drawable-xxxhdpi/mark.png": {
+    "source": "b8bd8c43ae011c65f5c10842bd674103b6ce1044ceb29de0a1ba1724892aa4e2",
+    "png": "e36bfab2776f79e5cfe985bc08426c628ddd993f5e1bb6eb841486fa657d320a"
+  }
+}

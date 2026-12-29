@@ -1,0 +1,78 @@
+{
+  "code": "ABCD-EFGH-JKLM-NP23",
+  "accepted": [
+    {
+      "text": "https://family.example/#setup=ABCD-EFGH-JKLM-NP23",
+      "origin": "https://family.example",
+      "kind": "setup",
+      "code": "ABCD-EFGH-JKLM-NP23"
+    },
+    {
+      "text": "https://family.example/#join=ABCD-EFGH-JKLM-NP23",
+      "origin": "https://family.example",
+      "kind": "join",
+      "code": "ABCD-EFGH-JKLM-NP23"
+    },
+    {
+      "text": "https://family.example:9443/#join=ABCD-EFGH-JKLM-NP23&as=caregiver",
+      "origin": "https://family.example:9443",
+      "kind": "caregiver",
+      "code": "ABCD-EFGH-JKLM-NP23"
+    },
+    {
+      "text": "https://nas.tail1234.ts.net/#join=ABCD-EFGH-JKLM-NP23&as=device",
+      "origin": "https://nas.tail1234.ts.net",
+      "kind": "device",
+      "code": "ABCD-EFGH-JKLM-NP23"
+    },
+    {
+      "text": "http://127.0.0.1:9182/#setup=ABCD-EFGH-JKLM-NP23",
+      "origin": "http://127.0.0.1:9182",
+      "kind": "setup",
+      "code": "ABCD-EFGH-JKLM-NP23"
+    },
+    {
+      "text": "http://localhost:9182/#join=ABCD-EFGH-JKLM-NP23",
+      "origin": "http://localhost:9182",
+      "kind": "join",
+      "code": "ABCD-EFGH-JKLM-NP23"
+    }
+  ],
+  "rejected": [
+    "",
+    "https://family.example",
+    "ABCD-EFGH-JKLM-NP23",
+    "https://family.example/path#join=ABCD-EFGH-JKLM-NP23",
+    "https://family.example/?x=1#join=ABCD-EFGH-JKLM-NP23",
+    "http://family.example/#join=ABCD-EFGH-JKLM-NP23",
+    "https://user:pass@family.example/#join=ABCD-EFGH-JKLM-NP23",
+    "ftp://family.example/#join=ABCD-EFGH-JKLM-NP23",
+    "https://family.example/#join=ABCD-EFGH-IJKL-MN01",
+    "https://family.example/#setup=ABCD-EFGH-JKLM-NP23&as=device",
+    "https://family.example/#join=ABCD-EFGH-JKLM-NP23&as=owner",
+    "https://family.example/#join=ABCD-EFGH-JKLM-NP23&extra=1",
+    "https:///#join=ABCD-EFGH-JKLM-NP23",
+    "https://family.example/#join=abcd-efgh-jklm-np23",
+    "javascript:alert(1)#join=ABCD-EFGH-JKLM-NP23"
+  ],
+  "built": [
+    {
+      "origin": "https://family.example",
+      "kind": "setup",
+      "code": "ABCD-EFGH-JKLM-NP23",
+      "expected": "https://family.example/#setup=ABCD-EFGH-JKLM-NP23"
+    },
+    {
+      "origin": "https://family.example",
+      "kind": "caregiver",
+      "code": "ABCD-EFGH-JKLM-NP23",
+      "expected": "https://family.example/#join=ABCD-EFGH-JKLM-NP23&as=caregiver"
+    },
+    {
+      "origin": "https://family.example",
+      "kind": "device",
+      "code": "ABCD-EFGH-JKLM-NP23",
+      "expected": "https://family.example/#join=ABCD-EFGH-JKLM-NP23&as=device"
+    }
+  ]
+}

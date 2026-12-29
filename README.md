@@ -29,6 +29,10 @@ A private, self-hosted newborn care journal for families. Run it on your own ser
 
 Choose **Take a tour** beside Quick log for a five-step walkthrough on the live screens. Skip it at any point or replay it in **Family → App tour**. To practice without touching the family journal, open the demo and start the tour from Family.
 
+## Native apps
+
+The web app installs to the home screen of any phone. There are also native [iPhone and Android apps](docs/native-apps.md) for the same server, built from this repository: SwiftUI and Jetpack Compose, with no accounts, tracking or push services.
+
 ## Quick start
 
 ### Local (Node.js 24.12+)
@@ -87,6 +91,8 @@ See the [server reference](server/API.md) for the data directory, endpoint contr
 
 GitHub Actions runs the production build, backend tests, mobile Chromium and WebKit tests, and a Home Assistant integration test on pull requests to `main` and pushes to `main`. The checks use disposable test journals and require no family credentials.
 
+The native apps live in `apps/` with their own [contract](apps/SPEC.md) and checks. See [the native guide](docs/native-apps.md#develop).
+
 Run `npm start` for the backend and `npm run dev` in a separate terminal for the development frontend. Use a temporary `DATA_DIR` for development. Keep `PUBLIC_ORIGIN` unset for local HTTP development.
 
 ```sh
@@ -99,4 +105,8 @@ Playwright builds the production frontend and starts a fresh loopback server and
 
 To regenerate the app icons from the original vector, run `node scripts/icons.mjs`. To verify or rebuild the signed shortcut on macOS, see [the shortcut guide](docs/shortcuts.md).
 
-[MIT license](LICENSE)
+## License
+
+The web app, the server and everything else outside `apps/` use the [MIT license](LICENSE).
+
+The iPhone and Android apps in `apps/` use the [PolyForm Shield license](apps/LICENSE). You can read, change and build them for your own family. You can't use that code to offer a competing app or service, paid or free. Bundled fonts, icons and libraries keep their own licenses.

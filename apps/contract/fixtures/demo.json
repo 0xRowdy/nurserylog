@@ -1,0 +1,1758 @@
+{
+  "now": 1781100000000,
+  "state": {
+    "baby": {
+      "name": "Riley",
+      "birthDate": "2026-05-04",
+      "units": "us"
+    },
+    "members": [
+      {
+        "id": "1",
+        "name": "Sam",
+        "owner": true
+      },
+      {
+        "id": "2",
+        "name": "Alex",
+        "owner": false
+      }
+    ],
+    "me": {
+      "id": "1",
+      "name": "Sam",
+      "owner": true
+    },
+    "entries": [
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1781099640000,
+        "kind": "note",
+        "note": "Fresh bottles are on the top shelf.",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781099340000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 74,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781098380000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1781093460000,
+        "end": 1781097540000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781090940000,
+        "end": 1781091840000,
+        "kind": "pump",
+        "side": "both",
+        "amountMl": 88,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781088900000,
+        "kind": "milestone",
+        "title": "First walk outside",
+        "note": "Slept most of the way around the park.",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781088540000,
+        "end": 1781089080000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781087580000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1781082660000,
+        "end": 1781086920000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781077740000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 84,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781076780000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1781071860000,
+        "end": 1781076300000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781066940000,
+        "end": 1781067480000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781065980000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1781061060000,
+        "end": 1781065680000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781056140000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 74,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781055180000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1781050260000,
+        "end": 1781055060000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781045340000,
+        "end": 1781045880000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1781039460000,
+        "end": 1781044440000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1781034540000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 84,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781033580000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781028660000,
+        "end": 1781033820000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1781023740000,
+        "end": 1781024280000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781022780000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781017860000,
+        "end": 1781023200000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781012940000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 79,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781011980000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1781007060000,
+        "end": 1781011200000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781005200000,
+        "kind": "visit",
+        "title": "Well-baby checkup",
+        "note": "Bring the growth chart next time.",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1781004600000,
+        "kind": "growth",
+        "weightG": 4490,
+        "lengthCm": 55,
+        "headCm": 37,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781004540000,
+        "end": 1781005440000,
+        "kind": "pump",
+        "side": "both",
+        "amountMl": 89,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781002140000,
+        "end": 1781002680000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1781001180000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780996260000,
+        "end": 1781000580000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780991340000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 89,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780990380000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780985460000,
+        "end": 1780989960000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780980540000,
+        "end": 1780981080000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780979580000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780974660000,
+        "end": 1780979340000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780969740000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 79,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780968780000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780963860000,
+        "end": 1780968720000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780958940000,
+        "end": 1780959480000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780953060000,
+        "end": 1780958100000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780948140000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 89,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780947180000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780942260000,
+        "end": 1780947480000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780937340000,
+        "end": 1780937880000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780936380000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780931460000,
+        "end": 1780936860000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780926540000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 84,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780925580000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780920660000,
+        "end": 1780924860000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780918140000,
+        "end": 1780919040000,
+        "kind": "pump",
+        "side": "both",
+        "amountMl": 90,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780915740000,
+        "end": 1780916280000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780914780000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780909860000,
+        "end": 1780914240000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780904940000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 74,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780903980000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780899060000,
+        "end": 1780903620000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780894140000,
+        "end": 1780894680000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780893180000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780888260000,
+        "end": 1780893000000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780883340000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 84,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780882380000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780877460000,
+        "end": 1780882380000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780872540000,
+        "end": 1780873080000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780866660000,
+        "end": 1780871760000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780861740000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 74,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780860780000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780855860000,
+        "end": 1780861140000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780850940000,
+        "end": 1780851480000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780849980000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780845060000,
+        "end": 1780850520000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780840140000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 89,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780839180000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780834260000,
+        "end": 1780838520000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780831740000,
+        "end": 1780832640000,
+        "kind": "pump",
+        "side": "both",
+        "amountMl": 91,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780829340000,
+        "end": 1780829880000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780828380000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780823460000,
+        "end": 1780827900000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780818540000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 79,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780817580000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780812660000,
+        "end": 1780817280000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780807740000,
+        "end": 1780808280000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780806780000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780801860000,
+        "end": 1780806660000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780796940000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 89,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780795980000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780791060000,
+        "end": 1780796040000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780786140000,
+        "end": 1780786680000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780780260000,
+        "end": 1780785420000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780775340000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 79,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780774380000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780769460000,
+        "end": 1780774800000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780764540000,
+        "end": 1780765080000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780763580000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780758660000,
+        "end": 1780764180000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780753740000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 74,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780752780000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780747860000,
+        "end": 1780752180000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780745340000,
+        "end": 1780746240000,
+        "kind": "pump",
+        "side": "both",
+        "amountMl": 92,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780742940000,
+        "end": 1780743480000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780741980000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780737060000,
+        "end": 1780741560000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780732140000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 84,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780731180000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780726260000,
+        "end": 1780730940000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780721340000,
+        "end": 1780721880000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780720380000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780715460000,
+        "end": 1780720320000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780710540000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 74,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780709580000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780704660000,
+        "end": 1780709700000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780699740000,
+        "end": 1780700280000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780693860000,
+        "end": 1780699080000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780688940000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 84,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780687980000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780683060000,
+        "end": 1780688460000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780678140000,
+        "end": 1780678680000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780677180000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780672260000,
+        "end": 1780676340000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780667340000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 79,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780666380000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780661460000,
+        "end": 1780665840000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780658940000,
+        "end": 1780659840000,
+        "kind": "pump",
+        "side": "both",
+        "amountMl": 93,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780656540000,
+        "end": 1780657080000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780655580000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780650660000,
+        "end": 1780655220000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780645740000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 89,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780644780000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780639860000,
+        "end": 1780644600000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780634940000,
+        "end": 1780635480000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780633980000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780629060000,
+        "end": 1780633980000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780624140000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 79,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780623180000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780618260000,
+        "end": 1780623360000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780613340000,
+        "end": 1780613880000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780607460000,
+        "end": 1780612740000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780602540000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 89,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780601580000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780596660000,
+        "end": 1780602120000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780591740000,
+        "end": 1780592280000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780590780000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780585860000,
+        "end": 1780590000000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780580940000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 84,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780579980000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780575060000,
+        "end": 1780579500000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780572540000,
+        "end": 1780573440000,
+        "kind": "pump",
+        "side": "both",
+        "amountMl": 94,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780570140000,
+        "end": 1780570680000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780569180000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780564260000,
+        "end": 1780568880000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780559340000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 74,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780558380000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780553460000,
+        "end": 1780558260000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780548540000,
+        "end": 1780549080000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780547580000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780542660000,
+        "end": 1780547640000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780537740000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 84,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780536780000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780531860000,
+        "end": 1780537020000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780526940000,
+        "end": 1780527480000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780521060000,
+        "end": 1780526400000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780516140000,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 74,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780515180000,
+        "kind": "diaper",
+        "diaper": "both",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780510260000,
+        "end": 1780515780000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1780505340000,
+        "end": 1780505880000,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "right",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780504380000,
+        "kind": "diaper",
+        "diaper": "wet",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780499460000,
+        "end": 1780503660000,
+        "kind": "sleep",
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1780399800000,
+        "kind": "growth",
+        "weightG": 4295,
+        "lengthCm": 54,
+        "headCm": 36.35,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1779795000000,
+        "kind": "growth",
+        "weightG": 4100,
+        "lengthCm": 53,
+        "headCm": 35.7,
+        "hasPhoto": false
+      },
+      {
+        "author": "2",
+        "updatedBy": "2",
+        "version": 1,
+        "start": 1779190200000,
+        "kind": "growth",
+        "weightG": 3905,
+        "lengthCm": 52,
+        "headCm": 35.05,
+        "hasPhoto": false
+      },
+      {
+        "author": "1",
+        "updatedBy": "1",
+        "version": 1,
+        "start": 1778585400000,
+        "kind": "growth",
+        "weightG": 3710,
+        "lengthCm": 51,
+        "headCm": 34.4,
+        "hasPhoto": false
+      }
+    ],
+    "newborn": {
+      "enabled": false,
+      "from": "start",
+      "minutes": 120
+    },
+    "pushEnabled": false,
+    "revision": 0
+  }
+}

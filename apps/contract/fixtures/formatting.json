@@ -1,0 +1,1702 @@
+{
+  "round": [
+    {
+      "args": [
+        1.25,
+        1
+      ],
+      "expected": 1.3
+    },
+    {
+      "args": [
+        1.35,
+        1
+      ],
+      "expected": 1.4
+    },
+    {
+      "args": [
+        2.675,
+        2
+      ],
+      "expected": 2.67
+    },
+    {
+      "args": [
+        1.005,
+        2
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        0.5,
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        1.5,
+        0
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        2.5,
+        0
+      ],
+      "expected": 3
+    },
+    {
+      "args": [
+        -1.25,
+        1
+      ],
+      "expected": -1.3
+    },
+    {
+      "args": [
+        123.456,
+        3
+      ],
+      "expected": 123.456
+    },
+    {
+      "args": [
+        0.0005,
+        3
+      ],
+      "expected": 0.001
+    }
+  ],
+  "volume": [
+    {
+      "args": [
+        0.1,
+        "us"
+      ],
+      "expected": "0 fl oz"
+    },
+    {
+      "args": [
+        0.1,
+        "metric"
+      ],
+      "expected": "0.1 ml"
+    },
+    {
+      "args": [
+        1,
+        "us"
+      ],
+      "expected": "0.03 fl oz"
+    },
+    {
+      "args": [
+        1,
+        "metric"
+      ],
+      "expected": "1 ml"
+    },
+    {
+      "args": [
+        14.787,
+        "us"
+      ],
+      "expected": "0.5 fl oz"
+    },
+    {
+      "args": [
+        14.787,
+        "metric"
+      ],
+      "expected": "14.8 ml"
+    },
+    {
+      "args": [
+        30,
+        "us"
+      ],
+      "expected": "1.01 fl oz"
+    },
+    {
+      "args": [
+        30,
+        "metric"
+      ],
+      "expected": "30 ml"
+    },
+    {
+      "args": [
+        59.147,
+        "us"
+      ],
+      "expected": "2 fl oz"
+    },
+    {
+      "args": [
+        59.147,
+        "metric"
+      ],
+      "expected": "59.1 ml"
+    },
+    {
+      "args": [
+        74,
+        "us"
+      ],
+      "expected": "2.5 fl oz"
+    },
+    {
+      "args": [
+        74,
+        "metric"
+      ],
+      "expected": "74 ml"
+    },
+    {
+      "args": [
+        88.5,
+        "us"
+      ],
+      "expected": "2.99 fl oz"
+    },
+    {
+      "args": [
+        88.5,
+        "metric"
+      ],
+      "expected": "88.5 ml"
+    },
+    {
+      "args": [
+        90,
+        "us"
+      ],
+      "expected": "3.04 fl oz"
+    },
+    {
+      "args": [
+        90,
+        "metric"
+      ],
+      "expected": "90 ml"
+    },
+    {
+      "args": [
+        118.294,
+        "us"
+      ],
+      "expected": "4 fl oz"
+    },
+    {
+      "args": [
+        118.294,
+        "metric"
+      ],
+      "expected": "118.3 ml"
+    },
+    {
+      "args": [
+        120,
+        "us"
+      ],
+      "expected": "4.06 fl oz"
+    },
+    {
+      "args": [
+        120,
+        "metric"
+      ],
+      "expected": "120 ml"
+    },
+    {
+      "args": [
+        473.176,
+        "us"
+      ],
+      "expected": "16 fl oz"
+    },
+    {
+      "args": [
+        473.176,
+        "metric"
+      ],
+      "expected": "473.2 ml"
+    },
+    {
+      "args": [
+        5000,
+        "us"
+      ],
+      "expected": "169.07 fl oz"
+    },
+    {
+      "args": [
+        5000,
+        "metric"
+      ],
+      "expected": "5000 ml"
+    }
+  ],
+  "weight": [
+    {
+      "args": [
+        28.35,
+        "us"
+      ],
+      "expected": "0 lb 1 oz"
+    },
+    {
+      "args": [
+        28.35,
+        "metric"
+      ],
+      "expected": "0.028 kg"
+    },
+    {
+      "args": [
+        453.592,
+        "us"
+      ],
+      "expected": "1 lb 0 oz"
+    },
+    {
+      "args": [
+        453.592,
+        "metric"
+      ],
+      "expected": "0.454 kg"
+    },
+    {
+      "args": [
+        2500,
+        "us"
+      ],
+      "expected": "5 lb 8.2 oz"
+    },
+    {
+      "args": [
+        2500,
+        "metric"
+      ],
+      "expected": "2.5 kg"
+    },
+    {
+      "args": [
+        3175.15,
+        "us"
+      ],
+      "expected": "7 lb 0 oz"
+    },
+    {
+      "args": [
+        3175.15,
+        "metric"
+      ],
+      "expected": "3.175 kg"
+    },
+    {
+      "args": [
+        3407.85,
+        "us"
+      ],
+      "expected": "7 lb 8.2 oz"
+    },
+    {
+      "args": [
+        3407.85,
+        "metric"
+      ],
+      "expected": "3.408 kg"
+    },
+    {
+      "args": [
+        4490,
+        "us"
+      ],
+      "expected": "9 lb 14.4 oz"
+    },
+    {
+      "args": [
+        4490,
+        "metric"
+      ],
+      "expected": "4.49 kg"
+    },
+    {
+      "args": [
+        6803.886,
+        "us"
+      ],
+      "expected": "15 lb 0 oz"
+    },
+    {
+      "args": [
+        6803.886,
+        "metric"
+      ],
+      "expected": "6.804 kg"
+    },
+    {
+      "args": [
+        9999.99,
+        "us"
+      ],
+      "expected": "22 lb 0.7 oz"
+    },
+    {
+      "args": [
+        9999.99,
+        "metric"
+      ],
+      "expected": "10 kg"
+    }
+  ],
+  "length": [
+    {
+      "args": [
+        0.5,
+        "us"
+      ],
+      "expected": "0.2 in"
+    },
+    {
+      "args": [
+        0.5,
+        "metric"
+      ],
+      "expected": "0.5 cm"
+    },
+    {
+      "args": [
+        34.4,
+        "us"
+      ],
+      "expected": "13.54 in"
+    },
+    {
+      "args": [
+        34.4,
+        "metric"
+      ],
+      "expected": "34.4 cm"
+    },
+    {
+      "args": [
+        37,
+        "us"
+      ],
+      "expected": "14.57 in"
+    },
+    {
+      "args": [
+        37,
+        "metric"
+      ],
+      "expected": "37 cm"
+    },
+    {
+      "args": [
+        50.8,
+        "us"
+      ],
+      "expected": "20 in"
+    },
+    {
+      "args": [
+        50.8,
+        "metric"
+      ],
+      "expected": "50.8 cm"
+    },
+    {
+      "args": [
+        55,
+        "us"
+      ],
+      "expected": "21.65 in"
+    },
+    {
+      "args": [
+        55,
+        "metric"
+      ],
+      "expected": "55 cm"
+    },
+    {
+      "args": [
+        61.25,
+        "us"
+      ],
+      "expected": "24.11 in"
+    },
+    {
+      "args": [
+        61.25,
+        "metric"
+      ],
+      "expected": "61.25 cm"
+    }
+  ],
+  "temperature": [
+    {
+      "args": [
+        35.5,
+        "us"
+      ],
+      "expected": "95.9 °F"
+    },
+    {
+      "args": [
+        35.5,
+        "metric"
+      ],
+      "expected": "35.5 °C"
+    },
+    {
+      "args": [
+        36.6,
+        "us"
+      ],
+      "expected": "97.9 °F"
+    },
+    {
+      "args": [
+        36.6,
+        "metric"
+      ],
+      "expected": "36.6 °C"
+    },
+    {
+      "args": [
+        37,
+        "us"
+      ],
+      "expected": "98.6 °F"
+    },
+    {
+      "args": [
+        37,
+        "metric"
+      ],
+      "expected": "37 °C"
+    },
+    {
+      "args": [
+        37.777,
+        "us"
+      ],
+      "expected": "100 °F"
+    },
+    {
+      "args": [
+        37.777,
+        "metric"
+      ],
+      "expected": "37.8 °C"
+    },
+    {
+      "args": [
+        38.05,
+        "us"
+      ],
+      "expected": "100.5 °F"
+    },
+    {
+      "args": [
+        38.05,
+        "metric"
+      ],
+      "expected": "38 °C"
+    },
+    {
+      "args": [
+        40,
+        "us"
+      ],
+      "expected": "104 °F"
+    },
+    {
+      "args": [
+        40,
+        "metric"
+      ],
+      "expected": "40 °C"
+    }
+  ],
+  "volumeToDisplay": [
+    {
+      "args": [
+        0.1,
+        "us"
+      ],
+      "expected": 0
+    },
+    {
+      "args": [
+        0.1,
+        "metric"
+      ],
+      "expected": 0.1
+    },
+    {
+      "args": [
+        1,
+        "us"
+      ],
+      "expected": 0.03
+    },
+    {
+      "args": [
+        1,
+        "metric"
+      ],
+      "expected": 1
+    },
+    {
+      "args": [
+        14.787,
+        "us"
+      ],
+      "expected": 0.5
+    },
+    {
+      "args": [
+        14.787,
+        "metric"
+      ],
+      "expected": 14.79
+    },
+    {
+      "args": [
+        30,
+        "us"
+      ],
+      "expected": 1.01
+    },
+    {
+      "args": [
+        30,
+        "metric"
+      ],
+      "expected": 30
+    },
+    {
+      "args": [
+        59.147,
+        "us"
+      ],
+      "expected": 2
+    },
+    {
+      "args": [
+        59.147,
+        "metric"
+      ],
+      "expected": 59.15
+    },
+    {
+      "args": [
+        74,
+        "us"
+      ],
+      "expected": 2.5
+    },
+    {
+      "args": [
+        74,
+        "metric"
+      ],
+      "expected": 74
+    },
+    {
+      "args": [
+        88.5,
+        "us"
+      ],
+      "expected": 2.99
+    },
+    {
+      "args": [
+        88.5,
+        "metric"
+      ],
+      "expected": 88.5
+    },
+    {
+      "args": [
+        90,
+        "us"
+      ],
+      "expected": 3.04
+    },
+    {
+      "args": [
+        90,
+        "metric"
+      ],
+      "expected": 90
+    },
+    {
+      "args": [
+        118.294,
+        "us"
+      ],
+      "expected": 4
+    },
+    {
+      "args": [
+        118.294,
+        "metric"
+      ],
+      "expected": 118.29
+    },
+    {
+      "args": [
+        120,
+        "us"
+      ],
+      "expected": 4.06
+    },
+    {
+      "args": [
+        120,
+        "metric"
+      ],
+      "expected": 120
+    },
+    {
+      "args": [
+        473.176,
+        "us"
+      ],
+      "expected": 16
+    },
+    {
+      "args": [
+        473.176,
+        "metric"
+      ],
+      "expected": 473.18
+    },
+    {
+      "args": [
+        5000,
+        "us"
+      ],
+      "expected": 169.07
+    },
+    {
+      "args": [
+        5000,
+        "metric"
+      ],
+      "expected": 5000
+    }
+  ],
+  "volumeFromDisplay": [
+    {
+      "args": [
+        2.5,
+        "us",
+        null
+      ],
+      "expected": 73.934
+    },
+    {
+      "args": [
+        4,
+        "us",
+        null
+      ],
+      "expected": 118.294
+    },
+    {
+      "args": [
+        90,
+        "metric",
+        null
+      ],
+      "expected": 90
+    },
+    {
+      "args": [
+        2.5,
+        "us",
+        74
+      ],
+      "expected": 74
+    },
+    {
+      "args": [
+        2.5,
+        "us",
+        73.9
+      ],
+      "expected": 73.9
+    },
+    {
+      "args": [
+        3.04,
+        "us",
+        90
+      ],
+      "expected": 90
+    },
+    {
+      "args": [
+        3,
+        "us",
+        74
+      ],
+      "expected": 88.721
+    },
+    {
+      "args": [
+        80,
+        "metric",
+        74
+      ],
+      "expected": 80
+    }
+  ],
+  "weightToForm": [
+    {
+      "args": [
+        28.35,
+        "us"
+      ],
+      "expected": {
+        "lb": 0,
+        "oz": 1
+      }
+    },
+    {
+      "args": [
+        28.35,
+        "metric"
+      ],
+      "expected": {
+        "kg": 0.02835
+      }
+    },
+    {
+      "args": [
+        453.592,
+        "us"
+      ],
+      "expected": {
+        "lb": 1,
+        "oz": 0
+      }
+    },
+    {
+      "args": [
+        453.592,
+        "metric"
+      ],
+      "expected": {
+        "kg": 0.453592
+      }
+    },
+    {
+      "args": [
+        2500,
+        "us"
+      ],
+      "expected": {
+        "lb": 5,
+        "oz": 8.18
+      }
+    },
+    {
+      "args": [
+        2500,
+        "metric"
+      ],
+      "expected": {
+        "kg": 2.5
+      }
+    },
+    {
+      "args": [
+        3175.15,
+        "us"
+      ],
+      "expected": {
+        "lb": 7,
+        "oz": 0
+      }
+    },
+    {
+      "args": [
+        3175.15,
+        "metric"
+      ],
+      "expected": {
+        "kg": 3.17515
+      }
+    },
+    {
+      "args": [
+        3407.85,
+        "us"
+      ],
+      "expected": {
+        "lb": 7,
+        "oz": 8.21
+      }
+    },
+    {
+      "args": [
+        3407.85,
+        "metric"
+      ],
+      "expected": {
+        "kg": 3.40785
+      }
+    },
+    {
+      "args": [
+        4490,
+        "us"
+      ],
+      "expected": {
+        "lb": 9,
+        "oz": 14.38
+      }
+    },
+    {
+      "args": [
+        4490,
+        "metric"
+      ],
+      "expected": {
+        "kg": 4.49
+      }
+    },
+    {
+      "args": [
+        6803.886,
+        "us"
+      ],
+      "expected": {
+        "lb": 15,
+        "oz": 0
+      }
+    },
+    {
+      "args": [
+        6803.886,
+        "metric"
+      ],
+      "expected": {
+        "kg": 6.803886
+      }
+    },
+    {
+      "args": [
+        9999.99,
+        "us"
+      ],
+      "expected": {
+        "lb": 22,
+        "oz": 0.74
+      }
+    },
+    {
+      "args": [
+        9999.99,
+        "metric"
+      ],
+      "expected": {
+        "kg": 9.99999
+      }
+    }
+  ],
+  "weightFromForm": [
+    {
+      "args": [
+        {
+          "lb": 7,
+          "oz": 8.2
+        },
+        "us",
+        null
+      ],
+      "expected": 3407.61
+    },
+    {
+      "args": [
+        {
+          "lb": 7
+        },
+        "us",
+        null
+      ],
+      "expected": 3175.15
+    },
+    {
+      "args": [
+        {
+          "oz": 9
+        },
+        "us",
+        null
+      ],
+      "expected": 255.15
+    },
+    {
+      "args": [
+        {},
+        "us",
+        null
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        {
+          "kg": 3.405
+        },
+        "metric",
+        null
+      ],
+      "expected": 3405
+    },
+    {
+      "args": [
+        {},
+        "metric",
+        null
+      ],
+      "expected": null
+    },
+    {
+      "args": [
+        {
+          "lb": 9,
+          "oz": 14.38
+        },
+        "us",
+        4490
+      ],
+      "expected": 4490
+    },
+    {
+      "args": [
+        {
+          "kg": 3.40785
+        },
+        "metric",
+        3407.85
+      ],
+      "expected": 3407.85
+    },
+    {
+      "args": [
+        {
+          "lb": 10,
+          "oz": 1
+        },
+        "us",
+        4490
+      ],
+      "expected": 4564.27
+    },
+    {
+      "args": [
+        {
+          "kg": 3.5
+        },
+        "metric",
+        3407.85
+      ],
+      "expected": 3500
+    },
+    {
+      "args": [
+        {
+          "lb": 1,
+          "oz": 2.24
+        },
+        "us",
+        517
+      ],
+      "expected": 517
+    },
+    {
+      "args": [
+        {
+          "lb": 6,
+          "oz": 12.04
+        },
+        "us",
+        3063
+      ],
+      "expected": 3063
+    },
+    {
+      "args": [
+        {
+          "lb": 6,
+          "oz": 12.044
+        },
+        "us",
+        3062.9
+      ],
+      "expected": 3063
+    },
+    {
+      "args": [
+        {
+          "oz": 14.11
+        },
+        "us",
+        400
+      ],
+      "expected": 400
+    }
+  ],
+  "lengthToDisplay": [
+    {
+      "args": [
+        0.5,
+        "us"
+      ],
+      "expected": 0.2
+    },
+    {
+      "args": [
+        0.5,
+        "metric"
+      ],
+      "expected": 0.5
+    },
+    {
+      "args": [
+        34.4,
+        "us"
+      ],
+      "expected": 13.54
+    },
+    {
+      "args": [
+        34.4,
+        "metric"
+      ],
+      "expected": 34.4
+    },
+    {
+      "args": [
+        37,
+        "us"
+      ],
+      "expected": 14.57
+    },
+    {
+      "args": [
+        37,
+        "metric"
+      ],
+      "expected": 37
+    },
+    {
+      "args": [
+        50.8,
+        "us"
+      ],
+      "expected": 20
+    },
+    {
+      "args": [
+        50.8,
+        "metric"
+      ],
+      "expected": 50.8
+    },
+    {
+      "args": [
+        55,
+        "us"
+      ],
+      "expected": 21.65
+    },
+    {
+      "args": [
+        55,
+        "metric"
+      ],
+      "expected": 55
+    },
+    {
+      "args": [
+        61.25,
+        "us"
+      ],
+      "expected": 24.11
+    },
+    {
+      "args": [
+        61.25,
+        "metric"
+      ],
+      "expected": 61.25
+    }
+  ],
+  "lengthFromDisplay": [
+    {
+      "args": [
+        20,
+        "us",
+        null
+      ],
+      "expected": 50.8
+    },
+    {
+      "args": [
+        21.65,
+        "us",
+        55
+      ],
+      "expected": 55
+    },
+    {
+      "args": [
+        21.65,
+        "us",
+        null
+      ],
+      "expected": 54.991
+    },
+    {
+      "args": [
+        55,
+        "metric",
+        null
+      ],
+      "expected": 55
+    },
+    {
+      "args": [
+        22,
+        "us",
+        55
+      ],
+      "expected": 55.88
+    },
+    {
+      "args": [
+        56,
+        "metric",
+        55
+      ],
+      "expected": 56
+    }
+  ],
+  "temperatureToDisplay": [
+    {
+      "args": [
+        35.5,
+        "us"
+      ],
+      "expected": 95.9
+    },
+    {
+      "args": [
+        35.5,
+        "metric"
+      ],
+      "expected": 35.5
+    },
+    {
+      "args": [
+        36.6,
+        "us"
+      ],
+      "expected": 97.88
+    },
+    {
+      "args": [
+        36.6,
+        "metric"
+      ],
+      "expected": 36.6
+    },
+    {
+      "args": [
+        37,
+        "us"
+      ],
+      "expected": 98.6
+    },
+    {
+      "args": [
+        37,
+        "metric"
+      ],
+      "expected": 37
+    },
+    {
+      "args": [
+        37.777,
+        "us"
+      ],
+      "expected": 100
+    },
+    {
+      "args": [
+        37.777,
+        "metric"
+      ],
+      "expected": 37.78
+    },
+    {
+      "args": [
+        38.05,
+        "us"
+      ],
+      "expected": 100.49
+    },
+    {
+      "args": [
+        38.05,
+        "metric"
+      ],
+      "expected": 38.05
+    },
+    {
+      "args": [
+        40,
+        "us"
+      ],
+      "expected": 104
+    },
+    {
+      "args": [
+        40,
+        "metric"
+      ],
+      "expected": 40
+    }
+  ],
+  "temperatureFromDisplay": [
+    {
+      "args": [
+        98.6,
+        "us",
+        null
+      ],
+      "expected": 37
+    },
+    {
+      "args": [
+        100.4,
+        "us",
+        null
+      ],
+      "expected": 38
+    },
+    {
+      "args": [
+        37.5,
+        "metric",
+        null
+      ],
+      "expected": 37.5
+    },
+    {
+      "args": [
+        97.88,
+        "us",
+        36.6
+      ],
+      "expected": 36.6
+    },
+    {
+      "args": [
+        99,
+        "us",
+        36.6
+      ],
+      "expected": 37.222
+    },
+    {
+      "args": [
+        38,
+        "metric",
+        36.6
+      ],
+      "expected": 38
+    }
+  ],
+  "duration": [
+    {
+      "args": [
+        0
+      ],
+      "expected": "0m"
+    },
+    {
+      "args": [
+        1
+      ],
+      "expected": "<1m"
+    },
+    {
+      "args": [
+        59999
+      ],
+      "expected": "<1m"
+    },
+    {
+      "args": [
+        60000
+      ],
+      "expected": "1m"
+    },
+    {
+      "args": [
+        3540000
+      ],
+      "expected": "59m"
+    },
+    {
+      "args": [
+        3600000
+      ],
+      "expected": "1h"
+    },
+    {
+      "args": [
+        3660000
+      ],
+      "expected": "1h 1m"
+    },
+    {
+      "args": [
+        5400000
+      ],
+      "expected": "1h 30m"
+    },
+    {
+      "args": [
+        90000000
+      ],
+      "expected": "25h"
+    },
+    {
+      "args": [
+        -5
+      ],
+      "expected": "0m"
+    }
+  ],
+  "reminderInterval": [
+    {
+      "args": [
+        0
+      ],
+      "expected": "Off"
+    },
+    {
+      "args": [
+        30
+      ],
+      "expected": "30 min"
+    },
+    {
+      "args": [
+        60
+      ],
+      "expected": "1 hr"
+    },
+    {
+      "args": [
+        90
+      ],
+      "expected": "1 hr 30 min"
+    },
+    {
+      "args": [
+        120
+      ],
+      "expected": "2 hr"
+    },
+    {
+      "args": [
+        150
+      ],
+      "expected": "2 hr 30 min"
+    },
+    {
+      "args": [
+        180
+      ],
+      "expected": "3 hr"
+    },
+    {
+      "args": [
+        210
+      ],
+      "expected": "3 hr 30 min"
+    },
+    {
+      "args": [
+        240
+      ],
+      "expected": "4 hr"
+    },
+    {
+      "args": [
+        300
+      ],
+      "expected": "5 hr"
+    },
+    {
+      "args": [
+        360
+      ],
+      "expected": "6 hr"
+    }
+  ],
+  "elapsed": [
+    {
+      "args": [
+        -1
+      ],
+      "expected": "00:00:00"
+    },
+    {
+      "args": [
+        0
+      ],
+      "expected": "00:00:00"
+    },
+    {
+      "args": [
+        999
+      ],
+      "expected": "00:00:00"
+    },
+    {
+      "args": [
+        1000
+      ],
+      "expected": "00:00:01"
+    },
+    {
+      "args": [
+        61000
+      ],
+      "expected": "00:01:01"
+    },
+    {
+      "args": [
+        3600000
+      ],
+      "expected": "01:00:00"
+    },
+    {
+      "args": [
+        97509000
+      ],
+      "expected": "27:05:09"
+    }
+  ],
+  "dateKey": [
+    {
+      "args": [
+        1793647230000
+      ],
+      "expected": "2026-11-02"
+    },
+    {
+      "args": [
+        1772953140000
+      ],
+      "expected": "2026-03-08"
+    },
+    {
+      "args": [
+        1772953260000
+      ],
+      "expected": "2026-03-08"
+    },
+    {
+      "args": [
+        1793507400000
+      ],
+      "expected": "2026-11-01"
+    },
+    {
+      "args": [
+        1798779599000
+      ],
+      "expected": "2026-12-31"
+    }
+  ],
+  "age": [
+    {
+      "args": [
+        "2026-11-02",
+        1793647230000
+      ],
+      "expected": "Born today"
+    },
+    {
+      "args": [
+        "2026-11-01",
+        1793647230000
+      ],
+      "expected": "1 day old"
+    },
+    {
+      "args": [
+        "2026-10-20",
+        1793647230000
+      ],
+      "expected": "13 days old"
+    },
+    {
+      "args": [
+        "2026-10-19",
+        1793647230000
+      ],
+      "expected": "2 weeks old"
+    },
+    {
+      "args": [
+        "2026-08-11",
+        1793647230000
+      ],
+      "expected": "11 weeks old"
+    },
+    {
+      "args": [
+        "2026-08-10",
+        1793647230000
+      ],
+      "expected": "2 months old"
+    },
+    {
+      "args": [
+        "2026-07-02",
+        1793647230000
+      ],
+      "expected": "4 months old"
+    },
+    {
+      "args": [
+        "2026-07-03",
+        1793647230000
+      ],
+      "expected": "3 months old"
+    },
+    {
+      "args": [
+        "2025-11-02",
+        1793647230000
+      ],
+      "expected": "12 months old"
+    },
+    {
+      "args": [
+        "2026-11-03",
+        1793647230000
+      ],
+      "expected": "Born today"
+    },
+    {
+      "args": [
+        "2024-02-29",
+        1740751200000
+      ],
+      "expected": "11 months old"
+    }
+  ],
+  "since": [
+    {
+      "args": [
+        1793647200000,
+        1793647230000
+      ],
+      "expected": "Just now"
+    },
+    {
+      "args": [
+        1793647170000,
+        1793647230000
+      ],
+      "expected": "1m ago"
+    },
+    {
+      "args": [
+        1793641530000,
+        1793647230000
+      ],
+      "expected": "1h 35m ago"
+    },
+    {
+      "args": [
+        1793560830000,
+        1793647230000
+      ],
+      "expected": "1d ago"
+    },
+    {
+      "args": [
+        1793384430000,
+        1793647230000
+      ],
+      "expected": "3d ago"
+    }
+  ],
+  "localDay": [
+    {
+      "args": [
+        1793647230000,
+        0
+      ],
+      "expected": 1793595600000
+    },
+    {
+      "args": [
+        1793647230000,
+        -1
+      ],
+      "expected": 1793505600000
+    },
+    {
+      "args": [
+        1793647230000,
+        1
+      ],
+      "expected": 1793682000000
+    },
+    {
+      "args": [
+        1773064800000,
+        -1
+      ],
+      "expected": 1772946000000
+    },
+    {
+      "args": [
+        1793552400000,
+        1
+      ],
+      "expected": 1793595600000
+    },
+    {
+      "args": [
+        1774965600000,
+        -31
+      ],
+      "expected": 1772254800000
+    }
+  ]
+}

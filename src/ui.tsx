@@ -12,7 +12,17 @@ export function Sheet({ title, onClose, children, busy = false }: {
     element.showModal()
     return () => element.close()
   }, [])
-  return <dialog ref={ref} aria-labelledby="sheet-title" onCancel={e => {e.preventDefault(); if (!busy) onClose()}}>
+  return <dialog ref={ref} aria-labelledby="sheet-title" onCancel={e => {
+    // A cancelled file picker inside the sheet sends this event too.
+    if (e.target !== e.currentTarget) return
+    e.preventDefault()
+    if (!busy) onClose()
+  }} onClose={() => {
+    // Browsers let a second Escape or Back close a dialog without asking first.
+    if (!ref.current || ref.current.open) return
+    ref.current.showModal()
+    if (!busy) onClose()
+  }}>
     <header className="sheet-heading"><h2 id="sheet-title">{title}</h2>
       <button type="button" className="icon-btn" aria-label="Close" disabled={busy} onClick={onClose}><X /></button>
     </header>
@@ -21,7 +31,7 @@ export function Sheet({ title, onClose, children, busy = false }: {
 }
 
 export function Choices<T extends string>({ title, options, value, onChange }: {
-  title: string, options: readonly (readonly [T, string])[], value: T, onChange: (value: T) => void
+  title: string, options: readonly (readonly [T, string])[], value?: T, onChange: (value: T) => void
 }) {
   return <fieldset><legend>{title}</legend><div className="choices">
     {options.map(([k, label]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)}>{label}</button>)}

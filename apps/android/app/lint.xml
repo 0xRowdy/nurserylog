@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- The icon set is generated for both platforms, so a screen may not use every one. -->
+    <issue id="UnusedResources">
+        <ignore path="src/main/res/drawable/ic_*.xml"/>
+    </issue>
+    <!-- The generator picks this folder name. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26"/>
+    </issue>
+    <!-- A family server may use the owner's own certificate authority. See apps/SPEC.md, "Talking to the server". -->
+    <issue id="AcceptsUserCertificates">
+        <ignore path="src/main/res/xml/network_security_config.xml"/>
+    </issue>
+</lint>
