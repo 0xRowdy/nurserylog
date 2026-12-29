@@ -115,12 +115,12 @@ final class Alerts: NSObject {
     /// Replaces the pending reminders. They stay as they are while the server can't be reached.
     /// Until iOS has answered about the permission, they can only be removed.
     private func schedule() async {
-        guard load(), permission != nil || !preferences.enabled else { return }
+        guard load() else { return }
         claim()
         plans += 1
         let current = plans
         var reminders: [Reminder] = []
-        if isActive {
+        if isActive || preferences.enabled && permission == nil {
             guard session.phase == .live, let state = session.state else { return }
             reminders = ReminderPlan.reminders(state, preferences, now: Date.now.ms)
         } else if seen != nil {
@@ -131,6 +131,7 @@ final class Alerts: NSObject {
             // Measured for each request, because the app can be suspended on the way here. A deadline that passed has been delivered.
             let delay = reminders.first { $0.alert == alert }.map { Double($0.due - Date.now.ms) / 1000 } ?? 0
             if delay > 0 {
+                guard permission != nil else { continue }
                 do { try await post(alert, after: delay) } catch { failed = true }
                 guard plans == current else { return }
             } else {
