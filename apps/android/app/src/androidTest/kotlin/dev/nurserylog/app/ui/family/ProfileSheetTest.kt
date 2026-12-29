@@ -60,6 +60,7 @@ class ProfileSheetTest : CareScreens() {
             if (compose.onAllNodes(question).fetchSemanticsNodes().isEmpty()) device.pressBack()
             compose.waitForIdle()
         }
+        compose.awaitDialog("Discard changes?")
         compose.onNodeWithText("Discard").performClick()
         title.assertDoesNotExist()
         assertEquals("Riley", state.baby.name)

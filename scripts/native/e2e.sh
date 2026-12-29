@@ -32,7 +32,9 @@ fi
 
 node scripts/native/test-server.ts --port "$APP_PORT" --control "$CONTROL_PORT" >"$output/server.log" 2>&1 &
 server=$!
+logcat=
 cleanup() {
+  [ -z "$logcat" ] || kill "$logcat" 2>/dev/null || true
   kill "$server" 2>/dev/null || true
   wait "$server" 2>/dev/null || true
 }
@@ -81,11 +83,10 @@ else
   # The tests always use the default ports on their side.
   adb reverse tcp:9190 "tcp:$APP_PORT"
   adb reverse tcp:9191 "tcp:$CONTROL_PORT"
-  adb logcat -c || true
-  if ! (cd apps/android && ./gradlew :app:connectedDebugAndroidTest "$@"); then
-    adb logcat -d >"$output/logcat.txt" || true
-    exit 1
-  fi
+  # Recorded from here on, because the emulator only keeps the last part.
+  adb logcat -T 1 >"$output/logcat.txt" 2>&1 &
+  logcat=$!
+  (cd apps/android && ./gradlew :app:connectedDebugAndroidTest "$@")
   # Gradle also succeeds when the app could not be installed and nothing ran.
   if ! grep -qE '<testsuite .*tests="[1-9]' apps/android/app/build/outputs/androidTest-results/connected/debug/TEST-*.xml; then
     printf 'No test ran. Uninstall NurseryLog from the emulator and try again.\n' >&2

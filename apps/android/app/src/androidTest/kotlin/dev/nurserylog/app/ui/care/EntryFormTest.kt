@@ -208,6 +208,7 @@ class EntryFormTest : CareScreens() {
         assertEquals("Typed here", note.typed)
 
         compose.onNodeWithText("Reopen entry").performClick()
+        compose.awaitDialog("Reopen without saving?")
         compose.onNodeWithText("Reopen").performClick()
         compose.runOnIdle { assertEquals("Written elsewhere", app.edit?.entry?.note) }
 
