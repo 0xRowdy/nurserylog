@@ -1,13 +1,15 @@
 #if DEBUG
 import UIKit
 
-/// Launch arguments for UI tests: `-nl-demo`, `-nl-reset`, `-nl-appearance light|dark` and `-nl-still`, which turns animations off.
+/// Launch arguments for UI tests: `-nl-demo`, `-nl-reset`, `-nl-appearance light|dark`, `-nl-still`, which turns animations off,
+/// and `-nl-notifications-stuck`, which acts like an iOS that never answers about notifications.
 @MainActor
 enum LaunchHooks {
     private static let arguments = ProcessInfo.processInfo.arguments
 
     static var startsDemo: Bool { arguments.contains("-nl-demo") }
     static let isStill = arguments.contains("-nl-still")
+    static let areNotificationsStuck = arguments.contains("-nl-notifications-stuck")
 
     static func prepare() {
         if isStill { UIView.setAnimationsEnabled(false) }

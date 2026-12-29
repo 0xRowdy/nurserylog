@@ -32,8 +32,11 @@ struct RootView: View {
             #if DEBUG
             if LaunchHooks.startsDemo { return session.startDemo() }
             #endif
-            await app.alerts.refreshPermission()
+            // iOS can take long to answer about notifications, for example right after the phone starts. The journal doesn't wait for it.
+            async let permission: Void = app.alerts.refreshPermission()
             await session.boot()
+            await permission
+            await app.alerts.journalChanged()
         }
         .task {
             // The first path is the network the app opened on. Later ones include a private network turning on.

@@ -127,7 +127,7 @@ Use the same accessibility identifier (iOS) and test tag (Android, exposed as re
 
 `boot-retry`, `boot-switch`, `boot-switch-confirm`, `welcome-connect`, `welcome-demo`, `connect-manual`, `connect-continue`, `field-address`, `field-code`, `field-name`, `field-baby`, `field-birth`, `connect-submit`, `tab-today`, `tab-journal`, `tab-trends`, `tab-family`, `log-activity`, `quick-<kind>`, `quick-more`, `pick-<kind>`, `last-feed`, `last-diaper`, `last-sleep`, `next-feed`, `feed-alerts`, `timer-<kind>`, `timer-accessory`, `entry-row`, `status`, `sync-error`, `sync-retry`, `demo-exit`, `field-amount`, `field-note`, `field-title`, `choice-<value>`, `entry-save`, `entry-stop`, `entry-delete`, `entry-delete-confirm`, `entry-reopen`, `form-error`, `journal-search`, `journal-kind`, `journal-date`, `journal-photos`, `insights-trends`, `insights-growth`, `insights-report`, `trends-metric`, `trends-range`, `chart`, `report-print`, `family-invite`, `family-link`, `family-newborn`, `family-notifications`, `family-backups`, `family-profile`, `family-appearance`, `family-web`, `family-signout`, `signout-confirm`, `alerts-switch`, `alerts-test`, `pairing-code`, `toast`.
 
-Debug builds also take `-nl-demo`, `-nl-reset`, `-nl-appearance light|dark` and `-nl-still` (iOS launch arguments) or `nl-demo`, `nl-reset` and `nl-appearance` (Android intent extras).
+Debug builds also take `-nl-demo`, `-nl-reset`, `-nl-appearance light|dark`, `-nl-still` and `-nl-notifications-stuck` (iOS launch arguments) or `nl-demo`, `nl-reset` and `nl-appearance` (Android intent extras).
 
 ## Identity and versions
 

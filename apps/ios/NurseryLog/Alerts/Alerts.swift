@@ -1,5 +1,6 @@
 import BackgroundTasks
 import NurseryLogCore
+import OSLog
 import UIKit
 import UserNotifications
 
@@ -7,6 +8,7 @@ import UserNotifications
 @MainActor @Observable
 final class Alerts: NSObject {
     nonisolated static let refreshTask = "dev.nurserylog.app.refresh"
+    nonisolated private static let log = Logger(subsystem: "dev.nurserylog.app", category: "alerts")
 
     var preferences = Preferences() {
         didSet {
@@ -70,6 +72,9 @@ final class Alerts: NSObject {
     }
 
     func refreshPermission() async {
+        #if DEBUG
+        if LaunchHooks.areNotificationsStuck { try? await Task.sleep(for: .seconds(3600)) }
+        #endif
         permission = await center.notificationSettings().authorizationStatus
         if !isAsking { isUndecided = preferences.enabled && permission == .notDetermined }
         scheduleRefresh()
@@ -108,8 +113,9 @@ final class Alerts: NSObject {
     }
 
     /// Replaces the pending reminders. They stay as they are while the server can't be reached.
+    /// Until iOS has answered about the permission, they can only be removed.
     private func schedule() async {
-        guard load(), permission != nil else { return }
+        guard load(), permission != nil || !preferences.enabled else { return }
         claim()
         plans += 1
         let current = plans
@@ -144,7 +150,9 @@ final class Alerts: NSObject {
         let request = UNNotificationRequest(identifier: alert.id, content: content, trigger: trigger)
         try await withCheckedThrowingContinuation { (posted: CheckedContinuation<Void, any Error>) in
             center.add(request) { error in
-                if let error { posted.resume(throwing: error) } else { posted.resume() }
+                guard let error = error as NSError? else { return posted.resume() }
+                Self.log.error("iOS refused \(alert.id, privacy: .public): \(error.domain, privacy: .public) \(error.code)")
+                posted.resume(throwing: error)
             }
         }
     }

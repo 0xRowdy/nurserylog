@@ -43,6 +43,7 @@ Debug builds take these on launch. Release builds ignore them.
 | Forget everything first | `-nl-reset` | `nl-reset` |
 | Force a theme | `-nl-appearance light` | `nl-appearance` |
 | No animations | `-nl-still` | the emulator's animation scales |
+| iOS never answers about notifications | `-nl-notifications-stuck` | |
 
 To sign in, choose **Connect this device → Enter a code instead** and type `http://127.0.0.1:9200` and a code.
 

@@ -37,6 +37,11 @@ final class ConnectTests: NurseryLogTestCase {
         }
     }
 
+    /// The app once waited at launch until iOS had answered about notifications, which can take long on a busy phone.
+    func testTheJournalOpensWhileNotificationsDontAnswer() throws {
+        try signIn(to: .empty, ["-nl-notifications-stuck"])
+    }
+
     func testJoiningLastsUntilSigningOutAndSpendsTheCode() throws {
         let code = try server.load(.empty, codeFor: \.caregiver)
         launch()
