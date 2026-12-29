@@ -48,8 +48,11 @@ abstract class AppTest {
         )
         window = next
         // Now and then an emulator keeps every new window transparent until it restarts, and no tap arrives.
-        val isShown = device.wait({ next.hasFocus() }, TIMEOUT)
-        assertTrue("Android never showed the app’s window. Restart the emulator.", isShown)
+        // A dialog of the system in front of the app has the same effect.
+        if (!device.wait({ next.hasFocus() }, TIMEOUT)) {
+            val focus = device.executeShellCommand("dumpsys window").lines().filter { "mCurrentFocus" in it }
+            throw AssertionError("Android never showed the app’s window. Restart the emulator. ${focus.joinToString { it.trim() }}")
+        }
     }
 
     private fun ActivityScenario<MainActivity>.hasFocus(): Boolean {

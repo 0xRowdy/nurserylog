@@ -3,7 +3,7 @@
 #   sh scripts/native/e2e.sh ios [extra xcodebuild arguments]
 #   sh scripts/native/e2e.sh android [extra Gradle arguments]
 #
-# IOS_DESTINATION  xcodebuild destination. Defaults to an iPhone 18 Pro simulator.
+# IOS_DESTINATION  xcodebuild destination. Defaults to an iPhone 18 Pro simulator. Use id= when simulators share a name.
 # ANDROID_SERIAL   Emulator to use when more than one is connected.
 # NL_E2E_PORT      App port of the server, the control port is one higher. Defaults to 9190. Lets both platforms run at once.
 # NL_E2E_OUTPUT    Folder for logs and the .xcresult bundle. Defaults to test-results/native-<platform>.
@@ -55,7 +55,23 @@ if [ "$platform" = ios ]; then
   destination=${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro}
   # A cold simulator can take longer to start than the first test waits.
   device=$(printf '%s' "$destination" | sed -nE 's/.*(id|name)=([^,]+).*/\2/p')
-  [ -z "$device" ] || xcrun simctl bootstatus "$device" -b >"$output/simulator.log" 2>&1 || true
+  if [ -n "$device" ]; then
+    started=@$(date +%s)
+    if xcrun simctl bootstatus "$device" -b >"$output/simulator.log" 2>&1 && ! grep -q 'already booted' "$output/simulator.log"; then
+      # The notification service starts later still, and logs this for each app it knows. Until the next restart, iOS
+      # refuses the reminders of an app that was installed before that.
+      deadline=$(($(date +%s) + 300))
+      until xcrun simctl spawn "$device" log show --start "$started" --predicate \
+        'process == "SpringBoard" AND eventMessage ENDSWITH "Application installed using default data provider"' \
+        2>/dev/null | grep -q '] Application installed using default data provider'; do
+        if [ "$(date +%s)" -ge "$deadline" ]; then
+          printf 'The simulator did not report that its notification service started. Reminder tests may fail.\n' >&2
+          break
+        fi
+        sleep 2
+      done
+    fi
+  fi
   # Leave signing on: Xcode signs simulator builds locally without a team, and the Keychain refuses unsigned apps.
   TEST_RUNNER_NL_E2E_PORT=$APP_PORT xcodebuild test -project apps/ios/NurseryLog.xcodeproj -scheme NurseryLog \
     -destination "$destination" \

@@ -88,7 +88,11 @@ jobs:
           target: ${{ matrix.target }}
           profile: pixel_7
           disable-animations: true
-          script: sh .agents/skills/verify/scripts/verify.sh android-e2e
+          # A slow start makes Android report that System UI isn't responding. That dialog covers the app in every test.
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+            sh .agents/skills/verify/scripts/verify.sh android-e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
