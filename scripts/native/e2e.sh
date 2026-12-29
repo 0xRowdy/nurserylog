@@ -23,7 +23,7 @@ CONTROL_PORT=$((APP_PORT + 1))
 output=${NL_E2E_OUTPUT:-$ROOT/test-results/native-$platform}
 mkdir -p "$output"
 # Only what earlier runs left here: the folder may be the caller's own.
-rm -rf "$output/result.xcresult" "$output/server.log" "$output/simulator.log"
+rm -rf "$output/result.xcresult" "$output/server.log" "$output/simulator.log" "$output/logcat.txt"
 
 if curl -s -o /dev/null -m 1 "http://127.0.0.1:$CONTROL_PORT/health"; then
   printf 'Port %s is in use. Stop the other test server first, so two runs never share a journal.\n' "$CONTROL_PORT" >&2
@@ -81,7 +81,11 @@ else
   # The tests always use the default ports on their side.
   adb reverse tcp:9190 "tcp:$APP_PORT"
   adb reverse tcp:9191 "tcp:$CONTROL_PORT"
-  (cd apps/android && ./gradlew :app:connectedDebugAndroidTest "$@")
+  adb logcat -c || true
+  if ! (cd apps/android && ./gradlew :app:connectedDebugAndroidTest "$@"); then
+    adb logcat -d >"$output/logcat.txt" || true
+    exit 1
+  fi
   # Gradle also succeeds when the app could not be installed and nothing ran.
   if ! grep -qE '<testsuite .*tests="[1-9]' apps/android/app/build/outputs/androidTest-results/connected/debug/TEST-*.xml; then
     printf 'No test ran. Uninstall NurseryLog from the emulator and try again.\n' >&2

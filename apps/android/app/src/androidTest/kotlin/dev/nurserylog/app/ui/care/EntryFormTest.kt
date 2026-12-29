@@ -196,13 +196,13 @@ class EntryFormTest : CareScreens() {
         awaitText("You changed this entry. Reopen it before saving.")
         for (tag in listOf("entry-save", "entry-delete", "entry-delete-confirm")) compose.onNodeWithTag(tag).assertDoesNotExist()
         compose.onNodeWithContentDescription("Close").performClick()
-        compose.onNodeWithText("Leave without saving?").assertIsDisplayed()
+        compose.awaitDialog("Leave without saving?")
         compose.onNodeWithText("Your edits here can’t be saved. Copy anything you want to keep before leaving.").assertIsDisplayed()
         compose.onNodeWithText("Leave").assertIsDisplayed()
         compose.onNodeWithText("Stay").performClick()
 
         compose.onNodeWithText("Reopen entry").performClick()
-        compose.onNodeWithText("Reopen without saving?").assertIsDisplayed()
+        compose.awaitDialog("Reopen without saving?")
         compose.onNodeWithText("Your edits here can’t be saved. Copy anything you want to keep before reopening.").assertIsDisplayed()
         compose.onNodeWithText("Stay").performClick()
         assertEquals("Typed here", note.typed)
@@ -215,7 +215,7 @@ class EntryFormTest : CareScreens() {
         awaitText("This entry was deleted")
         compose.onNodeWithText("Reopen entry").assertDoesNotExist()
         compose.onNodeWithText("Close").performClick()
-        compose.onNodeWithText("Leave without saving?").assertIsDisplayed()
+        compose.awaitDialog("Leave without saving?")
     }
 
     @Test

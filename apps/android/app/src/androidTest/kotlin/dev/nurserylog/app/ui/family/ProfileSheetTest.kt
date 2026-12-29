@@ -13,6 +13,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
 import dev.nurserylog.app.ui.care.CareScreens
+import dev.nurserylog.app.ui.care.awaitDialog
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -46,7 +47,7 @@ class ProfileSheetTest : CareScreens() {
         assertTrue("An alert must not lead away from it", app.unsaved)
 
         compose.onNodeWithContentDescription("Close").performClick()
-        compose.onNodeWithText("Discard changes?").assertIsDisplayed()
+        compose.awaitDialog("Discard changes?")
         compose.onNodeWithText("Keep editing").performClick()
 
         title.performTouchInput { swipeDown() }
