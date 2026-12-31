@@ -116,7 +116,7 @@ sh .agents/skills/verify/scripts/verify.sh android           # core tests, lint,
 sh .agents/skills/verify/scripts/verify.sh android-e2e       # needs a running emulator
 ```
 
-`native-contract` fails when design tokens, icons, artwork or golden fixtures no longer match the web code. Fix it with `node scripts/native/generate.ts`, then run both platforms: their cores must reproduce the new fixtures. The end-to-end tiers start a disposable family server through `scripts/native/e2e.sh` on ports 9190 and 9191, so only one can run at a time. Choose another simulator with `IOS_DESTINATION`, another emulator with `ANDROID_SERIAL`. Results go to `test-results/`.
+`native-contract` fails when design tokens, icons, artwork or golden fixtures no longer match the web code. Fix it with `node scripts/native/generate.ts`, then run both platforms: their cores must reproduce the new fixtures. The end-to-end tiers start a disposable family server through `scripts/native/e2e.sh` on ports 9190 and 9191, so only one can run at a time. Choose another simulator with `IOS_DESTINATION`, another emulator with `ANDROID_SERIAL`. Results go to `test-results/`. On GitHub only, an iPhone test that fails gets one more try. If it then passes, the job shows a warning, lists it in its summary and uploads both result bundles.
 
 For anything these can't show (look, large text, alerts, two caregivers, printing), use the [verify-native skill](../verify-native/SKILL.md).
 
