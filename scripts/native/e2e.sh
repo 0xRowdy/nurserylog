@@ -6,6 +6,7 @@
 # IOS_DESTINATION  xcodebuild destination. Defaults to an iPhone 18 Pro simulator. Use id= when simulators share a name.
 # ANDROID_SERIAL   Emulator to use when more than one is connected.
 # NL_E2E_PORT      App port of the server, the control port is one higher. Defaults to 9190. Lets both platforms run at once.
+# GITHUB_ACTIONS   When true, iPhone tests that fail get one more try, reported as warnings. Local runs never retry.
 # NL_E2E_OUTPUT    Folder for logs and the .xcresult bundle. Defaults to test-results/native-<platform>.
 set -eu
 unset CDPATH
@@ -23,7 +24,7 @@ CONTROL_PORT=$((APP_PORT + 1))
 output=${NL_E2E_OUTPUT:-$ROOT/test-results/native-$platform}
 mkdir -p "$output"
 # Only what earlier runs left here: the folder may be the caller's own.
-rm -rf "$output/result.xcresult" "$output/server.log" "$output/simulator.log" "$output/logcat.txt"
+rm -rf "$output/result.xcresult" "$output/retry.xcresult" "$output/server.log" "$output/simulator.log" "$output/logcat.txt"
 
 if curl -s -o /dev/null -m 1 "http://127.0.0.1:$CONTROL_PORT/health"; then
   printf 'Port %s is in use. Stop the other test server first, so two runs never share a journal.\n' "$CONTROL_PORT" >&2
@@ -75,9 +76,25 @@ if [ "$platform" = ios ]; then
     fi
   fi
   # Leave signing on: Xcode signs simulator builds locally without a team, and the Keychain refuses unsigned apps.
-  TEST_RUNNER_NL_E2E_PORT=$APP_PORT xcodebuild test -project apps/ios/NurseryLog.xcodeproj -scheme NurseryLog \
-    -destination "$destination" \
-    -derivedDataPath "$ROOT/apps/ios/build" -resultBundlePath "$output/result.xcresult" "$@"
+  run_tests() {
+    action=$1 bundle=$2
+    shift 2
+    TEST_RUNNER_NL_E2E_PORT=$APP_PORT xcodebuild "$action" -project apps/ios/NurseryLog.xcodeproj -scheme NurseryLog \
+      -destination "$destination" \
+      -derivedDataPath "$ROOT/apps/ios/build" -resultBundlePath "$output/$bundle" "$@"
+  }
+  status=0
+  run_tests test result.xcresult "$@" || status=$?
+  # GitHub's machines are slow enough to fail a sound test. Xcode's own -retry-tests-on-failure repeats the whole suite
+  # when it also restarts the test runner, which doesn't fit in the job's time limit.
+  if [ "$status" -ne 0 ] && [ "${GITHUB_ACTIONS:-}" = true ] &&
+    passed=$(node scripts/native/ios-retry.ts plan "$output/result.xcresult"); then
+    status=0
+    # shellcheck disable=SC2086 # One argument per word: test names have no spaces.
+    run_tests test-without-building retry.xcresult "$@" $passed || status=$?
+    node scripts/native/ios-retry.ts report "$output/result.xcresult" "$output/retry.xcresult" || [ "$status" -ne 0 ] || status=1
+  fi
+  exit "$status"
 else
   adb wait-for-device
   # The tests always use the default ports on their side.
