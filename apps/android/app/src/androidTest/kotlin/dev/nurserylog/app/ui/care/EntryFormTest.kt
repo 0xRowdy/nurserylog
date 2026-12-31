@@ -39,6 +39,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
@@ -323,7 +324,8 @@ class EntryFormTest : CareScreens() {
 
     /** Saves, and returns what arrived once the form can be used again. */
     private fun FamilyServer.nextSave(): String {
-        compose.onNodeWithTag("entry-save").performClick()
+        // Not a tap: the keyboard can move the button between finding it and touching it.
+        compose.onNodeWithTag("entry-save").performSemanticsAction(SemanticsActions.OnClick)
         val body = saves.poll(TIMEOUT, TimeUnit.MILLISECONDS)
         assertNotNull("Nothing was sent", body)
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag("entry-save") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
