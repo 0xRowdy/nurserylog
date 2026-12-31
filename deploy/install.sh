@@ -35,20 +35,36 @@ if [ ! -e "$data" ]; then
   if [ "$(id -u)" = 0 ]; then chown "$uid:$gid" "$data"; fi
 fi
 [ -d "$data" ] && [ ! -L "$data" ] || fail 'Choose a local data directory, outside the kit.'
+backup=${BACKUP_DIR:-}
+if [ -n "$backup" ]; then
+  case "$backup" in /|*,*) fail 'Choose a dedicated backup folder without a comma.' ;; /*) ;; *) fail 'BACKUP_DIR must be an absolute path.' ;; esac
+  [ "$backup" != "$data" ] || fail 'Keep BACKUP_DIR separate from the live data directory.'
+  [ -d "$backup" ] && [ ! -L "$backup" ] || fail 'BACKUP_DIR must be an existing mounted folder.'
+fi
 # In host mode the server binds directly to loopback, including on older NAS
 # engines where published Docker ports may be reachable from the local network.
 set -- --network host --user "$uid:$gid" --cap-drop ALL --security-opt no-new-privileges:true \
   --read-only --tmpfs /tmp:noexec,nosuid,nodev,size=32m --mount "type=bind,source=$data,target=/state/data" \
-  -e HOST=127.0.0.1 -e "PORT=$port" -e "PUBLIC_ORIGIN=$origin" -e "VAPID_SUBJECT=${VAPID_SUBJECT:-}"
+  -e HOST=127.0.0.1 -e "PORT=$port" -e "PUBLIC_ORIGIN=$origin" -e "VAPID_SUBJECT=${VAPID_SUBJECT:-}" \
+  -e "BACKUP_TIME=${BACKUP_TIME:-}" -e "BACKUP_RETENTION_DAYS=${BACKUP_RETENTION_DAYS:-}"
+if [ -n "$backup" ]; then
+  set -- "$@" --mount "type=bind,source=$backup,target=/backups" -e BACKUP_DIR=/backups
+fi
 # Check the actual container user's access before starting a restarting service.
 docker run --rm "$@" "$image" node --input-type=module -e '
   import { accessSync, constants, readdirSync, statSync } from "node:fs"
   import { createServer } from "node:net"
-  const { DATA_DIR, PUBLIC_ORIGIN, HOST, PORT } = process.env
+  import { parseBackupConfig } from "./server/backup.ts"
+  const { DATA_DIR, PUBLIC_ORIGIN, HOST, PORT, BACKUP_DIR, BACKUP_TIME, BACKUP_RETENTION_DAYS } = process.env
   if (new URL(PUBLIC_ORIGIN).origin !== PUBLIC_ORIGIN) throw Error("Use an HTTPS origin with no path, credentials or default port.")
+  parseBackupConfig({ dataDir: DATA_DIR, backupDir: BACKUP_DIR, backupTime: BACKUP_TIME, backupRetentionDays: BACKUP_RETENTION_DAYS })
   const stat = statSync(DATA_DIR)
   if (stat.uid !== process.getuid() || (stat.mode & 0o077)) throw Error("Use an owner-only data folder (mode 700) owned by UID " + process.getuid())
   accessSync(DATA_DIR, constants.R_OK | constants.W_OK | constants.X_OK)
+  if (BACKUP_DIR) {
+    if (!statSync(BACKUP_DIR).isDirectory()) throw Error("BACKUP_DIR must be a folder.")
+    accessSync(BACKUP_DIR, constants.R_OK | constants.W_OK | constants.X_OK)
+  }
   const files = readdirSync(DATA_DIR)
   if (files.length && !files.includes("nurserylog.sqlite")) throw Error("Use an empty folder or an existing journal.")
   const server = createServer()

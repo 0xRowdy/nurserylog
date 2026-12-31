@@ -1,0 +1,270 @@
+{
+  "baby": {
+    "name": "Riley",
+    "birthDate": "2026-09-20",
+    "units": "us"
+  },
+  "newborn": {
+    "enabled": true,
+    "from": "end",
+    "minutes": 180
+  },
+  "pushEnabled": false,
+  "me": {
+    "id": "m1",
+    "name": "Sam",
+    "owner": true,
+    "revoked": false
+  },
+  "members": [
+    {
+      "id": "m1",
+      "name": "Sam",
+      "owner": true,
+      "revoked": false
+    },
+    {
+      "id": "m2",
+      "name": "Alex",
+      "owner": false,
+      "revoked": false
+    },
+    {
+      "id": "m3",
+      "name": "Pat",
+      "owner": false,
+      "revoked": true
+    }
+  ],
+  "entries": [
+    {
+      "id": "00000000-0000-4000-8000-000000000020",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "visit",
+      "title": "Well-baby checkup",
+      "start": 1793906430000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "feed",
+      "method": "bottle",
+      "milk": "breast",
+      "amountMl": 90,
+      "start": 1793647230000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "feed",
+      "method": "bottle",
+      "milk": "formula",
+      "amountMl": 118.294,
+      "start": 1793647230000,
+      "end": 1793647950000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "feed",
+      "method": "bottle",
+      "amountMl": 60,
+      "start": 1793647230000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "feed",
+      "method": "solids",
+      "food": "Avocado, 2 teaspoons",
+      "start": 1793647230000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "diaper",
+      "diaper": "both",
+      "color": "Mustard",
+      "start": 1793647230000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "diaper",
+      "diaper": "dry",
+      "start": 1793647230000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "sleep",
+      "start": 1793647230000,
+      "running": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "pump",
+      "side": "both",
+      "amountMl": 88,
+      "start": 1793647230000,
+      "end": 1793648130000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "pump",
+      "side": "right",
+      "start": 1793647230000,
+      "running": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "growth",
+      "weightG": 4490,
+      "lengthCm": 55,
+      "headCm": 37,
+      "start": 1793647230000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "growth",
+      "headCm": 36.35,
+      "start": 1793647230000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "temperature",
+      "tempC": 37.777,
+      "start": 1793647230000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "tummy",
+      "start": 1793647230000,
+      "end": 1793647590000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "medicine",
+      "title": "Vitamin D",
+      "dose": "1 drop",
+      "start": 1793647230000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000018",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "vaccine",
+      "title": "Hepatitis B",
+      "start": 1793647230000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000019",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "milestone",
+      "title": "First smile",
+      "start": 1793647230000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000021",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "note",
+      "note": "Fresh bottles",
+      "start": 1793647230000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "feed",
+      "method": "nursing",
+      "side": "both",
+      "start": 1793646930000,
+      "running": true
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "feed",
+      "method": "nursing",
+      "side": "left",
+      "start": 1793643630000,
+      "end": 1793644830000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "author": "m1",
+      "updatedBy": "m1",
+      "version": 1,
+      "hasPhoto": false,
+      "kind": "sleep",
+      "start": 1793636430000,
+      "end": 1793642130000
+    }
+  ],
+  "revision": 42
+}

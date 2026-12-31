@@ -8,6 +8,7 @@ export type ImportSource =
   | 'sprout'
   | 'cubtale'
   | 'nara'
+  | 'hatch'
   | 'baby-tracker'
   | 'baby-buddy'
   | 'generic'
@@ -59,6 +60,13 @@ export const importSources: readonly SourceGuide[] = [
     name: 'Nara Baby',
     formats: '.csv',
     exportSteps: 'In Nara Baby, tap the child avatar on the Activity screen (or Account → Family → Child) and choose Export Data as CSV.',
+  },
+  {
+    id: 'hatch',
+    name: 'Hatch Baby',
+    formats: '.csv',
+    exportSteps: 'In the Hatch Baby / Hatch Grow app, open More → Share Hatch Baby → Export Your Baby’s Data and email yourself the CSV file.',
+    note: 'Supports Hatch Grow exports with weight, length, feeding, pumping, diaper, sleep, and note records (including sectioned exports).',
   },
   {
     id: 'baby-tracker',
@@ -279,8 +287,19 @@ export function parseCsv(input: string): { headers: string[], rows: Record<strin
   let headerIdx = 0
   if (records.length > 1 && records[0]!.length === 1 && records[1]!.length > 2) headerIdx = 1
   const rawHeaders = records[headerIdx]!.slice(0, maxCsvColumns).map(h => h.trim())
+  const maxRowIdx = Math.min(records.length, headerIdx + 1 + maxCsvRows)
+  // Trim empty trailing columns produced by exports with trailing commas (e.g. Hatch Baby).
+  let colCount = rawHeaders.length
+  while (colCount > 1 && !rawHeaders[colCount - 1]) {
+    let anyData = false
+    for (let r = headerIdx + 1; r < maxRowIdx; r++) {
+      if (records[r]![colCount - 1]?.trim()) { anyData = true; break }
+    }
+    if (anyData) break
+    colCount--
+  }
   const counts = new Map<string, number>()
-  const headers = rawHeaders.map((h, i) => {
+  const headers = rawHeaders.slice(0, colCount).map((h, i) => {
     const base = h || `Column ${i + 1}`
     const key = base.toLowerCase()
     const seen = (counts.get(key) ?? 0) + 1
@@ -288,7 +307,6 @@ export function parseCsv(input: string): { headers: string[], rows: Record<strin
     return seen > 1 ? `${base} (${seen})` : base
   })
   const rows: Record<string, string>[] = []
-  const maxRowIdx = Math.min(records.length, headerIdx + 1 + maxCsvRows)
   for (let r = headerIdx + 1; r < maxRowIdx; r++) {
     const cells = records[r]!
     const obj: Record<string, string> = {}
@@ -636,7 +654,7 @@ function extractFilenameChild(filename: string): string | undefined {
   if (!match) return undefined
   const prefix = match[1]!.trim()
   // Avoid generic prefixes like "baby_tracker" or "export"
-  if (!prefix || /^(?:export|baby|baby_tracker|huckleberry|sprout|cubtale|nara|babyconnect|babybuddy)$/i.test(prefix)) return undefined
+  if (!prefix || /^(?:export|baby|baby_tracker|huckleberry|sprout|cubtale|nara|hatch|hatch_baby|hatchbaby|babyconnect|babybuddy)$/i.test(prefix)) return undefined
   return prefix
 }
 
@@ -781,6 +799,14 @@ export function detectCsvSource(headers: string[], filename = ''): Exclude<Impor
   if (headers.some(h => /^\[(?:breastfeed|bottle|sleep|diaper|pump|growth|medicine|temperature|solids|tummy|vaccine|milestone)\]/i.test(h))
     || norm.has('start date time epoch') || (norm.has('profile name') && norm.has('created by caregiver'))) {
     return 'nara'
+  }
+
+  // Hatch Baby / Hatch Grow signature: Baby Name, Start Time, End Time, Activity, Amount, Percentile, Duration, Info, Notes
+  if (norm.has('activity') && norm.has('start time')
+    && ((norm.has('baby name') && norm.has('percentile'))
+      || (norm.has('percentile') && norm.has('info'))
+      || (/hatch/.test(file) && norm.has('info')))) {
+    return 'hatch'
   }
 
   // Baby Connect signature: Activity + Start Time/Date + (Extra data | Duration min | Caregiver)
@@ -1080,6 +1106,143 @@ function parseNaraRow(row: Record<string, string>, headers: string[], units: Uni
   return { id: makeId(), kind: 'note', start, title: cleanText(typeRaw, 200), note: cleanText(noteRaw, 4000) }
 }
 
+function isHatchSectionBanner(row: Record<string, string>, headers: string[]): boolean {
+  if (Object.keys(row).length !== 1) return false
+  const firstVal = (row[headers[0]!] ?? '').trim()
+  return /^===\s*(?:BEGIN|END)\b.*===$/i.test(firstVal)
+}
+
+function parseHatchDurationMs(raw: string): number | undefined {
+  const s = raw.trim()
+  if (!s) return undefined
+  // Hatch's numeric-only exports (e.g. "0.016667", "1.500000") store decimal hours
+  const hint = /^\d+\.\d+$/.test(s) && Number(s) <= 24 ? 'hours' : 'minutes'
+  return parseDurationMs(s, hint)
+}
+
+function parseHatchRow(row: Record<string, string>, headers: string[], units: Units, dateOrder: DateOrder, makeId: () => string): EntryInput | string {
+  const activityRaw = getField(row, headers, ['activity', 'type', 'category'])
+  const startRaw = getField(row, headers, ['start time', 'start', 'time', 'date'])
+  const endRaw = getField(row, headers, ['end time', 'end'])
+  const amountRaw = getField(row, headers, ['amount', 'quantity', 'volume', 'value'])
+  const durRaw = getField(row, headers, ['duration'])
+  const info = getField(row, headers, ['info', 'details', 'detail', 'subtype'])
+  const notes = getField(row, headers, ['notes', 'note'])
+
+  const start = parseTimestamp(startRaw, undefined, dateOrder)
+  if (!start) return 'Missing or invalid Start Time.'
+
+  const durMs = parseHatchDurationMs(durRaw)
+  const end = resolveEndTime(start, endRaw, undefined, durMs, dateOrder)
+  const act = activityRaw.toLowerCase().trim()
+
+  if (act === 'weight') {
+    const weightG = parseWeightG(amountRaw || info, '', units)
+    return { id: makeId(), kind: 'growth', start, weightG, note: joinNotes(info, notes) }
+  }
+
+  if (act === 'length' || act === 'height') {
+    const lengthCm = parseLengthCm(amountRaw || info, '', units)
+    return { id: makeId(), kind: 'growth', start, lengthCm, note: joinNotes(info, notes) }
+  }
+
+  if (act === 'head' || act === 'head circumference') {
+    const headCm = parseLengthCm(amountRaw || info, '', units)
+    return { id: makeId(), kind: 'growth', start, headCm, note: joinNotes(info, notes) }
+  }
+
+  if (act === 'sleep' || act === 'nap') {
+    return { id: makeId(), kind: 'sleep', start, end, note: joinNotes(info, notes) }
+  }
+
+  if (act === 'diaper' || act === 'diapers') {
+    const diaper = parseDiaperStatus(info) ?? parseDiaperStatus(notes)
+    const color = parseDiaperColor(`${info} ${notes}`)
+    const isPureStatus = /^(?:wet|dirty|both|mixed|dry|clean|pee|poop|poo|bm|stool|wet\s*[&+/]\s*dirty|dirty\s*[&+/]\s*wet)$/i.test(info)
+    return { id: makeId(), kind: 'diaper', start, diaper, color, note: joinNotes(info && !isPureStatus && info, notes) }
+  }
+
+  if (act === 'pump' || act === 'pumping') {
+    const leftVolMatch = info.match(/\bleft\b\s*:?\s*(\d+(?:[.,]\d+)?\s*(?:fl\.?\s*oz|oz|ounces?|ml|milliliters?|millilitres?)\b)/i)
+    const rightVolMatch = info.match(/\bright\b\s*:?\s*(\d+(?:[.,]\d+)?\s*(?:fl\.?\s*oz|oz|ounces?|ml|milliliters?|millilitres?)\b)/i)
+    const leftMl = leftVolMatch ? (parseVolumeMl(leftVolMatch[1]!, '', units) ?? 0) : 0
+    const rightMl = rightVolMatch ? (parseVolumeMl(rightVolMatch[1]!, '', units) ?? 0) : 0
+    const infoHasVolUnit = /\b(?:fl\.?\s*oz|oz|ounces?|ml|milliliters?|millilitres?)\b/i.test(info)
+    const amountMl = leftMl + rightMl > 0
+      ? round(leftMl + rightMl, 1)
+      : (parseVolumeMl(amountRaw, '', units) ?? (infoHasVolUnit ? parseVolumeMl(info, '', units) : undefined))
+    const leftDurMatch = info.match(/\bleft\b\s*:?\s*(\d+(?:\.\d+)?\s*(?:h(?:ours?|rs?)?|m(?:in(?:utes?|s)?)?|s(?:ec(?:onds?|s)?)?)|\d{1,3}:\d{2}(?::\d{2})?)/i)
+    const rightDurMatch = info.match(/\bright\b\s*:?\s*(\d+(?:\.\d+)?\s*(?:h(?:ours?|rs?)?|m(?:in(?:utes?|s)?)?|s(?:ec(?:onds?|s)?)?)|\d{1,3}:\d{2}(?::\d{2})?)/i)
+    const leftMs = leftDurMatch ? (parseDurationMs(leftDurMatch[1]!) ?? 0) : 0
+    const rightMs = rightDurMatch ? (parseDurationMs(rightDurMatch[1]!) ?? 0) : 0
+    const pumpEnd = end ?? (leftMs + rightMs > 0 ? start + leftMs + rightMs : undefined)
+    const side = leftMl > 0 && rightMl > 0 ? 'both'
+      : leftMl > 0 ? 'left'
+      : rightMl > 0 ? 'right'
+      : leftMs > 0 && rightMs > 0 ? 'both'
+      : leftMs > 0 ? 'left'
+      : rightMs > 0 ? 'right'
+      : parseSide(info)
+    const isPureSide = /^(?:left|right|both)$/i.test(info)
+    return { id: makeId(), kind: 'pump', start, end: pumpEnd, amountMl, side, note: joinNotes(info && !isPureSide && info, notes) }
+  }
+
+  if (act === 'feeding' || act === 'feed' || act === 'bottle' || act === 'nursing' || act === 'breastfeeding' || act === 'breast' || act === 'solids' || act === 'solid' || act === 'food') {
+    if (act === 'solids' || act === 'solid' || act === 'food' || /\b(?:solids?|puree|food)\b/i.test(info)) {
+      const food = cleanText(info && !/^solids?$/i.test(info) ? info : notes, 200)
+      return { id: makeId(), kind: 'feed', method: 'solids', start, end, food, note: joinNotes(amountRaw, notes !== food && notes) }
+    }
+
+    const infoHasVolUnit = /\b(?:fl\.?\s*oz|oz|ounces?|ml|milliliters?|millilitres?)\b/i.test(info)
+    const amountMl = parseVolumeMl(amountRaw, '', units) ?? ((act === 'bottle' || infoHasVolUnit) ? parseVolumeMl(info, '', units) : undefined)
+    if (amountMl) {
+      const milk = parseMilk(`${info} ${activityRaw} ${notes}`)
+        ?? (/\b(?:left|right|breast|nursing)\b/i.test(`${info} ${activityRaw}`) ? 'breast' : undefined)
+      const isPureMilk = /^(?:bottle|formula|breast\s*milk|breastmilk|bm|expressed|mixed)$/i.test(info)
+      return { id: makeId(), kind: 'feed', method: 'bottle', start, end, amountMl, milk, note: joinNotes(info && !isPureMilk && info, notes) }
+    }
+
+    const leftDurMatch = info.match(/\bleft\b\s*:?\s*(\d+(?:\.\d+)?\s*(?:h(?:ours?|rs?)?|m(?:in(?:utes?|s)?)?|s(?:ec(?:onds?|s)?)?)|\d{1,3}:\d{2}(?::\d{2})?)/i)
+    const rightDurMatch = info.match(/\bright\b\s*:?\s*(\d+(?:\.\d+)?\s*(?:h(?:ours?|rs?)?|m(?:in(?:utes?|s)?)?|s(?:ec(?:onds?|s)?)?)|\d{1,3}:\d{2}(?::\d{2})?)/i)
+    const leftMs = leftDurMatch ? (parseDurationMs(leftDurMatch[1]!) ?? 0) : 0
+    const rightMs = rightDurMatch ? (parseDurationMs(rightDurMatch[1]!) ?? 0) : 0
+    const nursingEnd = end ?? (leftMs + rightMs > 0 ? start + leftMs + rightMs : undefined)
+    const side: 'left' | 'right' | 'both' =
+      leftMs > 0 && rightMs > 0 ? 'both'
+      : leftMs > 0 ? 'left'
+      : rightMs > 0 ? 'right'
+      : parseSide(`${info} ${activityRaw}`) ?? 'both'
+    const isPureSide = /^(?:left|right|both|breast|nursing|breastfeeding)$/i.test(info)
+    return { id: makeId(), kind: 'feed', method: 'nursing', start, end: nursingEnd, side, note: joinNotes(info && !isPureSide && info, notes) }
+  }
+
+  const mapped = classifyActivity(activityRaw, info)
+  if (mapped?.kind === 'tummy') {
+    return { id: makeId(), kind: 'tummy', start, end, note: joinNotes(info, notes) }
+  }
+  if (mapped?.kind === 'temperature') {
+    const tempC = parseTempC(amountRaw || info, '', units)
+    return { id: makeId(), kind: 'temperature', start, tempC, note: joinNotes(info && !parseTempC(info, '', units) && info, notes) }
+  }
+  if (mapped?.kind === 'medicine') {
+    const title = cleanText(info || notes, 200)
+    return { id: makeId(), kind: 'medicine', start, title, dose: cleanText(amountRaw, 200), note: cleanText(notes !== title ? notes : '', 4000) }
+  }
+  if (mapped?.kind === 'vaccine') {
+    const title = cleanText(info || notes || activityRaw, 200)
+    return { id: makeId(), kind: 'vaccine', start, title, dose: cleanText(amountRaw, 200), note: cleanText(notes !== title ? notes : '', 4000) }
+  }
+  if (mapped?.kind === 'milestone' || mapped?.kind === 'visit' || mapped?.kind === 'note') {
+    const title = cleanText(info || (activityRaw && !/^notes?$/i.test(activityRaw) ? activityRaw : ''), 200)
+    return { id: makeId(), kind: mapped.kind, start, title, note: cleanText(notes, 4000) }
+  }
+  if (act === 'photo' || act === 'photos') {
+    return { id: makeId(), kind: 'note', start, title: cleanText(info || (notes ? 'Photo' : ''), 200), note: cleanText(notes, 4000) }
+  }
+
+  return { id: makeId(), kind: 'note', start, title: cleanText(activityRaw || info, 200), note: joinNotes(amountRaw, info && info !== activityRaw && info, notes) }
+}
+
 function parseBabyBuddyRow(row: Record<string, string>, headers: string[], filename: string, units: Units, dateOrder: DateOrder, makeId: () => string): EntryInput | string {
   const norm = new Set(headers.map(normHeader))
   const note = cleanText(getField(row, headers, ['notes', 'note']), 4000)
@@ -1188,7 +1351,7 @@ function parseGenericOrAppRow(
   const amountF = pick(mapping?.amount, [/^quantity/, /^amount/, /^volume/, 'totalamount', 'total amount', 'total volume', 'value', 'dose', 'dosage'])
   const unitF = pick(mapping?.unit, ['unit', 'units'])
   const sideF = pick(mapping?.side, ['side', 'breast', 'breast side'])
-  const detailF = pick(mapping?.detail, ['extra data', 'text', 'details', 'detail', 'location', 'medicine', 'medication', 'vaccine', 'milestone', 'title'])
+  const detailF = pick(mapping?.detail, ['extra data', 'text', 'details', 'detail', 'info', 'location', 'medicine', 'medication', 'vaccine', 'milestone', 'title'])
   const noteF = pick(mapping?.note, ['notes', 'note', 'comments', 'comment', 'memo', 'description'])
 
   const leftDurF = pick(undefined, [/left.*dur/, /^left\s*\(min/])
@@ -1445,7 +1608,7 @@ export function suggestColumnMap(headers: string[]): ColumnMap {
     amount: findHeader(headers, [/^quantity/, /^amount/, /^volume/, 'totalamount', 'total amount', 'value', 'dose']),
     unit: findHeader(headers, ['unit', 'units']),
     side: findHeader(headers, ['side', 'breast']),
-    detail: findHeader(headers, ['extra data', 'text', 'details', 'detail', 'location', 'title']),
+    detail: findHeader(headers, ['extra data', 'text', 'details', 'detail', 'info', 'location', 'title']),
     note: findHeader(headers, ['notes', 'note', 'comments', 'comment', 'memo']),
   }
 }
@@ -1528,6 +1691,10 @@ export function parseImportFiles(files: readonly ImportFile[], options: ParseOpt
 
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i]!
+      if (detected === 'hatch' && isHatchSectionBanner(row, headers)) {
+        totalRows--
+        continue
+      }
       const rowNum = i + 2
       const rowChild = (childCol ? row[childCol]?.trim() : '') || fileChild || undefined
       if (rowChild) childrenSet.add(rowChild)
@@ -1539,6 +1706,8 @@ export function parseImportFiles(files: readonly ImportFile[], options: ParseOpt
         parsed = parseHuckleberryRow(row, headers, units, dateOrder, makeId)
       } else if (detected === 'nara') {
         parsed = parseNaraRow(row, headers, units, dateOrder, makeId)
+      } else if (detected === 'hatch') {
+        parsed = parseHatchRow(row, headers, units, dateOrder, makeId)
       } else if (detected === 'baby-buddy') {
         parsed = parseBabyBuddyRow(row, headers, base, units, dateOrder, makeId)
       } else {

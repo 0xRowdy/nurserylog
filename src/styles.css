@@ -398,6 +398,10 @@ dialog[open] {animation:arrive .24s cubic-bezier(.17,.77,.22,1)}
 .import-controls label {min-width:150px}
 .import-guide {display:grid;gap:6px;padding:13px 15px;border-radius:12px;background:var(--soft)}
 .import-guide strong {font-size:.96rem;color:var(--ink)}
+.backup-summary {display:grid;gap:7px;padding:13px 15px;border-radius:12px;background:var(--soft)}
+.backup-summary .connection-status {font-variant-numeric:tabular-nums}
+.backup-meta {margin:0;font-size:.92rem;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.backup-settings small {overflow-wrap:anywhere}
 .import-guide p {font-size:.92rem}
 .import-file-status,.import-sheet small,.import-issues li {overflow-wrap:anywhere}
 .import-child-picker {display:grid;gap:7px;padding:13px 15px;border-radius:12px;background:var(--diaper-bg);color:var(--diaper)}

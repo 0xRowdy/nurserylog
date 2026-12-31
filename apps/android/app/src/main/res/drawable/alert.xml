@@ -1,0 +1,7 @@
+<!-- The moon and star of the launcher icon, cropped for the status bar. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="340" android:viewportHeight="340">
+    <group android:translateX="-74" android:translateY="-89">
+        <path android:pathData="M373 283c-94 31-180-47-156-148 3-10-7-16-16-12a146 146 0 1 0 187 175c2-9-6-18-15-15Z" android:fillColor="#fff"/>
+        <path android:pathData="M317 108q5 51 52 58-46 8-52 57-8-49-55-57 46-8 55-58Z" android:fillColor="#fff"/>
+    </group>
+</vector>

@@ -25,6 +25,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: sh .agents/skills/verify/scripts/verify.sh skill
       - run: sh .agents/skills/verify/scripts/verify.sh backend
+      - run: sh .agents/skills/verify/scripts/verify.sh native-contract
 
   mobile:
     name: Mobile browser tests
