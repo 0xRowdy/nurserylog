@@ -1,9 +1,10 @@
 import { createServer } from 'node:http'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { createReadStream, existsSync, readFileSync } from 'node:fs'
+import { createReadStream, existsSync, readFileSync, rmSync } from 'node:fs'
 import { realpath, stat } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { pipeline } from 'node:stream/promises'
+import { BackupError, createBackupManager, parseBackupConfig } from './backup.ts'
 import { hash, openStore, sessionSeconds } from './store.ts'
 import { ApiError, check, object } from './validate.ts'
 import { pairingLink } from '../shared/pairing.ts'
@@ -78,18 +79,31 @@ function pushSubject(origin?: string, subject?: string) {
   throw new Error('VAPID_SUBJECT must be a mailto: address or an HTTPS contact URL.')
 }
 
-type Options = { dataDir: string, publicOrigin?: string, vapidSubject?: string, pushTransport?: PushTransport }
-export function createApp({ dataDir, publicOrigin, vapidSubject, pushTransport }: Options) {
+type Options = {
+  dataDir: string
+  publicOrigin?: string
+  vapidSubject?: string
+  pushTransport?: PushTransport
+  backupDir?: string
+  backupTime?: string
+  backupRetentionDays?: string | number
+}
+export function createApp({
+  dataDir, publicOrigin, vapidSubject, pushTransport, backupDir, backupTime, backupRetentionDays
+}: Options) {
   if (resolve(dataDir) === root || resolve(dataDir).startsWith(root + sep)) {
     throw new Error('Keep DATA_DIR outside the public dist directory.')
   }
   const origin = parseOrigin(publicOrigin)
+  const subject = pushSubject(origin, vapidSubject)
+  const backupConfig = parseBackupConfig({ dataDir, backupDir, backupTime, backupRetentionDays, publicRoot: root })
   const secure = origin?.startsWith('https://')
   const sessionPath = '/api/nl/'
   const sessionName = secure ? '__Secure-nl' : 'nl-local'
   const sessionCookie = (value: string) =>
     `${sessionName}=${value}; Path=${sessionPath}; HttpOnly; SameSite=Strict; Max-Age=${value ? sessionSeconds : 0}${secure ? '; Secure' : ''}`
-  const store = openStore(dataDir, pushSubject(origin, vapidSubject), pushTransport)
+  const store = openStore(dataDir, subject, pushTransport)
+  const backups = createBackupManager(dataDir, backupConfig)
   const streams = new Map<ServerResponse, string>()
   let revision = store.revision()
 
@@ -208,6 +222,39 @@ export function createApp({ dataDir, publicOrigin, vapidSubject, pushTransport }
         if (method === 'POST') return response(res, store.homeAssistant.rotate())
         return response(res, store.homeAssistant.revoke())
       }
+      if (endpoint === 'backups' && (method === 'GET' || method === 'POST')) {
+        check(me.owner, 'Only the owner can manage backups.', 403)
+        if (method === 'GET') return response(res, backups.status())
+        limit(digest + 'backup', 5)
+        try {
+          return response(res, await backups.runNow())
+        } catch (error) {
+          if (error instanceof BackupError) throw new ApiError(error.code === 'BUSY' ? 409 : 502, error.message)
+          throw error
+        }
+      }
+      if (endpoint === 'backups/download' && method === 'GET') {
+        check(me.owner, 'Only the owner can download a backup.', 403)
+        limit(digest + 'backup-download', 5)
+        let file = ''
+        try {
+          file = await backups.createDownload()
+          const info = await stat(file)
+          const date = new Date().toISOString().slice(0, 10)
+          res.writeHead(200, {
+            'Content-Type': 'application/vnd.sqlite3',
+            'Content-Length': info.size,
+            'Content-Disposition': `attachment; filename="nurserylog-${date}.sqlite"`,
+          })
+          await pipeline(createReadStream(file), res)
+          return
+        } catch (error) {
+          if (!res.headersSent && error instanceof BackupError) throw new ApiError(502, error.message)
+          throw error
+        } finally {
+          if (file) rmSync(file, { force: true })
+        }
+      }
       if (endpoint === 'push' && (method === 'GET' || method === 'PUT' || method === 'DELETE')) {
         if (method === 'PUT') store.push.subscribe(digest, input)
         if (method === 'DELETE') store.push.remove(digest)
@@ -259,6 +306,7 @@ export function createApp({ dataDir, publicOrigin, vapidSubject, pushTransport }
   server.once('close', () => {
     clearInterval(heartbeat)
     clearInterval(reminders)
+    backups.close()
     store.close()
   })
   return server
@@ -305,7 +353,14 @@ if (import.meta.main) {
   } else {
     const host = process.env.HOST || '127.0.0.1'
     const port = Number(process.env.PORT || 9182)
-    const server = createApp({ dataDir, publicOrigin: process.env.PUBLIC_ORIGIN, vapidSubject: process.env.VAPID_SUBJECT })
+    const server = createApp({
+      dataDir,
+      publicOrigin: process.env.PUBLIC_ORIGIN,
+      vapidSubject: process.env.VAPID_SUBJECT,
+      backupDir: process.env.BACKUP_DIR,
+      backupTime: process.env.BACKUP_TIME,
+      backupRetentionDays: process.env.BACKUP_RETENTION_DAYS,
+    })
     server.listen(port, host, () => console.log(`NurseryLog listening on ${host}:${port}`))
     const stop = () => {
       server.close()

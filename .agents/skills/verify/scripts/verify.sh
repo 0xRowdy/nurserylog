@@ -7,7 +7,7 @@ ROOT=$(cd -- "$(dirname "$0")/../../../.." && pwd)
 cd "$ROOT"
 
 usage() {
-  printf 'Usage: sh .agents/skills/verify/scripts/verify.sh <skill|backend|mobile|home-assistant|docker-kit [amd64|arm64]|shortcut|all>\n' >&2
+  printf 'Usage: sh .agents/skills/verify/scripts/verify.sh <skill|backend|mobile|home-assistant|docker-kit [amd64|arm64]|shortcut|native-contract|ios|ios-e2e|android|android-e2e|all>\n' >&2
   exit 2
 }
 
@@ -22,6 +22,7 @@ check_skill() {
   for script in \
     .agents/skills/verify/scripts/verify.sh \
     scripts/docker-kit.sh \
+    scripts/native/e2e.sh \
     tests/docker-kit.sh \
     tests/home-assistant.sh \
     deploy/install.sh
@@ -117,6 +118,16 @@ check_skill() {
       assert(skill.includes("`" + mod + "`"), `Dockerfile runtime dependency ${mod} is not documented in ${skillPath}`)
     }
 
+    // The native skill is checked the same way: metadata, runner modes, npm scripts are the only shared parts.
+    const nativePath = ".agents/skills/verify-native/SKILL.md"
+    const native = readFileSync(nativePath, "utf8")
+    assert(/^---\nname: verify-native\n/.test(native), "Skill frontmatter must declare name: verify-native")
+    for (const match of native.matchAll(/`(apps\/[^`\s*<>]+|scripts\/[^`\s*<>]+)`/g)) {
+      if (match[1] !== "apps/ios/build") statSync(match[1])
+    }
+    for (const match of native.matchAll(/node (scripts\/[\w/.-]+)/g)) statSync(match[1])
+    for (const match of native.matchAll(/\]\((\.\.\/[^)#]+)/g)) statSync(".agents/skills/verify-native/" + match[1])
+
     console.log(`Verified skill metadata, ${checkedPaths.size} referenced paths, ${handledModes.size} runner modes, npm scripts, and Dockerfile runtime packages.`)
   '
 }
@@ -185,6 +196,34 @@ check_shortcut() {
   python3 scripts/shortcuts/verify.py
 }
 
+check_native_contract() {
+  require_node_modules
+  node scripts/native/generate.ts --check
+}
+
+require_xcode() {
+  if [ "$(uname -s)" != "Darwin" ]; then
+    printf 'iOS verification requires macOS with Xcode 27.\n' >&2
+    exit 1
+  fi
+  # With setup unfinished, simctl and xcodebuild wait forever on a hidden prompt.
+  if ! xcodebuild -checkFirstLaunchStatus >/dev/null 2>&1; then
+    printf 'Finish Xcode setup first: sudo xcodebuild -runFirstLaunch\n' >&2
+    exit 1
+  fi
+}
+
+check_ios() {
+  require_xcode
+  (cd apps/ios/Core && swift test)
+  xcodebuild build-for-testing -project apps/ios/NurseryLog.xcodeproj -scheme NurseryLog \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath apps/ios/build -quiet
+}
+
+check_android() {
+  (cd apps/android && ./gradlew :core:build :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease)
+}
+
 [ "$#" -ge 1 ] || usage
 mode=$1
 case "$mode" in
@@ -194,17 +233,23 @@ case "$mode" in
   home-assistant) [ "$#" -eq 1 ] || usage; check_home_assistant ;;
   docker-kit) [ "$#" -le 2 ] || usage; check_docker_kit "${2:-}" ;;
   shortcut) [ "$#" -eq 1 ] || usage; check_shortcut ;;
+  native-contract) [ "$#" -eq 1 ] || usage; check_native_contract ;;
+  ios) [ "$#" -eq 1 ] || usage; check_ios ;;
+  ios-e2e) shift; require_xcode; sh scripts/native/e2e.sh ios "$@" ;;
+  android) [ "$#" -eq 1 ] || usage; check_android ;;
+  android-e2e) shift; sh scripts/native/e2e.sh android "$@" ;;
   all)
     [ "$#" -eq 1 ] || usage
     check_skill
     check_backend
     check_mobile
+    check_native_contract
     if [ "$(uname -s)" = "Darwin" ]; then
       check_shortcut
     else
       printf 'SKIPPED: shortcut (requires macOS aea/aa tools).\n'
     fi
-    printf 'NOTE: Container tiers (home-assistant, docker-kit) are not run by "all"; run them separately when Docker/Linux is available.\n'
+    printf 'NOTE: Container tiers (home-assistant, docker-kit) and native app tiers (ios, ios-e2e, android, android-e2e) are not run by "all"; run them separately when their toolchains are available.\n'
     ;;
   *) usage ;;
 esac

@@ -4,6 +4,7 @@ import { entryLimits, kinds, type Entry, type Kind, type State } from '../shared
 import { dailyTotals, localDay, sleepEstimate } from '../shared/analytics.ts'
 import { age, dateKey, duration, elapsed, shortDate, time, volume } from '../shared/format.ts'
 import { latestFeed } from '../shared/newborn.ts'
+import { since } from '../shared/summary.ts'
 import { CareIcon, labels, summary } from './entries.tsx'
 import { Sheet } from './ui.tsx'
 import { NextFeed } from './Newborn.tsx'
@@ -53,13 +54,6 @@ function Empty({ onClick }: { onClick: () => void }) {
 
 const handoff = ['feed', 'diaper', 'sleep'] as const
 const quick: Kind[] = ['feed', 'diaper', 'sleep', 'pump', 'milestone']
-
-function since(t: number, now: number) {
-  const minutes = Math.floor((now - t) / 60_000)
-  if (minutes < 1) return 'Just now'
-  if (minutes >= 1440) return Math.floor(minutes / 1440) + 'd ago'
-  return duration(now - t) + ' ago'
-}
 
 export function Today(props: JournalProps & { setupAlerts?: () => void, journal: () => void, trends: () => void, invite:React.ReactNode, handoffGuide:React.ReactNode, quickGuide:React.ReactNode }) {
   const { state, now, onEdit, onAdd, openPicker, journal, trends } = props

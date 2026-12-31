@@ -72,7 +72,7 @@ function Growth({ state: { entries, baby: { units } }, onEdit, onAdd, now }: Pro
       <h1>Growth</h1>
       <button type="button" className="button" onClick={() => onAdd('growth')}><Plus size={18} /> Log growth</button>
     </header>
-    <section className="ins-panel">
+    <section className="ins-panel" data-series="growth">
       <div className="ins-tabs" role="group" aria-label="Growth measurement">
         {measures.map(f => <button type="button" key={f} aria-label={measurements[f]}
           aria-pressed={f === current} onClick={() => setField(f)}>

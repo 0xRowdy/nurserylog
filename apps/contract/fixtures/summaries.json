@@ -1,0 +1,768 @@
+{
+  "labels": {
+    "feed": "Feed",
+    "diaper": "Diaper",
+    "sleep": "Sleep",
+    "pump": "Pump",
+    "growth": "Growth",
+    "milestone": "Milestone",
+    "visit": "Doctor visit",
+    "vaccine": "Vaccine",
+    "medicine": "Medicine",
+    "temperature": "Temperature",
+    "note": "Note",
+    "tummy": "Tummy time"
+  },
+  "cases": [
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "start": 1793643630000,
+        "end": 1793644830000
+      },
+      "units": "us",
+      "expected": [
+        "Nursing",
+        "Left · 20m"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "left",
+        "start": 1793643630000,
+        "end": 1793644830000
+      },
+      "units": "metric",
+      "expected": [
+        "Nursing",
+        "Left · 20m"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "both",
+        "start": 1793646930000,
+        "running": true
+      },
+      "units": "us",
+      "expected": [
+        "Nursing",
+        "Both sides"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "feed",
+        "method": "nursing",
+        "side": "both",
+        "start": 1793646930000,
+        "running": true
+      },
+      "units": "metric",
+      "expected": [
+        "Nursing",
+        "Both sides"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 90,
+        "start": 1793647230000
+      },
+      "units": "us",
+      "expected": [
+        "Bottle",
+        "3.04 fl oz · Breast milk"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "breast",
+        "amountMl": 90,
+        "start": 1793647230000
+      },
+      "units": "metric",
+      "expected": [
+        "Bottle",
+        "90 ml · Breast milk"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "formula",
+        "amountMl": 118.294,
+        "start": 1793647230000,
+        "end": 1793647950000
+      },
+      "units": "us",
+      "expected": [
+        "Bottle",
+        "4 fl oz · Formula · 12m"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "feed",
+        "method": "bottle",
+        "milk": "formula",
+        "amountMl": 118.294,
+        "start": 1793647230000,
+        "end": 1793647950000
+      },
+      "units": "metric",
+      "expected": [
+        "Bottle",
+        "118.3 ml · Formula · 12m"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "feed",
+        "method": "bottle",
+        "amountMl": 60,
+        "start": 1793647230000
+      },
+      "units": "us",
+      "expected": [
+        "Bottle",
+        "2.03 fl oz"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "feed",
+        "method": "bottle",
+        "amountMl": 60,
+        "start": 1793647230000
+      },
+      "units": "metric",
+      "expected": [
+        "Bottle",
+        "60 ml"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "feed",
+        "method": "solids",
+        "food": "Avocado, 2 teaspoons",
+        "start": 1793647230000
+      },
+      "units": "us",
+      "expected": [
+        "Solids",
+        "Avocado, 2 teaspoons"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000006",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "feed",
+        "method": "solids",
+        "food": "Avocado, 2 teaspoons",
+        "start": 1793647230000
+      },
+      "units": "metric",
+      "expected": [
+        "Solids",
+        "Avocado, 2 teaspoons"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "diaper",
+        "diaper": "both",
+        "color": "Mustard",
+        "start": 1793647230000
+      },
+      "units": "us",
+      "expected": [
+        "Diaper",
+        "Wet & dirty · Mustard"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000007",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "diaper",
+        "diaper": "both",
+        "color": "Mustard",
+        "start": 1793647230000
+      },
+      "units": "metric",
+      "expected": [
+        "Diaper",
+        "Wet & dirty · Mustard"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "diaper",
+        "diaper": "dry",
+        "start": 1793647230000
+      },
+      "units": "us",
+      "expected": [
+        "Diaper",
+        "Dry"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000008",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "diaper",
+        "diaper": "dry",
+        "start": 1793647230000
+      },
+      "units": "metric",
+      "expected": [
+        "Diaper",
+        "Dry"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "sleep",
+        "start": 1793636430000,
+        "end": 1793642130000
+      },
+      "units": "us",
+      "expected": [
+        "Sleep",
+        "1h 35m"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000009",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "sleep",
+        "start": 1793636430000,
+        "end": 1793642130000
+      },
+      "units": "metric",
+      "expected": [
+        "Sleep",
+        "1h 35m"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "sleep",
+        "start": 1793647230000,
+        "running": true
+      },
+      "units": "us",
+      "expected": [
+        "Sleep",
+        ""
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000010",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "sleep",
+        "start": 1793647230000,
+        "running": true
+      },
+      "units": "metric",
+      "expected": [
+        "Sleep",
+        ""
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "pump",
+        "side": "both",
+        "amountMl": 88,
+        "start": 1793647230000,
+        "end": 1793648130000
+      },
+      "units": "us",
+      "expected": [
+        "Pumping",
+        "2.98 fl oz · 15m · Both sides"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000011",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "pump",
+        "side": "both",
+        "amountMl": 88,
+        "start": 1793647230000,
+        "end": 1793648130000
+      },
+      "units": "metric",
+      "expected": [
+        "Pumping",
+        "88 ml · 15m · Both sides"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "pump",
+        "side": "right",
+        "start": 1793647230000,
+        "running": true
+      },
+      "units": "us",
+      "expected": [
+        "Pumping",
+        "Right"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000012",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "pump",
+        "side": "right",
+        "start": 1793647230000,
+        "running": true
+      },
+      "units": "metric",
+      "expected": [
+        "Pumping",
+        "Right"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "growth",
+        "weightG": 4490,
+        "lengthCm": 55,
+        "headCm": 37,
+        "start": 1793647230000
+      },
+      "units": "us",
+      "expected": [
+        "Growth",
+        "9 lb 14.4 oz · 21.65 in · Head 14.57 in"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000013",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "growth",
+        "weightG": 4490,
+        "lengthCm": 55,
+        "headCm": 37,
+        "start": 1793647230000
+      },
+      "units": "metric",
+      "expected": [
+        "Growth",
+        "4.49 kg · 55 cm · Head 37 cm"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "growth",
+        "headCm": 36.35,
+        "start": 1793647230000
+      },
+      "units": "us",
+      "expected": [
+        "Growth",
+        "Head 14.31 in"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000014",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "growth",
+        "headCm": 36.35,
+        "start": 1793647230000
+      },
+      "units": "metric",
+      "expected": [
+        "Growth",
+        "Head 36.35 cm"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "temperature",
+        "tempC": 37.777,
+        "start": 1793647230000
+      },
+      "units": "us",
+      "expected": [
+        "Temperature",
+        "100 °F"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000015",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "temperature",
+        "tempC": 37.777,
+        "start": 1793647230000
+      },
+      "units": "metric",
+      "expected": [
+        "Temperature",
+        "37.8 °C"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "tummy",
+        "start": 1793647230000,
+        "end": 1793647590000
+      },
+      "units": "us",
+      "expected": [
+        "Tummy time",
+        "6m"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000016",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "tummy",
+        "start": 1793647230000,
+        "end": 1793647590000
+      },
+      "units": "metric",
+      "expected": [
+        "Tummy time",
+        "6m"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000017",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "medicine",
+        "title": "Vitamin D",
+        "dose": "1 drop",
+        "start": 1793647230000
+      },
+      "units": "us",
+      "expected": [
+        "Medicine",
+        "Vitamin D · 1 drop"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000017",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "medicine",
+        "title": "Vitamin D",
+        "dose": "1 drop",
+        "start": 1793647230000
+      },
+      "units": "metric",
+      "expected": [
+        "Medicine",
+        "Vitamin D · 1 drop"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000018",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "vaccine",
+        "title": "Hepatitis B",
+        "start": 1793647230000
+      },
+      "units": "us",
+      "expected": [
+        "Vaccine",
+        "Hepatitis B"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000018",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "vaccine",
+        "title": "Hepatitis B",
+        "start": 1793647230000
+      },
+      "units": "metric",
+      "expected": [
+        "Vaccine",
+        "Hepatitis B"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "milestone",
+        "title": "First smile",
+        "start": 1793647230000
+      },
+      "units": "us",
+      "expected": [
+        "Milestone",
+        "First smile"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000019",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "milestone",
+        "title": "First smile",
+        "start": 1793647230000
+      },
+      "units": "metric",
+      "expected": [
+        "Milestone",
+        "First smile"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "visit",
+        "title": "Well-baby checkup",
+        "start": 1793906430000
+      },
+      "units": "us",
+      "expected": [
+        "Doctor visit",
+        "Well-baby checkup"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000020",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "visit",
+        "title": "Well-baby checkup",
+        "start": 1793906430000
+      },
+      "units": "metric",
+      "expected": [
+        "Doctor visit",
+        "Well-baby checkup"
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000021",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "note",
+        "note": "Fresh bottles",
+        "start": 1793647230000
+      },
+      "units": "us",
+      "expected": [
+        "Note",
+        ""
+      ]
+    },
+    {
+      "entry": {
+        "id": "00000000-0000-4000-8000-000000000021",
+        "author": "m1",
+        "updatedBy": "m1",
+        "version": 1,
+        "hasPhoto": false,
+        "kind": "note",
+        "note": "Fresh bottles",
+        "start": 1793647230000
+      },
+      "units": "metric",
+      "expected": [
+        "Note",
+        ""
+      ]
+    }
+  ]
+}

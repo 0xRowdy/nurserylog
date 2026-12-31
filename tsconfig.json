@@ -12,5 +12,5 @@
     "strict": true,
     "skipLibCheck": true
   },
-  "include": ["src", "shared", "server", "tests", "vite.config.ts", "playwright.config.ts"]
+  "include": ["src", "shared", "server", "tests", "scripts/native", "vite.config.ts", "playwright.config.ts"]
 }

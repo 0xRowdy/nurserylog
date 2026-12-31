@@ -64,3 +64,18 @@ export type State = {
   entries: Entry[]
   revision: number
 }
+
+export type BackupStatus = {
+  configured: boolean
+  separateDevice: boolean
+  destinationReady: boolean
+  schedule: string | null
+  retentionDays: number
+  running: boolean
+  lastAttemptAt: number | null
+  lastSuccessAt: number | null
+  lastFailureAt: number | null
+  lastError: string | null
+  lastSizeBytes: number | null
+  snapshotCount: number
+}

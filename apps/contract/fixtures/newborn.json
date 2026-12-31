@@ -1,0 +1,1619 @@
+{
+  "nextFeedAt": [
+    {
+      "timing": {
+        "from": "start",
+        "minutes": 120
+      },
+      "feed": null,
+      "expected": null
+    },
+    {
+      "timing": {
+        "from": "start",
+        "minutes": 120
+      },
+      "feed": {
+        "start": 1793643630000
+      },
+      "expected": 1793650830000
+    },
+    {
+      "timing": {
+        "from": "start",
+        "minutes": 120
+      },
+      "feed": {
+        "start": 1793643630000,
+        "end": 1793644830000
+      },
+      "expected": 1793650830000
+    },
+    {
+      "timing": {
+        "from": "start",
+        "minutes": 120
+      },
+      "feed": {
+        "start": 1793643630000,
+        "running": true
+      },
+      "expected": 1793650830000
+    },
+    {
+      "timing": {
+        "from": "end",
+        "minutes": 150
+      },
+      "feed": null,
+      "expected": null
+    },
+    {
+      "timing": {
+        "from": "end",
+        "minutes": 150
+      },
+      "feed": {
+        "start": 1793643630000
+      },
+      "expected": 1793652630000
+    },
+    {
+      "timing": {
+        "from": "end",
+        "minutes": 150
+      },
+      "feed": {
+        "start": 1793643630000,
+        "end": 1793644830000
+      },
+      "expected": 1793653830000
+    },
+    {
+      "timing": {
+        "from": "end",
+        "minutes": 150
+      },
+      "feed": {
+        "start": 1793643630000,
+        "running": true
+      },
+      "expected": null
+    }
+  ],
+  "effectiveNewborn": [
+    {
+      "stored": {
+        "enabled": false,
+        "from": "start",
+        "minutes": 120
+      },
+      "feed": null,
+      "expected": {
+        "enabled": false,
+        "from": "start",
+        "minutes": 120
+      }
+    },
+    {
+      "stored": {
+        "enabled": false,
+        "from": "start",
+        "minutes": 120
+      },
+      "feed": {},
+      "expected": {
+        "enabled": false,
+        "from": "start",
+        "minutes": 120
+      }
+    },
+    {
+      "stored": {
+        "enabled": false,
+        "from": "start",
+        "minutes": 120
+      },
+      "feed": {
+        "nextFeed": {
+          "from": "end",
+          "minutes": 150
+        }
+      },
+      "expected": {
+        "enabled": false,
+        "from": "end",
+        "minutes": 150
+      }
+    }
+  ],
+  "isEarlierFeed": [
+    {
+      "entries": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "nursing",
+          "side": "left",
+          "start": 1793643630000,
+          "end": 1793644830000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "nursing",
+          "side": "both",
+          "start": 1793646930000,
+          "running": true
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "bottle",
+          "milk": "breast",
+          "amountMl": 90,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "bottle",
+          "milk": "formula",
+          "amountMl": 118.294,
+          "start": 1793647230000,
+          "end": 1793647950000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "bottle",
+          "amountMl": 60,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "solids",
+          "food": "Avocado, 2 teaspoons",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "diaper",
+          "diaper": "both",
+          "color": "Mustard",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "diaper",
+          "diaper": "dry",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "sleep",
+          "start": 1793636430000,
+          "end": 1793642130000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "sleep",
+          "start": 1793647230000,
+          "running": true
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "pump",
+          "side": "both",
+          "amountMl": 88,
+          "start": 1793647230000,
+          "end": 1793648130000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000012",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "pump",
+          "side": "right",
+          "start": 1793647230000,
+          "running": true
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000013",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "growth",
+          "weightG": 4490,
+          "lengthCm": 55,
+          "headCm": 37,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "growth",
+          "headCm": 36.35,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000015",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "temperature",
+          "tempC": 37.777,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000016",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "tummy",
+          "start": 1793647230000,
+          "end": 1793647590000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000017",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "medicine",
+          "title": "Vitamin D",
+          "dose": "1 drop",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "vaccine",
+          "title": "Hepatitis B",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000019",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "milestone",
+          "title": "First smile",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "visit",
+          "title": "Well-baby checkup",
+          "start": 1793906430000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000021",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "note",
+          "note": "Fresh bottles",
+          "start": 1793647230000
+        }
+      ],
+      "id": "new",
+      "start": 1793474430000,
+      "expected": true
+    },
+    {
+      "entries": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "nursing",
+          "side": "left",
+          "start": 1793643630000,
+          "end": 1793644830000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "nursing",
+          "side": "both",
+          "start": 1793646930000,
+          "running": true
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "bottle",
+          "milk": "breast",
+          "amountMl": 90,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "bottle",
+          "milk": "formula",
+          "amountMl": 118.294,
+          "start": 1793647230000,
+          "end": 1793647950000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "bottle",
+          "amountMl": 60,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "solids",
+          "food": "Avocado, 2 teaspoons",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "diaper",
+          "diaper": "both",
+          "color": "Mustard",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "diaper",
+          "diaper": "dry",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "sleep",
+          "start": 1793636430000,
+          "end": 1793642130000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "sleep",
+          "start": 1793647230000,
+          "running": true
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "pump",
+          "side": "both",
+          "amountMl": 88,
+          "start": 1793647230000,
+          "end": 1793648130000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000012",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "pump",
+          "side": "right",
+          "start": 1793647230000,
+          "running": true
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000013",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "growth",
+          "weightG": 4490,
+          "lengthCm": 55,
+          "headCm": 37,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "growth",
+          "headCm": 36.35,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000015",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "temperature",
+          "tempC": 37.777,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000016",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "tummy",
+          "start": 1793647230000,
+          "end": 1793647590000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000017",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "medicine",
+          "title": "Vitamin D",
+          "dose": "1 drop",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "vaccine",
+          "title": "Hepatitis B",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000019",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "milestone",
+          "title": "First smile",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "visit",
+          "title": "Well-baby checkup",
+          "start": 1793906430000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000021",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "note",
+          "note": "Fresh bottles",
+          "start": 1793647230000
+        }
+      ],
+      "id": "new",
+      "start": 1793647230000,
+      "expected": false
+    },
+    {
+      "entries": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "nursing",
+          "side": "left",
+          "start": 1793643630000,
+          "end": 1793644830000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "nursing",
+          "side": "both",
+          "start": 1793646930000,
+          "running": true
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "bottle",
+          "milk": "breast",
+          "amountMl": 90,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "bottle",
+          "milk": "formula",
+          "amountMl": 118.294,
+          "start": 1793647230000,
+          "end": 1793647950000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000005",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "bottle",
+          "amountMl": 60,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "solids",
+          "food": "Avocado, 2 teaspoons",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "diaper",
+          "diaper": "both",
+          "color": "Mustard",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000008",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "diaper",
+          "diaper": "dry",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "sleep",
+          "start": 1793636430000,
+          "end": 1793642130000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "sleep",
+          "start": 1793647230000,
+          "running": true
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000011",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "pump",
+          "side": "both",
+          "amountMl": 88,
+          "start": 1793647230000,
+          "end": 1793648130000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000012",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "pump",
+          "side": "right",
+          "start": 1793647230000,
+          "running": true
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000013",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "growth",
+          "weightG": 4490,
+          "lengthCm": 55,
+          "headCm": 37,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "growth",
+          "headCm": 36.35,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000015",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "temperature",
+          "tempC": 37.777,
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000016",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "tummy",
+          "start": 1793647230000,
+          "end": 1793647590000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000017",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "medicine",
+          "title": "Vitamin D",
+          "dose": "1 drop",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "vaccine",
+          "title": "Hepatitis B",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000019",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "milestone",
+          "title": "First smile",
+          "start": 1793647230000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000020",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "visit",
+          "title": "Well-baby checkup",
+          "start": 1793906430000
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000021",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "note",
+          "note": "Fresh bottles",
+          "start": 1793647230000
+        }
+      ],
+      "id": "new",
+      "start": 1793733630000,
+      "expected": false
+    },
+    {
+      "entries": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "nursing",
+          "side": "left",
+          "start": 1793643630000,
+          "end": 1793644830000
+        }
+      ],
+      "id": "00000000-0000-4000-8000-000000000001",
+      "start": 1793474430000,
+      "expected": false
+    },
+    {
+      "entries": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "author": "m1",
+          "updatedBy": "m1",
+          "version": 1,
+          "hasPhoto": false,
+          "kind": "feed",
+          "method": "nursing",
+          "side": "left",
+          "start": 1793643630000,
+          "end": 1793644830000
+        }
+      ],
+      "id": "new",
+      "start": 1793474430000,
+      "expected": true
+    }
+  ],
+  "prepareFeedWrite": [
+    {
+      "stored": {
+        "enabled": false,
+        "from": "start",
+        "minutes": 120
+      },
+      "expected": {
+        "nextFeed": null,
+        "settingsToSave": null
+      }
+    },
+    {
+      "stored": {
+        "enabled": true,
+        "from": "end",
+        "minutes": 180
+      },
+      "expected": {
+        "nextFeed": {
+          "from": "end",
+          "minutes": 180
+        },
+        "settingsToSave": null
+      }
+    },
+    {
+      "stored": {
+        "enabled": false,
+        "from": "start",
+        "minutes": 120
+      },
+      "newbornEnabled": true,
+      "expected": {
+        "nextFeed": {
+          "from": "start",
+          "minutes": 120
+        },
+        "settingsToSave": {
+          "enabled": true,
+          "from": "start",
+          "minutes": 120
+        }
+      }
+    },
+    {
+      "stored": {
+        "enabled": true,
+        "from": "end",
+        "minutes": 180
+      },
+      "newbornEnabled": false,
+      "expected": {
+        "nextFeed": null,
+        "settingsToSave": {
+          "enabled": false,
+          "from": "end",
+          "minutes": 180
+        }
+      }
+    },
+    {
+      "stored": {
+        "enabled": true,
+        "from": "end",
+        "minutes": 180
+      },
+      "priorLatest": {
+        "nextFeed": {
+          "from": "start",
+          "minutes": 120
+        }
+      },
+      "expected": {
+        "nextFeed": {
+          "from": "start",
+          "minutes": 120
+        },
+        "settingsToSave": null
+      }
+    },
+    {
+      "stored": {
+        "enabled": false,
+        "from": "start",
+        "minutes": 120
+      },
+      "previous": {
+        "nextFeed": {
+          "from": "end",
+          "minutes": 150
+        }
+      },
+      "expected": {
+        "nextFeed": {
+          "from": "end",
+          "minutes": 150
+        },
+        "settingsToSave": null
+      }
+    },
+    {
+      "stored": {
+        "enabled": true,
+        "from": "end",
+        "minutes": 180
+      },
+      "entry": {
+        "nextFeed": {
+          "from": "start",
+          "minutes": 120
+        }
+      },
+      "expected": {
+        "nextFeed": {
+          "from": "start",
+          "minutes": 120
+        },
+        "settingsToSave": null
+      }
+    }
+  ],
+  "finalizeFeedSchedule": [
+    {
+      "entry": {
+        "id": "b",
+        "nextFeed": {
+          "from": "end",
+          "minutes": 150
+        }
+      },
+      "stored": {
+        "enabled": true,
+        "from": "end",
+        "minutes": 180
+      },
+      "priorLatest": {
+        "id": "a"
+      },
+      "isNewest": true,
+      "expected": {
+        "settingsToSave": {
+          "enabled": true,
+          "from": "end",
+          "minutes": 150
+        },
+        "backfillPriorFeed": {
+          "id": "a",
+          "nextFeed": {
+            "from": "end",
+            "minutes": 180
+          }
+        }
+      }
+    },
+    {
+      "entry": {
+        "id": "b",
+        "nextFeed": {
+          "from": "end",
+          "minutes": 150
+        }
+      },
+      "stored": {
+        "enabled": true,
+        "from": "end",
+        "minutes": 180
+      },
+      "priorLatest": {
+        "id": "a",
+        "nextFeed": {
+          "from": "start",
+          "minutes": 120
+        }
+      },
+      "isNewest": true,
+      "expected": {
+        "settingsToSave": {
+          "enabled": true,
+          "from": "end",
+          "minutes": 150
+        },
+        "backfillPriorFeed": null
+      }
+    },
+    {
+      "entry": {
+        "id": "b",
+        "nextFeed": {
+          "from": "end",
+          "minutes": 150
+        }
+      },
+      "stored": {
+        "enabled": true,
+        "from": "end",
+        "minutes": 180
+      },
+      "isNewest": false,
+      "expected": {
+        "settingsToSave": null,
+        "backfillPriorFeed": null
+      }
+    },
+    {
+      "entry": {
+        "id": "b"
+      },
+      "stored": {
+        "enabled": true,
+        "from": "end",
+        "minutes": 180
+      },
+      "isNewest": true,
+      "expected": {
+        "settingsToSave": null,
+        "backfillPriorFeed": null
+      }
+    },
+    {
+      "entry": {
+        "id": "a",
+        "nextFeed": {
+          "from": "end",
+          "minutes": 150
+        }
+      },
+      "stored": {
+        "enabled": true,
+        "from": "end",
+        "minutes": 180
+      },
+      "priorLatest": {
+        "id": "a"
+      },
+      "isNewest": true,
+      "expected": {
+        "settingsToSave": {
+          "enabled": true,
+          "from": "end",
+          "minutes": 150
+        },
+        "backfillPriorFeed": null
+      }
+    }
+  ],
+  "reminderDueAt": [
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": null,
+      "deviceMinutes": 0,
+      "expected": null
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": null,
+      "deviceMinutes": 180,
+      "expected": null
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": null,
+      "deviceMinutes": 180,
+      "expected": 1793650830000
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": null,
+      "deviceMinutes": 0,
+      "expected": 1793650830000
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": true
+      },
+      "lastCare": null,
+      "deviceMinutes": 180,
+      "expected": null
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": false
+      },
+      "deviceMinutes": 0,
+      "expected": null
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": false
+      },
+      "deviceMinutes": 180,
+      "expected": 1793654430000
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": false
+      },
+      "deviceMinutes": 180,
+      "expected": 1793650830000
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": false
+      },
+      "deviceMinutes": 0,
+      "expected": 1793650830000
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": true
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": false
+      },
+      "deviceMinutes": 180,
+      "expected": null
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": 1793645430000,
+        "running": false
+      },
+      "deviceMinutes": 0,
+      "expected": null
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": 1793645430000,
+        "running": false
+      },
+      "deviceMinutes": 180,
+      "expected": 1793656230000
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": 1793645430000,
+        "running": false
+      },
+      "deviceMinutes": 180,
+      "expected": 1793650830000
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": 1793645430000,
+        "running": false
+      },
+      "deviceMinutes": 0,
+      "expected": 1793650830000
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": true
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": 1793645430000,
+        "running": false
+      },
+      "deviceMinutes": 180,
+      "expected": null
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": true
+      },
+      "deviceMinutes": 0,
+      "expected": null
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": true
+      },
+      "deviceMinutes": 180,
+      "expected": null
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": true
+      },
+      "deviceMinutes": 180,
+      "expected": 1793650830000
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": true
+      },
+      "deviceMinutes": 0,
+      "expected": 1793650830000
+    },
+    {
+      "kind": "feed",
+      "newborn": {
+        "enabled": true
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": true
+      },
+      "deviceMinutes": 180,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": null,
+      "deviceMinutes": 0,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": null,
+      "deviceMinutes": 180,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": null,
+      "deviceMinutes": 180,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": null,
+      "deviceMinutes": 0,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": true
+      },
+      "lastCare": null,
+      "deviceMinutes": 180,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": false
+      },
+      "deviceMinutes": 0,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": false
+      },
+      "deviceMinutes": 180,
+      "expected": 1793654430000
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": false
+      },
+      "deviceMinutes": 180,
+      "expected": 1793654430000
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": false
+      },
+      "deviceMinutes": 0,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": true
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": false
+      },
+      "deviceMinutes": 180,
+      "expected": 1793654430000
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": 1793645430000,
+        "running": false
+      },
+      "deviceMinutes": 0,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": 1793645430000,
+        "running": false
+      },
+      "deviceMinutes": 180,
+      "expected": 1793656230000
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": 1793645430000,
+        "running": false
+      },
+      "deviceMinutes": 180,
+      "expected": 1793656230000
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": 1793645430000,
+        "running": false
+      },
+      "deviceMinutes": 0,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": true
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": 1793645430000,
+        "running": false
+      },
+      "deviceMinutes": 180,
+      "expected": 1793656230000
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": true
+      },
+      "deviceMinutes": 0,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": false
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": true
+      },
+      "deviceMinutes": 180,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": true
+      },
+      "deviceMinutes": 180,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": true,
+        "due": 1793650830000
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": true
+      },
+      "deviceMinutes": 0,
+      "expected": null
+    },
+    {
+      "kind": "diaper",
+      "newborn": {
+        "enabled": true
+      },
+      "lastCare": {
+        "start": 1793643630000,
+        "end": null,
+        "running": true
+      },
+      "deviceMinutes": 180,
+      "expected": null
+    }
+  ]
+}

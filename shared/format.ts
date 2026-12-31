@@ -39,9 +39,14 @@ export function weightFromForm(
 ): number | undefined {
   if (units === 'us') {
     if (input.lb == null && input.oz == null) return undefined
-    const totalOz = (input.lb || 0) * 16 + (input.oz || 0)
-    if (previousG != null && totalOz === round(previousG / gramsPerOz, 2)) return previousG
-    return round(totalOz * gramsPerOz, 2)
+    const lb = input.lb || 0
+    const oz = input.oz || 0
+    if (previousG != null) {
+      // Added up, pounds and ounces can miss the stored weight by a rounding error.
+      const shown = weightToForm(previousG, units)
+      if (lb === shown.lb && oz === shown.oz) return previousG
+    }
+    return round((lb * 16 + oz) * gramsPerOz, 2)
   }
   if (input.kg == null) return undefined
   if (previousG != null && input.kg === previousG / 1000) return previousG
