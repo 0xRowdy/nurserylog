@@ -16,6 +16,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.toSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,30 +35,54 @@ class AccessibilityTest : AppTest() {
     private val problems = mutableSetOf<String>()
 
     @Test
-    fun lightTheme() = checkMainScreens("light")
+    fun lightTheme() {
+        launch(reset = true, "light")
+        checkMainScreens()
+    }
 
     @Test
-    fun darkTheme() = checkMainScreens("dark")
+    fun darkTheme() {
+        launch(reset = true, "dark")
+        checkMainScreens()
+    }
 
     @Test
     fun textAtTwiceItsSize() {
+        launch(reset = true, "light")
         setFontScale(2f)
-        checkMainScreens("light")
+        checkMainScreens()
     }
 
     @After
     fun restoreSettings() {
-        setFontScale(usualFontScale)
-        launch(reset = true)
+        try {
+            launch(reset = true)
+        } finally {
+            setFontScale(usualFontScale)
+        }
     }
 
+    /**
+     * Needs the app to be open, and waits until Android has opened its window again in the new size. It also restarts
+     * the launcher of Android 8, and an app that opens meanwhile may never appear.
+     */
     private fun setFontScale(scale: Float) {
         device.executeShellCommand("settings put system font_scale $scale")
-        assertTrue(device.wait({ process.resources.configuration.fontScale == scale }, TIMEOUT))
+        // Without the Compose rule, which can wait forever while the window opens again.
+        assertTrue("The app never showed text at $scale times its size", device.wait({ isOpenAt(scale) }, TIMEOUT))
+        device.waitForIdle()
     }
 
-    private fun checkMainScreens(appearance: String) {
-        launch(reset = true, appearance)
+    private fun isOpenAt(scale: Float): Boolean {
+        var isOpen = false
+        instrumentation.runOnMainSync {
+            isOpen = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                .any { it is MainActivity && it.hasWindowFocus() && it.resources.configuration.fontScale == scale }
+        }
+        return isOpen
+    }
+
+    private fun checkMainScreens() {
         check("Welcome", "welcome-demo")
         open("welcome-demo")
         check("Today", "last-feed")

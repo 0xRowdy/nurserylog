@@ -39,7 +39,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
@@ -88,7 +87,7 @@ class EntryFormTest : CareScreens() {
         }
         amount.performTextClearance()
         "١٫٥".forEach { amount.performTextInput("$it") }
-        compose.onNodeWithTag("entry-save").performClick()
+        compose.onNodeWithTag("entry-save").press()
 
         val expected = volumeFromDisplay(1.5, Units.us)
         compose.waitUntil(TIMEOUT) { latest(Kind.feed).let { it.method == FeedMethod.bottle && it.amountMl == expected } }
@@ -125,7 +124,7 @@ class EntryFormTest : CareScreens() {
         runBlocking { session.setNewborn(true) }
         awaitText("Newborn mode was turned on while this form was open.")
         awaitText("Next feed at")
-        compose.onNodeWithTag("entry-save").performClick()
+        compose.onNodeWithTag("entry-save").press()
         compose.waitUntil(TIMEOUT) { latest(Kind.feed).food == "Avocado" }
         assertNotNull(latest(Kind.feed).nextFeed)
     }
@@ -153,7 +152,7 @@ class EntryFormTest : CareScreens() {
     @Test
     fun repeatsAFailedSaveExactlyUntilTheFormIsEdited() = withServer(newborn = "start 120") { server ->
         openSolids()
-        compose.onNodeWithTag("choice-end").performScrollTo().performClick()
+        compose.onNodeWithTag("choice-end").press()
         val first = server.nextSave()
         assertTrue(first, first.contains(""""nextFeed":{"from":"end","minutes":120}"""))
 
@@ -178,7 +177,7 @@ class EntryFormTest : CareScreens() {
         val untouched = server.nextSave()
         assertFalse("The server knows the current schedule", untouched.contains("nextFeed"))
 
-        compose.onNodeWithTag("choice-start").performScrollTo().performClick()
+        compose.onNodeWithTag("choice-start").press()
         receive(server, "end 240")
         assertTrue(server.nextSave().contains(""""nextFeed":{"from":"start","minutes":180}"""))
     }
@@ -191,7 +190,7 @@ class EntryFormTest : CareScreens() {
         val note = compose.onNodeWithTag("field-note").performScrollTo()
         note.performTextInput("Typed here")
         // The question about deleting it gives way too.
-        compose.onNodeWithTag("entry-delete").performClick()
+        compose.onNodeWithTag("entry-delete").press()
 
         changeElsewhere(entry)
         awaitText("You changed this entry. Reopen it before saving.")
@@ -324,8 +323,7 @@ class EntryFormTest : CareScreens() {
 
     /** Saves, and returns what arrived once the form can be used again. */
     private fun FamilyServer.nextSave(): String {
-        // Not a tap: the keyboard can move the button between finding it and touching it.
-        compose.onNodeWithTag("entry-save").performSemanticsAction(SemanticsActions.OnClick)
+        compose.onNodeWithTag("entry-save").press()
         val body = saves.poll(TIMEOUT, TimeUnit.MILLISECONDS)
         assertNotNull("Nothing was sent", body)
         compose.waitUntil(TIMEOUT) { compose.onAllNodes(hasTestTag("entry-save") and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
