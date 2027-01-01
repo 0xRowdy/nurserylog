@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.toSize
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,30 +32,47 @@ class AccessibilityTest : AppTest() {
     private val problems = mutableSetOf<String>()
 
     @Test
-    fun lightTheme() = checkMainScreens("light")
+    fun lightTheme() {
+        launch(reset = true, "light")
+        checkMainScreens()
+    }
 
     @Test
-    fun darkTheme() = checkMainScreens("dark")
+    fun darkTheme() {
+        launch(reset = true, "dark")
+        checkMainScreens()
+    }
 
     @Test
     fun textAtTwiceItsSize() {
+        launch(reset = true, "light")
         setFontScale(2f)
-        checkMainScreens("light")
+        checkMainScreens()
     }
 
     @After
     fun restoreSettings() {
-        setFontScale(usualFontScale)
-        launch(reset = true)
+        try {
+            launch(reset = true)
+        } finally {
+            setFontScale(usualFontScale)
+        }
     }
 
+    /**
+     * Needs the welcome screen, and waits until Android has opened it again in the new size. It also restarts the
+     * launcher of Android 8, and an app that opens meanwhile may never appear.
+     */
     private fun setFontScale(scale: Float) {
         device.executeShellCommand("settings put system font_scale $scale")
-        assertTrue(device.wait({ process.resources.configuration.fontScale == scale }, TIMEOUT))
+        compose.waitUntil("the text is $scale times its size", TIMEOUT) {
+            val shown = compose.onAllNodes(hasTestTag("welcome-demo")).fetchSemanticsNodes()
+            shown.isNotEmpty() && shown.all { it.layoutInfo.density.fontScale == scale }
+        }
+        device.waitForIdle()
     }
 
-    private fun checkMainScreens(appearance: String) {
-        launch(reset = true, appearance)
+    private fun checkMainScreens() {
         check("Welcome", "welcome-demo")
         open("welcome-demo")
         check("Today", "last-feed")

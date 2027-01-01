@@ -3,6 +3,7 @@ package dev.nurserylog.app.ui.care
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasText
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.nurserylog.app.AppModel
 import dev.nurserylog.app.NurseryLogApplication
@@ -27,6 +29,9 @@ internal const val TIMEOUT = 10_000L
 /** For a dialog that just opened. It has a window of its own, so its text can exist before anyone can see it. */
 internal fun ComposeTestRule.awaitDialog(title: String) =
     waitUntil("the dialog “$title” is visible", TIMEOUT) { onNodeWithText(title).isDisplayed() }
+
+/** Not a tap: after typing, the keyboard can move a control between finding it and touching it. */
+internal fun SemanticsNodeInteraction.press() = performSemanticsAction(SemanticsActions.OnClick)
 
 /** Shows one screen of the app on its own, with the process's real session behind it. */
 abstract class CareScreens {

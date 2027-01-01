@@ -6,7 +6,6 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,7 +14,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -71,7 +70,6 @@ import kotlin.math.abs
  * Log activity button and room to scroll past it. The button makes way for the items with a key in
  * [logAvoids]. Side gutters are already applied to every item.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScreenScaffold(
     app: AppModel, title: String, subtitle: String? = null, showLog: Boolean = false, logAvoids: Set<String> = emptySet(),
@@ -119,7 +117,7 @@ fun ScreenScaffold(
                     .padding(end = logMargin, bottom = bars.calculateBottomPadding() + logMargin)
                     .animateFloatingActionButton(
                         // Beside the content of a wide window only the keyboard leaves no room for it.
-                        visible = !WindowInsets.isImeVisible &&
+                        visible = !isKeyboardOpen() &&
                             (gutter >= logSize + logMargin || !isLogInTheWay(listState, reading, logAvoids)),
                         alignment = Alignment.Center,
                     ),
@@ -133,6 +131,15 @@ private val logMargin = 16.dp
 
 /** Room below the last item to scroll it clear of the button. */
 private val logRoom = logSize + logMargin * 2
+
+/** Before Android 11, `isImeVisible` can stay true after the keyboard has closed. Its height is right. */
+@Composable
+private fun isKeyboardOpen(): Boolean {
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    val isOpen by remember(keyboard, density) { derivedStateOf { keyboard.getBottom(density) > 0 } }
+    return isOpen
+}
 
 /**
  * The button floats over the times at the end of each row. So it leaves while someone reads on and is back as

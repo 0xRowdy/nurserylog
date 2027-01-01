@@ -58,7 +58,8 @@ if [ "$platform" = ios ]; then
   destination=${IOS_DESTINATION:-platform=iOS Simulator,name=iPhone 18 Pro}
   # A cold simulator can take longer to start than the first test waits.
   device=$(printf '%s' "$destination" | sed -nE 's/.*(id|name)=([^,]+).*/\2/p')
-  if [ -n "$device" ]; then
+  start_simulator() {
+    [ -n "$device" ] || return 0
     started=@$(date +%s)
     if xcrun simctl bootstatus "$device" -b >"$output/simulator.log" 2>&1 && ! grep -q 'already booted' "$output/simulator.log"; then
       # The notification service starts later still, and logs this for each app it knows. Until the next restart, iOS
@@ -74,7 +75,8 @@ if [ "$platform" = ios ]; then
         sleep 2
       done
     fi
-  fi
+  }
+  start_simulator
   # Leave signing on: Xcode signs simulator builds locally without a team, and the Keychain refuses unsigned apps.
   run_tests() {
     action=$1 bundle=$2
@@ -90,6 +92,9 @@ if [ "$platform" = ios ]; then
   if [ "$status" -ne 0 ] && [ "${GITHUB_ACTIONS:-}" = true ] &&
     passed=$(node scripts/native/ios-retry.ts plan "$output/result.xcresult"); then
     status=0
+    # What ails a simulator, such as a notification service that refuses every reminder, lasts until it restarts.
+    if [ -n "$device" ]; then xcrun simctl shutdown "$device" || true; fi
+    start_simulator
     # shellcheck disable=SC2086 # One argument per word: test names have no spaces.
     run_tests test-without-building retry.xcresult "$@" $passed || status=$?
     node scripts/native/ios-retry.ts report "$output/result.xcresult" "$output/retry.xcresult" || [ "$status" -ne 0 ] || status=1
